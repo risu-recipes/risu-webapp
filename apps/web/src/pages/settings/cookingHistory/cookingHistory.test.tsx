@@ -19,6 +19,7 @@ const at = (day: number, hour: number) => new Date(now.getFullYear(), now.getMon
 
 const entry = (id: string, title: string, when: Date, overrides: Partial<CookingHistoryEntry> = {}): CookingHistoryEntry => ({
   id,
+  title,
   cookedAt: when.toISOString(),
   cook: { userId: "u1", name: "Ada", username: "ada", own: true },
   recipe: { id: `r-${title}`, title, hasCover: false, imageVersion: 0, categoryIds: [], owner: { id: "u1", username: "ada", displayName: "Ada" } } as unknown as CookingHistoryEntry["recipe"],
@@ -28,7 +29,7 @@ const entry = (id: string, title: string, when: Date, overrides: Partial<Cooking
 const history = (items: CookingHistoryEntry[], scope: CookingHistory["scope"] = "me"): CookingHistory => ({
   scope,
   items,
-  totals: { meals: items.length, recipes: new Set(items.map((item) => item.recipe.id)).size },
+  totals: { meals: items.length, recipes: new Set(items.map((item) => item.title)).size },
 });
 
 function Where() {
@@ -157,5 +158,12 @@ describe("cooking history page", () => {
     const link = await screen.findByRole("link", { name: /Miso ramen/ });
     expect(link.getAttribute("href")).toBe("/communities/mias-key/recipe/m1");
     expect(link.textContent).toContain("Mia's kitchen");
+  });
+
+  it("shows a recipe from elsewhere that is gone by its name, without a link", async () => {
+    mocks.getCookingHistory.mockResolvedValue(history([entry("a", "Beef pie", at(1, 12), { recipe: null })]));
+    renderPage();
+    expect(await screen.findByText("Beef pie")).toBeTruthy();
+    expect(screen.queryByRole("link", { name: /Beef pie/ })).toBeNull();
   });
 });

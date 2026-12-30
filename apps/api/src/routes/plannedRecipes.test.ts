@@ -1,7 +1,8 @@
 import type { CommunityRecipe } from "@risu/shared/community";
+import type { ImportRunInput } from "@risu/shared/import";
 import type { MealPlanEntry, MealPlanFillResult, MealPlanMatches, MealPlanRule, MealPlanSuggestions, MealPlanView, PlannedRecipeView, PlanToListResult } from "@risu/shared/mealPlan";
 import type { CookingHistory, Recipe } from "@risu/shared/recipe";
-import type { ShoppingRemoval } from "@risu/shared/shopping";
+import type { ShoppingList, ShoppingRemoval } from "@risu/shared/shopping";
 import type { Hono } from "hono";
 import type { AppEnv } from "../lib/auth/types";
 import type { TestUser } from "../test/authHelpers";
@@ -22,6 +23,7 @@ import { createTestContext } from "../test/createTestContext";
 import { createHousehold } from "../test/householdHelpers";
 import { photoWithGps } from "../test/images";
 import { createSourceNetwork, mealOf } from "../test/sourceHelpers";
+import { uploadImport, zipOf } from "../test/zips";
 
 let network: SourceNetwork;
 let test: TestContext;
@@ -184,6 +186,14 @@ describe("shopping, cooking and reading along", () => {
     expect((await history(anna)).items).toEqual([]);
   });
 
+  it("keeps a recipe whose source is gone in the history, by its name", async () => {
+    await ok(anna, "/cooked", "POST", beefPie);
+    await removeSource();
+    const range = `from=${new Date(Date.now() - 60_000).toISOString()}&to=${new Date(Date.now() + 60_000).toISOString()}`;
+    expect(await ok<CookingHistory>(ben, `/cooked?${range}&scope=household`)).toMatchObject({ items: [{ title: "Beef pie", recipe: null }], totals: { meals: 1, recipes: 1 } });
+    expect((await ok<CookingHistory>(admin, `/cooked?${range}`)).items).toEqual([]);
+  });
+
   it("logs only what Discover or the plan has, and never the future", async () => {
     const cook = (user: TestUser | undefined, body: unknown) => call(app, user, "/cooked", { body });
     expect((await cook(undefined, beefPie)).status).toBe(401);
@@ -211,6 +221,87 @@ describe("shopping, cooking and reading along", () => {
     const { data } = buildUserExport(test.ctx, test.ctx.db.select().from(user).where(eq(user.id, admin.id)).get()!);
     expect(data.mealPlan!.entries).toMatchObject([{ title: "Beef pie", recipeId: null, copy: { server: { name: "TheMealDB" }, recipe: { title: "Beef pie", ingredientCategories: [{ ingredients: [{ name: "Beef" }, { name: "Salt" }] }] } } }]);
     expect(data.cookedElsewhere).toMatchObject([{ serverKey: theMealDbKey, recipeId: "1", title: "Beef pie" }]);
+  });
+
+  describe("imported from an export", () => {
+    interface Imported {
+      state: string;
+      summary: { imported: { cooked: number; planEntries: number } } | null;
+    }
+
+    async function exportedData() {
+      const { slots } = (await week(admin)).plan;
+      await plan(admin, { slotId: slots[0].id, servings: 2 });
+      await ok(admin, "/cooked", "POST", beefPie);
+      await ok(admin, "/meal-plan/shopping-list", "POST", { from: monday, to: monday });
+      const { data } = buildUserExport(test.ctx, test.ctx.db.select().from(user).where(eq(user.id, admin.id)).get()!);
+      return data;
+    }
+
+    const exported = async () => zipOf({ "export.json": await exportedData() });
+
+    async function importInto(person: TestUser, file: Uint8Array, options: Partial<ImportRunInput> = {}): Promise<Imported> {
+      const uploaded = await uploadImport(app, person, "export.zip", file);
+      expect(uploaded.status).toBe(201);
+      const { id } = await jsonOf(uploaded);
+      await ok(person, `/me/imports/${id}/run`, "POST", { planning: true, ...options });
+      await test.ctx.imports.get(id)!.finished;
+      return ok(person, `/me/imports/${id}`);
+    }
+
+    let carla: TestUser;
+    beforeEach(async () => {
+      carla = await createTestUser(test.ctx);
+    });
+
+    it("comes back whole, with its pictures, the cooked entry and its place on the shopping list", async () => {
+      const file = await exported();
+      expect(await importInto(carla, file)).toMatchObject({ state: "done", summary: { imported: { cooked: 1, planEntries: 1 } } });
+      const [entry] = (await week(carla)).entries;
+      expect(entry).toMatchObject({ title: "Beef pie", servings: 2, copy: { recipeId: "1", server: { key: theMealDbKey } }, recipe: { hasCover: true } });
+      expect(test.ctx.db.select().from(plannedRecipes).where(eq(plannedRecipes.id, entry.copy!.id)).get()!.pictures).toMatchObject({ cover: expect.any(String) });
+      expect((await ok<ShoppingList>(carla, "/shopping-list")).recipes).toMatchObject([{ recipeId: null, outsideRef: `${theMealDbKey}/1` }]);
+      // Again: nothing twice
+      expect((await importInto(carla, file)).summary!.imported).toMatchObject({ cooked: 0, planEntries: 1 });
+      expect((await week(carla)).entries).toHaveLength(1);
+      expect(copiesIn()).toEqual(["1", "1"]);
+    });
+
+    it("is kept once for all its meals", async () => {
+      const data = await exportedData();
+      const [entry] = data.mealPlan!.entries;
+      data.mealPlan!.entries.push({ ...entry, date: tuesday });
+      await importInto(carla, await zipOf({ "export.json": data }));
+      const [first, second] = (await week(carla)).entries;
+      expect(second).toMatchObject({ date: tuesday, copy: first.copy });
+      expect(copiesIn()).toEqual(["1", "1"]);
+    });
+
+    it("gives way to a recipe of the file that the same meal or shopping group names", async () => {
+      const own = await createRecipe(app, admin, { title: "Own pie" });
+      const data = await exportedData();
+      data.mealPlan!.entries[0].recipeId = own.id;
+      data.shoppingList!.recipes[0].recipeId = own.id;
+      await importInto(carla, await zipOf({ "export.json": data }));
+      expect((await week(carla)).entries).toMatchObject([{ title: "Own pie", recipeId: expect.any(String), copy: null }]);
+      expect((await ok<ShoppingList>(carla, "/shopping-list")).recipes).toMatchObject([{ recipeId: expect.any(String), outsideRef: null }]);
+      expect(copiesIn()).toEqual(["1"]);
+    });
+
+    it("stays out when the history and the plan are not wanted", async () => {
+      expect((await importInto(carla, await exported(), { history: false, planning: false })).summary!.imported).toMatchObject({ cooked: 0, planEntries: 0 });
+      expect((await week(carla)).entries).toEqual([]);
+      expect(copiesIn()).toEqual(["1"]);
+    });
+
+    it("comes back without pictures when the source is not here, and can be opened", async () => {
+      const file = await exported();
+      await removeSource();
+      await importInto(carla, file);
+      const [entry] = (await week(carla)).entries;
+      expect(entry).toMatchObject({ title: "Beef pie", recipe: { hasCover: false } });
+      expect(await ok(carla, `/meal-plan/recipes/${entry.copy!.id}`)).toMatchObject({ title: "Beef pie", isInDiscover: false, ingredientCategories: [{ ingredients: [{ name: "Beef" }, { name: "Salt" }] }] });
+    });
   });
 });
 

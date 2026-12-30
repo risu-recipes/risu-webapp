@@ -19,15 +19,20 @@ const maxPicturesMs = 60 * 1000;
 const notFound = () => new CodedHttpException(404, "not_found", "Recipe not found");
 
 /** Only of shown sources */
-export function storedRecipe(ctx: ServiceCtx, key: string, recipeId: string): OutsideRecipe {
+export function findStoredRecipe(ctx: ServiceCtx, key: string, recipeId: string): OutsideRecipe | undefined {
   const server = shownSources(ctx).find((shown) => shown.key === key);
   const stored = server && ctx.db.select({ recipe: sourceRecipes.recipe, pictures: sourceRecipes.pictures, originalUrl: sourceRecipes.originalUrl })
     .from(sourceRecipes)
     .innerJoin(peerRecipes, eq(peerRecipes.id, sourceRecipes.id))
     .where(and(eq(peerRecipes.peerKey, key), eq(peerRecipes.recipeId, recipeId)))
     .get();
+  return stored && { server, ...stored };
+}
+
+export function storedRecipe(ctx: ServiceCtx, key: string, recipeId: string): OutsideRecipe {
+  const stored = findStoredRecipe(ctx, key, recipeId);
   if (!stored) throw notFound();
-  return { server, ...stored };
+  return stored;
 }
 
 export function openSourceRecipe(ctx: ServiceCtx, viewer: { id: string }, key: string, recipeId: string): CommunityRecipe {

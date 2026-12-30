@@ -346,8 +346,11 @@ On request:
   pictures). A collection whose name one of yours already has gets the recipes added instead of making a second one, and
   keeps its picture. Importing a file again therefore creates no duplicate collections, and only new collections count
   in `imported`.
-- The cooking history and stars.
-- The meal plan and shopping list, which **replace** your personal plan and list.
+- The cooking history and stars. Entries for recipes of other servers and sources that are already there are not added
+  twice.
+- The meal plan and shopping list, which **replace** your personal plan and list. Planned recipes from other servers and sources
+  come back whole. Their pictures are not in the file, so they show only where this server knows the source or the other
+  server.
 
 Saved references to other people's recipes and collections stay on the old server. Notifications, reports, webhooks and
 share links of a Risu export are not imported.
@@ -679,13 +682,13 @@ begin (the web app sends the month in the browser's time zone). `scope=me` (defa
 adds those of your current household members.
 
 It answers `{ "scope", "items", "totals": { "meals", "recipes" } }`, latest first. Each item has `id`, `cookedAt`,
-`cook` (`userId`, `name`, `username`, `own`) and the `recipe` as a list summary. Entries of recipes you cannot read are
-left out (and not counted), so a household member's private recipe never shows up.
+`cook` (`userId`, `name`, `username`, `own`), the `title` and the `recipe` as a list summary. Entries of recipes you
+cannot read are left out (and not counted), so a household member's private recipe never shows up.
 
 `POST /api/v1/cooked` (`recipes:write`) with `{ "serverKey", "recipeId", "cookedAt" }` logs a recipe of another server or
 a source that you cooked without a copy; `serverKey` is the `key` of its `server`. It has to be in Discover or in your
 plan, else `404`. The answer is `{ "id", "cookedAt" }`, and `DELETE /api/v1/cooked/:id` takes the entry back. In the
-history its `recipe` has a `server`, as in Discover.
+history its `recipe` has a `server`, as in Discover, or is null when Discover no longer has it.
 
 Setting the meal slots (`PUT /api/v1/meal-plan/slots`) takes an optional `baseVersion`: the plan `version` you read. A
 list that leaves out a slot (which deletes it with its entries) is refused with `409 plan_changed` when the plan changed
