@@ -9,6 +9,7 @@ const foods = {
     filter: {
       label: "Show",
       all: "All",
+      unchecked: "Not checked",
       own: "Own",
       changed: "Changed",
       deleted: "Deleted",
@@ -16,6 +17,7 @@ const foods = {
     /** A filter with the number of foods it shows */
     filterCount: {
       all: "All {{count}}",
+      unchecked: "Not checked {{count}}",
       own: "Own {{count}}",
       changed: "Changed {{count}}",
       deleted: "Deleted {{count}}",
@@ -23,9 +25,6 @@ const foods = {
     unmatched_one: "Not matched yet · {{count}} name",
     unmatched_other: "Not matched yet · {{count}} names",
     unmatchedDescription: "Ingredient names that match no food",
-    unchecked_one: "Not checked yet · {{count}} food",
-    unchecked_other: "Not checked yet · {{count}} foods",
-    uncheckedDescription: "For diets and allergies",
     toDo: "To do",
     count_one: "{{count}} food",
     count_other: "{{count}} foods",
@@ -33,6 +32,7 @@ const foods = {
     empty: "No foods found",
     emptyFilter: {
       all: "No foods yet",
+      unchecked: "Every food is checked",
       own: "No foods of your own yet",
       changed: "No changed built-in foods",
       deleted: "No deleted foods",
@@ -191,11 +191,6 @@ const foods = {
       unignored: "“{{name}}” is back in the list",
       unignoreFailed: "Could not bring the name back",
     },
-  },
-  unchecked: {
-    title: "Not checked yet",
-    intro: "Nobody has said yet what these foods contain. It matters for diets and allergies.",
-    empty: "Every food is checked.",
   },
   errors: {
     nameTaken: "Another food already has this name",
