@@ -233,7 +233,6 @@ describe("using up ingredients", () => {
 });
 
 describe("recipes from Discover", () => {
-  const saved = [candidate("saved")];
   const unsaved = Array.from({ length: 99 }, (_, index) => candidate(`k/${index}`, { isUnsaved: true }));
 
   it("only match a rule that includes them", () => {
@@ -241,12 +240,15 @@ describe("recipes from Discover", () => {
     expect(matchesRule(rule({ includeDiscover: true }), unsaved[0]!, monday)).toBe(true);
   });
 
-  it("leave about half of the picks to the saved ones, however many there are", () => {
+  it("have the same chance as saved ones", () => {
     const random = createRandom(1);
-    const picks = Array.from({ length: 400 }, () => pickForSlot({ rules: [rule({ includeDiscover: true })], slotId: "dinner", date: monday, candidates: [...saved, ...unsaved], planned: [], random })!.recipeId);
-    const savedShare = picks.filter((id) => id === "saved").length / picks.length;
-    expect(savedShare).toBeGreaterThan(0.4);
-    expect(savedShare).toBeLessThan(0.6);
+    const candidates = [candidate("saved"), candidate("k/1", { isUnsaved: true }), candidate("k/2", { isUnsaved: true }), candidate("k/3", { isUnsaved: true })];
+    const picks = Array.from({ length: 1000 }, () => pickForSlot({ rules: [rule({ includeDiscover: true })], slotId: "dinner", date: monday, candidates, planned: [], random })!.recipeId);
+    for (const { id } of candidates) {
+      const share = picks.filter((pick) => pick === id).length / picks.length;
+      expect(share).toBeGreaterThan(0.2);
+      expect(share).toBeLessThan(0.3);
+    }
   });
 
   it("count as planned when their copy is, and the other way round", () => {

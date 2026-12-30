@@ -202,7 +202,7 @@ Recipes and collections have one of three visibilities. New ones are private.
   limit for it.
 - Rules pick from what the members share: own recipes (in a household only the Household and public ones) and saved
   ones. With "Recipes from Discover" on, a rule also picks public recipes nobody saved, from this server, other servers
-  and recipe sources. About half of its picks then come from there, so the own recipes are not lost among them.
+  and recipe sources. Every recipe has the same chance then.
 - **Recipes from other servers and sources** can be planned without saving them. The plan keeps a copy, so the meal can
   still be opened, cooked and shopped for when the server is offline or the source is removed. The copy belongs to the
   plan, not to a person, and goes with the last meal that uses it. "Save a copy" makes it a recipe of your own, which
