@@ -81,8 +81,6 @@ export function createToolbox(ctx: AppContext, user: AuthUser, { tools, timezone
   }
 
   return {
-    ids,
-
     /** What came up earlier in the talk, so the AI can go on with it */
     memory({ recipeId, shownRecipeIds, actions }: Pick<ChatInput, "recipeId" | "shownRecipeIds" | "actions">): AiPart[] {
       if (recipeId) ids.name("current", recipeId);

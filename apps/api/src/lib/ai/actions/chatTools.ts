@@ -31,7 +31,7 @@ export const chatToolHints: Record<ChatToolName, string> = {
 export const chatToolNames = Object.keys(chatToolHints) as [ChatToolName, ...ChatToolName[]];
 
 /** Not shown on the card, so nobody could agree to them */
-export const hiddenFields: ReadonlySet<string> = new Set(["ingredientIds", "serverKey", "note"]);
+const hiddenFields: ReadonlySet<string> = new Set(["ingredientIds", "serverKey", "note"]);
 const hiddenOf: Partial<Record<ChatToolName, string>> = { add_meal_plan_to_shopping_list: "servings" };
 
 export const isHiddenField = (tool: ChatToolName, field: string): boolean => hiddenFields.has(field) || hiddenOf[tool] === field;
