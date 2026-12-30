@@ -1,9 +1,7 @@
-import type { Server } from "node:http";
-import type { AddressInfo } from "node:net";
-import { createServer } from "node:http";
+import type { RecipeSource } from "./support/recipeSource";
 import { expect, test } from "@playwright/test";
 import { admin } from "./support/accounts";
-import { solidPng } from "./support/png";
+import { startRecipeSource } from "./support/recipeSource";
 import { signInThroughUi } from "./support/ui";
 
 const recipe = {
@@ -20,26 +18,15 @@ const recipe = {
 };
 
 test.describe("recipe sources", () => {
-  let source: Server;
+  let source: RecipeSource;
   let address: string;
 
   test.beforeAll(async () => {
-    source = createServer((request, response) => {
-      if (request.url === "/risu-recipes.json") {
-        response.writeHead(200, { "Content-Type": "application/json" }).end(JSON.stringify({ format: "risu-recipes", version: 1, name: "Test Kitchen", recipes: [recipe] }));
-      } else if (request.url === "/stew.png") {
-        response.writeHead(200, { "Content-Type": "image/png" }).end(solidPng(64));
-      } else {
-        response.writeHead(404).end();
-      }
-    });
-    await new Promise<void>((resolve) => source.listen(0, "127.0.0.1", resolve));
-    address = `http://127.0.0.1:${(source.address() as AddressInfo).port}`;
+    source = await startRecipeSource("Test Kitchen", [recipe]);
+    address = source.address;
   });
 
-  test.afterAll(() => {
-    source.close();
-  });
+  test.afterAll(() => source.close());
 
   test("add an address, find, open and copy its recipe, and remove it", async ({ page }) => {
     await signInThroughUi(page, admin.email, admin.password);

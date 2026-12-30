@@ -3,9 +3,10 @@ import type { FC } from "react";
 import type { RecipeView } from "@/hooks/useRecipeView";
 import type { RecipeCategory } from "@/models/recipe";
 import { Button } from "@heroui/react";
-import { isSourceKey } from "@risu/shared/source";
-import { BookCheck, BookCopy, BookOpen, Waypoints } from "lucide-react";
+import { BookCheck, BookCopy } from "lucide-react";
 import { useTranslation } from "react-i18next";
+import { copyCommunityRecipe } from "@/api/communities";
+import { ServerName } from "@/components/badges/serverName/serverName";
 import { RecipeRow } from "@/components/recipe/recipeRow/recipeRow";
 import { RecipeTile } from "@/components/recipe/recipeTile/recipeTile";
 import { useCommunityCopy } from "@/hooks/useCommunityCopy";
@@ -22,19 +23,13 @@ interface CommunityRecipeCardProps {
 
 export const CommunityRecipeCard: FC<CommunityRecipeCardProps> = ({ view, recipe, categories }) => {
   const { t } = useTranslation("communities");
-  const copy = useCommunityCopy(recipe);
-  const PlaceIcon = isSourceKey(recipe.server.key) ? BookOpen : Waypoints;
+  const copy = useCommunityCopy(recipe.myCopyId, () => copyCommunityRecipe(recipe.server.key, recipe.id));
   const rating = communityRating(recipe.stars);
   const meta = [
     rating && { key: "rating", node: <RatingFact rating={rating} /> },
     {
       key: "server",
-      node: (
-        <>
-          <PlaceIcon className="size-3.5 shrink-0" aria-hidden />
-          <span className="truncate">{recipe.server.name}</span>
-        </>
-      ),
+      node: <ServerName server={recipe.server} />,
     },
   ].filter((part) => !!part);
   const Item = view === "cards" ? RecipeTile : RecipeRow;

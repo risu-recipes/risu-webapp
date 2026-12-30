@@ -43,10 +43,16 @@ const mealPlan = {
     reroll: "Re-roll",
     rerollHint: "Picks another recipe from the rule's pool",
     swap: "Swap recipe",
-    swapHint: "Search your recipes",
+    swapHint: "Search your recipes and Discover",
     move: "Move to another day",
     clear: "Clear slot",
     servings: "Servings",
+    /** In place of the servings, for a recipe that gives none: how often its amounts are taken */
+    amount: "Amount",
+    noServings: "This recipe gives no servings",
+    /** After the name of its server or source */
+    notSaved: "not saved",
+    copyHint: "Keeps it in your recipes",
     note: "Note",
     notePlaceholder: "For example: double the sauce",
     save: "Save",
@@ -73,6 +79,7 @@ const mealPlan = {
     toBuy: "+{{count}} to buy",
     all: "All recipes",
     none: "No recipe matches.",
+    discover: "From Discover",
     privateHint: "Private: only you can see it. Set it to Household to plan it here.",
   },
   text: {
@@ -80,6 +87,13 @@ const mealPlan = {
     placeholder: "Leftovers, eating out, ...",
     required: "Write what you plan to eat.",
     add: "Add",
+  },
+  /** The page of a recipe from elsewhere that the plan keeps */
+  planned: {
+    notInDiscover: "This recipe is no longer in Discover. Your plan keeps it. Save a copy if you want it in your recipes too.",
+    goneTitle: "This recipe is not in your plan any more",
+    goneText: "The plan keeps a recipe from Discover as long as a meal uses it.",
+    toPlan: "Open meal plan",
   },
   moveSheet: {
     title: "Move {{title}}",
@@ -115,7 +129,7 @@ const mealPlan = {
     none: "No recipes are planned in these days.",
     hint: "Each recipe starts at its own servings, added up when it is planned more than once; change them here. Meals that are already on the list count towards the number and are not added again. Same ingredients are merged.",
     servingsOf: "Servings of {{title}}",
-    asWritten: "Amounts as written",
+    amountOf: "Amount of {{title}}",
     add: "Add to list",
     added_one: "Added {{count}} recipe to the shopping list",
     added_other: "Added {{count}} recipes to the shopping list",
@@ -157,6 +171,7 @@ const mealPlan = {
       label: "The label of this rule was deleted",
     },
     chip: {
+      withDiscover: "with Discover",
       categories_one: "category {{names}}",
       categories_other: "categories {{names}}",
       label: "label {{name}}",
@@ -188,6 +203,8 @@ const mealPlan = {
       slotsError: "Pick at least one slot.",
       weekdays: "Weekdays",
       weekdaysError: "Pick at least one weekday.",
+      discover: "Recipes from Discover",
+      discoverHint: "Also picks recipes you have not saved.",
       filters: "Filters",
       filtersHint: "All filters in a rule must match.",
       categories: "Categories",
@@ -212,6 +229,7 @@ const mealPlan = {
       onlyPerson: "Only {{name}}'s",
       formerMember: "a former member",
       maxTime: "Max total time",
+      maxTimeHint: "With a limit, recipes without a time are left out.",
       maxDifficulty: "Max difficulty",
       anyDifficulty: "Any",
       noRepeat: "No repeats within",

@@ -1,3 +1,4 @@
+import type { PickedRecipe } from "@/pages/mealPlan/useEntryActions";
 import { isCalendarDate } from "@risu/shared/calendarDate";
 import { useCallback, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
@@ -7,7 +8,7 @@ import { useToastAction } from "@/hooks/useToastAction";
 import { localDay } from "@/utils/dates/localDay";
 
 /** Adding replaces what the slot holds */
-export function useAddToMealPlan(recipeId: string) {
+export function useAddToMealPlan(picked: PickedRecipe) {
   const { t } = useTranslation("recipe");
   const [date, setDate] = useState(() => localDay());
   const [pickedSlotId, setPickedSlotId] = useState<string | null>(null);
@@ -37,6 +38,6 @@ export function useAddToMealPlan(recipeId: string) {
     add: () =>
       slotId === null
         ? Promise.resolve(false)
-        : run(() => addEntry({ date, slotId, recipeId }), { success: t("addToPlan.added"), failure: t("addToPlan.failed") }),
+        : run(() => addEntry({ date, slotId, ...picked }), { success: t("addToPlan.added"), failure: t("addToPlan.failed") }),
   };
 }

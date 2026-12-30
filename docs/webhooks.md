@@ -12,7 +12,7 @@ Events only cover the webhook owner's own data. Payloads carry only ids and what
 | Event | `data` |
 |---|---|
 | `recipe.created`, `recipe.updated`, `recipe.deleted` | `recipes`: a list of `{ id, title, visibility }` (the owner's recipes), even for a single recipe. Changing or deleting many recipes at once sends one event with all that actually changed, or one per 500. `recipe.updated` is also sent when the cover or a step picture is added or removed, or another part of the cover is chosen. Ratings send nothing |
-| `recipe.cooked` | `id` (recipe), `title`, `cookedAt` |
+| `recipe.cooked` | `id` (recipe), `title`, `cookedAt`, and `serverKey` for a recipe from another server or a source, whose `id` is the one there |
 | `shopping_list.changed` | `id` (list), `version`, `scope` (`user` or `household`; all household members get it, without item details) |
 | `meal_plan.changed` | `id` (plan), `scope` |
 | `ping` | `id` (webhook), `message`; only from the test button |

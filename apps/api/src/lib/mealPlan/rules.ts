@@ -16,7 +16,7 @@ import { ownersById } from "../users/owners";
 import { markPlanChanged } from "./planEvents";
 import { matchesRule } from "./planFill";
 import { planFor, slotsOf, timezoneOf } from "./plans";
-import { existingIds, healthOf, loadCandidates, needsInPlan, rulesOf, toFillRule } from "./pool";
+import { existingIds, healthOf, loadCandidates, needsInPlan, rulesOf, toFillRule, wantsDiscover } from "./pool";
 
 function toRule(row: MealPlanRuleRow, existing: ReturnType<typeof existingIds>, needs: DietaryNeeds[], candidates: Candidate[], today: string, creators: Map<string, OwnerRow>): MealPlanRule {
   const health = healthOf(row, existing);
@@ -28,7 +28,7 @@ function toRule(row: MealPlanRuleRow, existing: ReturnType<typeof existingIds>, 
 
 function view(ctx: ServiceCtx, plan: MealPlanRow, rows: MealPlanRuleRow[]): MealPlanRule[] {
   const existing = existingIds(ctx.db);
-  const candidates = loadCandidates(ctx, plan);
+  const candidates = loadCandidates(ctx, plan, { withDiscover: wantsDiscover(rows) });
   const today = dateInZone(new Date(), timezoneOf(ctx, plan));
   const creators = ownersById(ctx.db, rows.map((row) => row.createdBy));
   const needs = needsInPlan(ctx.db, plan);
@@ -100,7 +100,7 @@ export function previewRule(ctx: ServiceCtx, userId: string, input: RuleFilters)
   const createdBy = ruleId ? findRule(ctx, plan, ruleId).createdBy : userId;
   const fill = toFillRule({ ...filters, id: "preview", planId: plan.id, createdBy, position: 0, createdAt: new Date() }, existingIds(ctx.db), needsInPlan(ctx.db, plan));
   const today = dateInZone(new Date(), timezoneOf(ctx, plan));
-  return { matchCount: loadCandidates(ctx, plan).filter((candidate) => matchesRule({ ...fill, noRepeatDays: null }, candidate, today)).length };
+  return { matchCount: loadCandidates(ctx, plan, { withDiscover: input.includeDiscover }).filter((candidate) => matchesRule({ ...fill, noRepeatDays: null }, candidate, today)).length };
 }
 
 /** The "only mine" rules of a member who left count anyone's labels from then on */

@@ -62,6 +62,7 @@ export interface BundleMealPlan {
     diet: Diet | null;
     avoids: FoodContent[];
     ignoreDietaryNeeds: boolean;
+    includeDiscover: boolean;
   }[];
   entries: { date: string; slotKey: string; title: string; recipeKey: string | null; servings: number | null; note: string; sourceType: EntrySourceType; ruleName: string | null }[];
 }

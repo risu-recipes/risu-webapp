@@ -13,6 +13,10 @@ and versions follow [Semantic Versioning](https://semver.org/).
   you. The members of a household see each other's diet and allergies.
 - Admins can bring the recipes of TheMealDB, or of any website that offers them in Risu's format, into Discover (Settings ›
   Admin › Recipe sources, see docs/recipe-sources.md). Nothing is read until a source is added.
+- Recipes from Discover can be planned without saving them, also those of other servers and recipe sources, and a meal plan
+  rule can pick from them ("Recipes from Discover"). The plan keeps a copy, so the meal stays when the server or source is
+  gone. After cooking such a recipe you can save it or just mark it as cooked.
+- A recipe that gives no servings can be planned and shopped for more than once at a time.
 - A meal plan rule can ask for a diet, leave out more contents, or ignore everyone's dietary needs.
 
 ### Changed

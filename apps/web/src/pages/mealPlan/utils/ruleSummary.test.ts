@@ -22,6 +22,7 @@ const rule = (patch: Partial<MealPlanRule> = {}): MealPlanRule => ({
   diet: null,
   avoids: [],
   ignoreDietaryNeeds: false,
+  includeDiscover: false,
   ...patch,
 });
 

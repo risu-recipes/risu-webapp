@@ -29,8 +29,10 @@ Which component to use for what in the web app. The rules behind them (HeroUI fi
   that does the same.
 - **Another large row that opens a recipe** (the results of "What can I cook?", a saved recipe that is gone) is a
   `RecipeRowLink` in a `.list-row`, with a picture sized by `recipeRowPhoto`. Lists with a smaller picture draw a row of their
-  own: a collection (`CollectionRecipeRow`), the meal plan's add sheet (`RecipePicker`, `IdeaRow`) and the cooking history
+  own: a collection (`CollectionRecipeRow`), the meal plan's add sheet (`PickerRow`) and the cooking history
   (`CookingRow`).
+- **Where a recipe from elsewhere is** is a `ServerName`: the name of the server or source with its icon. Its key, page and
+  picture come from `utils/recipeUtils/discoverRecipe.ts`.
 - **A search field** is a `SearchBox` (its label is the placeholder, too, unless it gets one); a filter button goes
   inside it as a child (`FilterSheetButton`, with a dot while a filter is on). A search kept in the URL uses
   `useUrlSearchText`: the URL updates after a pause in typing, and clearing applies at once.

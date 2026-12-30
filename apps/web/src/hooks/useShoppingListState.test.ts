@@ -46,6 +46,7 @@ const item = (id: string, checked = false): ShoppingItem => ({
 const group = (items: ShoppingItem[]): ShoppingRecipeGroup => ({
   id: "g1",
   recipeId: "r1",
+  outsideRef: null,
   recipeTitle: "Soup",
   amountMultiplier: 1,
   amountsTo: { amount: 2, unit: "" },

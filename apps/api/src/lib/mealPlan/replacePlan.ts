@@ -46,6 +46,7 @@ export function replacePlan(tx: Tx, userId: string, plan: BundleMealPlan, lookup
       diet: rule.diet,
       avoids: rule.avoids,
       ignoreDietaryNeeds: rule.ignoreDietaryNeeds,
+      includeDiscover: rule.includeDiscover,
       createdBy: userId,
       position,
     }).run();

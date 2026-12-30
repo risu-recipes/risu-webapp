@@ -17,6 +17,7 @@ import { recipeRowsById } from "../recipes/recipeRows";
 import { entryRowsIn } from "./entries";
 import { feedSlotName, feedTexts } from "./feedText";
 import { buildCalendar } from "./ics";
+import { copiesById } from "./plannedCopies";
 import { slotsOf, timezoneOf } from "./plans";
 
 /** Forward as far as a plan can fill */
@@ -70,6 +71,7 @@ export function renderCalendarFeed(ctx: DbConfigCtx, token: string, now = new Da
     const today = dateInZone(now, timezone);
     const rows = entryRowsIn(ctx.db, plan, addDays(today, -feedDaysBack), addDays(today, feedDaysAhead));
     const found = recipeRowsById(ctx.db, rows.map((row) => row.recipeId));
+    const copies = copiesById(ctx.db, rows.map((row) => row.plannedRecipeId));
     const slotNames = new Map(slotsOf(ctx.db, plan.id).map((slot) => [slot.id, feedSlotName(text, slot)]));
     const formatNumber = new Intl.NumberFormat(locale, { maximumFractionDigits: 2 }).format;
     const host = new URL(appOrigin(ctx.config)).host;
@@ -79,7 +81,9 @@ export function renderCalendarFeed(ctx: DbConfigCtx, token: string, now = new Da
       if (row.recipeId && (!recipe || !canRead(recipe))) {
         continue;
       }
-      const url = recipe ? appUrl(ctx.config, `/recipe/${recipe.id}`) : undefined;
+      const copy = row.plannedRecipeId ? copies.get(row.plannedRecipeId) : undefined;
+      const path = recipe ? `/recipe/${recipe.id}` : copy ? `/meal-plan/recipe/${copy.id}` : undefined;
+      const url = path && appUrl(ctx.config, path);
       const details = [row.servings ? text.servings(formatNumber(row.servings)) : "", row.note, url ?? ""].filter(Boolean);
       // A renamed recipe changes the event too
       const stamp = new Date(Math.max(row.updatedAt.getTime(), recipe?.updatedAt.getTime() ?? 0));
@@ -88,7 +92,7 @@ export function renderCalendarFeed(ctx: DbConfigCtx, token: string, now = new Da
         stamp,
         sequence: Math.max(0, Math.floor((stamp.getTime() - row.createdAt.getTime()) / 1000)),
         date: row.date,
-        summary: `${slotNames.get(row.slotId) ?? ""}: ${recipe?.title ?? row.title}`,
+        summary: `${slotNames.get(row.slotId) ?? ""}: ${recipe?.title ?? copy?.recipe.title ?? row.title}`,
         description: details.join("\n") || undefined,
         url,
       });

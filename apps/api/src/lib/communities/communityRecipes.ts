@@ -1,4 +1,4 @@
-import type { CommunityName, CommunityRecipe, CommunityReportInput } from "@risu/shared/community";
+import type { CommunityName, CommunityRecipe, CommunityReportInput, CommunityServer } from "@risu/shared/community";
 import type { PeerRecipe } from "@risu/shared/peer";
 import type { Recipe } from "@risu/shared/recipe";
 import type { ServiceCtx } from "../../context";
@@ -51,10 +51,15 @@ async function askRecipe(ctx: ServiceCtx, contact: PeerContact, recipeId: string
   }
 }
 
-/** Fetched now, not kept */
-export async function openCommunityRecipe(ctx: ServiceCtx, viewer: { id: string }, key: string, recipeId: string): Promise<CommunityRecipe> {
+/** Fetched now */
+export async function readCommunityRecipe(ctx: ServiceCtx, key: string, recipeId: string): Promise<{ server: CommunityServer; recipe: PeerRecipe }> {
   const contact = listedRecipe(ctx, key, recipeId);
-  return toCommunityRecipe(ctx, viewer, { key, name: serverNamesByKey(ctx).get(key) ?? contact.name }, await askRecipe(ctx, contact, recipeId));
+  return { server: { key, name: serverNamesByKey(ctx).get(key) ?? contact.name }, recipe: await askRecipe(ctx, contact, recipeId) };
+}
+
+export async function openCommunityRecipe(ctx: ServiceCtx, viewer: { id: string }, key: string, recipeId: string): Promise<CommunityRecipe> {
+  const { server, recipe } = await readCommunityRecipe(ctx, key, recipeId);
+  return toCommunityRecipe(ctx, viewer, server, recipe);
 }
 
 /** `cover`, `cover-thumb` or `steps/<id>` */

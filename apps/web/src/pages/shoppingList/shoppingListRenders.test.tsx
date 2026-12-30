@@ -46,6 +46,7 @@ const makeList = (version: number, checked: string[] = []): ShoppingListData => 
   recipes: ["g1", "g2"].map((id) => ({
     id,
     recipeId: `r-${id}`,
+    outsideRef: null,
     recipeTitle: id,
     amountMultiplier: 1,
     amountsTo: { amount: 2, unit: "" },

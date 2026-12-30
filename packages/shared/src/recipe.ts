@@ -1,3 +1,4 @@
+import type { DiscoverRecipe } from "./community";
 import type { FoodContent } from "./foods/contents";
 import type { FoodAisle, NutrientKey } from "./foods/foodData";
 import type { PicturePosition } from "./image";
@@ -357,6 +358,10 @@ export const cookedInputSchema = z.object({
   cookedAt: z.iso.datetime({ offset: true }).optional(),
 });
 
+/** For `POST /api/v1/cooked`: a recipe of another server or a source, cooked without a copy */
+export const cookedElsewhereInputSchema = z.object({ serverKey: z.string().min(1).max(100), recipeId: idSchema, cookedAt: cookedInputSchema.shape.cookedAt });
+export type CookedElsewhereInput = z.infer<typeof cookedElsewhereInputSchema>;
+
 /** A recipe's history holds the entries of the viewer and their household members */
 export interface CookedEvent {
   id: string;
@@ -388,13 +393,13 @@ export const cookingHistoryQuerySchema = z
   .refine((query) => (Date.parse(query.to) - Date.parse(query.from)) / dayMs <= maxCookingHistoryDays, `At most ${maxCookingHistoryDays} days`);
 export type CookingHistoryQuery = z.infer<typeof cookingHistoryQuerySchema>;
 
-/** Readable recipes only */
+/** Only recipes the viewer can still open */
 export interface CookingHistoryEntry {
   id: string;
   /** ISO */
   cookedAt: string;
   cook: { userId: string; name: string; username: string | null; own: boolean };
-  recipe: RecipeSummary;
+  recipe: DiscoverRecipe;
 }
 
 export type CookingHistory = {

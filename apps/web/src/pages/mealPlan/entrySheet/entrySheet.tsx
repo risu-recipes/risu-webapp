@@ -2,20 +2,20 @@ import type { MealPlanEntry, MealPlanSlot } from "@risu/shared/mealPlan";
 import type { FC } from "react";
 import { Button, Card, Label, ListBox, TextArea, TextField } from "@heroui/react";
 import { maxEntryNoteLength } from "@risu/shared/mealPlan";
-import { ArrowRight, Dices, ExternalLink, Search, Trash2 } from "lucide-react";
+import { ArrowRight, BookCheck, BookCopy, Dices, ExternalLink, Search, Trash2 } from "lucide-react";
 import { useState } from "react";
-import { Trans, useTranslation } from "react-i18next";
+import { useTranslation } from "react-i18next";
 import { useNavigate } from "react-router";
+import { copyPlannedRecipe } from "@/api/mealPlan";
 import { ResponsiveDialog } from "@/components/dialogs/responsiveDialog/responsiveDialog";
-import { ServingsField } from "@/components/fields/servingsField/servingsField";
 import { SettingsRow } from "@/components/lists/settingsRow/settingsRow";
-import { ProfileLink } from "@/components/navigation/profileLink/profileLink";
+import { useCommunityCopy } from "@/hooks/useCommunityCopy";
 import { fullDayLabel } from "@/utils/dates/dayLabels";
-import { EntryPhoto } from "../entryPhoto/entryPhoto";
-import { entryFacts } from "../utils/entryFacts";
-import { entryAddedBy, entrySubtitle } from "../utils/entrySubtitle";
+import { scalingOf } from "@/utils/recipeUtils/ingredientAmount";
+import { PlannedAmountField } from "../plannedAmountField/plannedAmountField";
+import { entryRecipeOf } from "../utils/entryRecipe";
 import { slotLabel } from "../utils/planEntries";
-
+import { EntryHead } from "./entryHead";
 import { UnsuitableNotice } from "./unsuitableNotice";
 
 interface EntrySheetProps {
@@ -34,35 +34,23 @@ interface EntrySheetProps {
 
 /** Re-roll is for entries a rule filled; the servings are what the shopping list starts at */
 export const EntrySheet: FC<EntrySheetProps> = ({ entry, slot, isShared, onReroll, onSwap, onMove, onClear, onSaveDetails, isPending, onClose }) => {
-  const { t } = useTranslation("mealPlan");
+  const { t } = useTranslation(["mealPlan", "communities"]);
   const navigate = useNavigate();
-  const subtitle = entrySubtitle(entry, isShared);
-  const addedBy = entryAddedBy(entry, isShared);
-  const facts = entryFacts(entry);
+  const shown = entryRecipeOf(entry);
+  const copy = useCommunityCopy(entry.copy?.myCopyId ?? null, () => copyPlannedRecipe(entry.copy!.id));
   const title = `${fullDayLabel(entry.date)}${slot ? ` · ${slotLabel(slot)}` : ""}`;
-  const recipeServings = entry.recipe?.servings;
-  const [servings, setServings] = useState(entry.servings ?? recipeServings ?? null);
+  const recipeServings = entry.recipe?.servings ?? 0;
+  const ownServings = scalingOf({ amount: recipeServings }).base;
+  const [servings, setServings] = useState(entry.servings ?? ownServings);
   const [note, setNote] = useState(entry.note);
   // Servings equal to the recipe's own stay null, so the entry follows the recipe if that changes
-  const servingsToSave = servings === recipeServings ? null : servings;
+  const servingsToSave = servings === ownServings ? null : servings;
   const isChanged = servingsToSave !== entry.servings || note.trim() !== entry.note;
+  const amountLabel = t(recipeServings > 0 ? "entrySheet.servings" : "entrySheet.amount");
   return (
     <ResponsiveDialog isOpen onOpenChange={(isOpen) => !isOpen && onClose()} title={title}>
       <ResponsiveDialog.Body className="flex flex-col gap-4">
-        <div className="flex items-center gap-4">
-          {entry.recipe && entry.recipeId && <EntryPhoto recipe={{ ...entry.recipe, id: entry.recipeId, title: entry.title }} className="rounded-card size-16" />}
-          <div className="min-w-0">
-            <p className="row-title">{entry.title}</p>
-            {facts && <p className="hint">{facts}</p>}
-            {addedBy ? (
-              <p className="hint">
-                <Trans t={t} i18nKey="entry.addedByLink" values={{ name: addedBy.displayName }} components={{ person: <ProfileLink userId={addedBy.userId} username={addedBy.username} /> }} />
-              </p>
-            ) : (
-              subtitle && <p className="hint">{subtitle}</p>
-            )}
-          </div>
-        </div>
+        <EntryHead entry={entry} isShared={isShared} isSaved={copy.hasCopy} />
         <UnsuitableNotice people={entry.unsuitableFor} />
         <form
           className="flex flex-col gap-3"
@@ -71,10 +59,13 @@ export const EntrySheet: FC<EntrySheetProps> = ({ entry, slot, isShared, onRerol
             onSaveDetails({ servings: servingsToSave, note: note.trim() });
           }}
         >
-          {servings !== null && recipeServings !== undefined && recipeServings > 0 && (
+          {shown && (
             <div className="flex items-center justify-between gap-3">
-              <span className="row-title">{t("entrySheet.servings")}</span>
-              <ServingsField label={t("entrySheet.servings")} servings={servings} onChange={setServings} />
+              <span className="min-w-0">
+                <span className="row-title block">{amountLabel}</span>
+                {recipeServings === 0 && <span className="hint block">{t("entrySheet.noServings")}</span>}
+              </span>
+              <PlannedAmountField label={amountLabel} recipeServings={recipeServings} servings={servings} onChange={setServings} />
             </div>
           )}
           <TextField value={note} onChange={setNote} maxLength={maxEntryNoteLength}>
@@ -89,7 +80,18 @@ export const EntrySheet: FC<EntrySheetProps> = ({ entry, slot, isShared, onRerol
         </form>
         <Card className="list-card">
           <ListBox aria-label={title}>
-            {entry.available && entry.recipeId && <SettingsRow id="open" icon={<ExternalLink />} title={t("entrySheet.open")} onPress={() => void navigate(`/recipe/${entry.recipeId}`)} />}
+            {shown && <SettingsRow id="open" icon={<ExternalLink />} title={t("entrySheet.open")} onPress={() => void navigate(shown.path)} />}
+            {entry.copy && (
+              <SettingsRow
+                id="copy"
+                icon={copy.hasCopy ? <BookCheck /> : <BookCopy />}
+                title={t(copy.hasCopy ? "communities:copy.openButton" : "communities:copy.button")}
+                description={copy.hasCopy ? undefined : t("entrySheet.copyHint")}
+                hideChevron={!copy.hasCopy}
+                isDisabled={copy.isPending}
+                onPress={() => (copy.hasCopy ? copy.open() : void copy.save())}
+              />
+            )}
             {entry.source.type === "rule" && <SettingsRow id="reroll" icon={<Dices />} title={t("entrySheet.reroll")} description={t("entrySheet.rerollHint")} onPress={onReroll} />}
             <SettingsRow id="swap" icon={<Search />} title={t("entrySheet.swap")} description={t("entrySheet.swapHint")} onPress={onSwap} />
             <SettingsRow id="move" icon={<ArrowRight />} title={t("entrySheet.move")} onPress={onMove} />

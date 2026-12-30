@@ -52,11 +52,11 @@ export function removeRule(ctx: AppContext) {
 }
 
 export function postEntry(ctx: AppContext) {
-  return async (c: Context) => c.json(addEntry(ctx, currentUser(c).id, entryInputSchema.parse(await parseJsonBody(c))), 201);
+  return async (c: Context) => c.json(await addEntry(ctx, currentUser(c).id, entryInputSchema.parse(await parseJsonBody(c))), 201);
 }
 
 export function patchOneEntry(ctx: AppContext) {
-  return async (c: Context) => c.json(patchEntry(ctx, currentUser(c).id, pathParam(c, "id"), entryPatchSchema.parse(await parseJsonBody(c))));
+  return async (c: Context) => c.json(await patchEntry(ctx, currentUser(c).id, pathParam(c, "id"), entryPatchSchema.parse(await parseJsonBody(c))));
 }
 
 export function deleteEntry(ctx: AppContext) {
@@ -67,11 +67,11 @@ export function deleteEntry(ctx: AppContext) {
 }
 
 export function postReroll(ctx: AppContext) {
-  return (c: Context) => c.json(rerollEntry(ctx, currentUser(c).id, pathParam(c, "id")));
+  return async (c: Context) => c.json(await rerollEntry(ctx, currentUser(c).id, pathParam(c, "id")));
 }
 
 export function postFill(ctx: AppContext) {
-  return async (c: Context) => c.json(fillPlan(ctx, currentUser(c).id, fillSchema.parse((await parseJsonBody(c)) ?? {})));
+  return async (c: Context) => c.json(await fillPlan(ctx, currentUser(c).id, fillSchema.parse((await parseJsonBody(c)) ?? {})));
 }
 
 export function postToShoppingList(ctx: AppContext) {

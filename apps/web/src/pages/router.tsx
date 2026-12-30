@@ -42,6 +42,8 @@ const CommunityRecipeRoute = lazyPage(() => import("./communityRecipe/communityR
 const Cook = lazyPage(() => import("./cook/cook"), "Cook");
 const ForgotPassword = lazyPage(() => import("./forgotPassword/forgotPassword"), "ForgotPassword");
 const CookingHistory = lazyPage(() => import("./settings/cookingHistory/cookingHistory"), "CookingHistory");
+const PlannedCook = lazyPage(() => import("./mealPlan/plannedRecipe/plannedCook"), "PlannedCook");
+const PlannedRecipe = lazyPage(() => import("./mealPlan/plannedRecipe/plannedRecipe"), "PlannedRecipe");
 const PlanSettings = lazyPage(() => import("./mealPlan/settings/planSettings"), "PlanSettings");
 const RuleEdit = lazyPage(() => import("./mealPlan/ruleEdit/ruleEdit"), "RuleEdit");
 const Rules = lazyPage(() => import("./mealPlan/rules/rules"), "Rules");
@@ -97,6 +99,8 @@ export const routes = createRoutesFromElements(
       <Route path="/meal-plan/rules" element={<Rules />} />
       <Route path="/meal-plan/rules/new" element={<RuleEdit />} />
       <Route path="/meal-plan/rules/:id" element={<RuleEdit />} />
+      <Route path="/meal-plan/recipe/:id" element={<PlannedRecipe />} />
+      <Route path="/meal-plan/recipe/:id/cook" element={<PlannedCook />} />
       <Route path="/meal-plan/settings" element={<PlanSettings />} />
       <Route path="/settings/profile" element={<Profile />} />
       <Route path="/settings/household" element={<HouseholdPage />} />

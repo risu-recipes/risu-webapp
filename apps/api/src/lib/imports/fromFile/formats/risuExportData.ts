@@ -61,6 +61,7 @@ const planSchema = z.object({
     diet: rule.diet.catch(null),
     avoids: rule.avoids.catch([]),
     ignoreDietaryNeeds: rule.ignoreDietaryNeeds.catch(false),
+    includeDiscover: rule.includeDiscover.catch(false),
   })).transform((rules) => rules.slice(0, maxRules)),
   entries: list(z.object({
     date: calendarDateSchema,
@@ -121,6 +122,7 @@ function mealPlanOf(plan: NonNullable<ExportData["mealPlan"]>, categoryNames: Ma
       diet: rule.diet,
       avoids: rule.avoids,
       ignoreDietaryNeeds: rule.ignoreDietaryNeeds,
+      includeDiscover: rule.includeDiscover,
     })),
     entries: plan.entries.map((entry) => ({ date: entry.date, slotKey: entry.slotId, title: entry.title, recipeKey: entry.recipeId ?? null, servings: entry.servings ?? null, note: entry.note, sourceType: entry.source.type, ruleName: entry.source.ruleName ?? null })),
   };

@@ -2,61 +2,24 @@ import type { EntryInput, EntryPatch, MealPlanEntry, MealPlanView } from "@risu/
 import type { ServiceCtx } from "../../context";
 import type { Reader, Tx } from "../../db/connection";
 import type { MealPlanEntryRow, MealPlanRow, RecipeRow } from "../../db/schema";
-import type { OwnerRow } from "../users/owners";
-import { centredPosition } from "@risu/shared/image";
-import { shownName } from "@risu/shared/user";
+import type { OutsideRecipe } from "../recipes/outsideRecipe";
 import { and, asc, between, eq } from "drizzle-orm";
-import { mealPlanEntries, recipes } from "../../db/schema";
+import { mealPlanEntries } from "../../db/schema";
 import { memberIdsOfOwner } from "../households/activeOwner";
 import { CodedHttpException } from "../http/errors";
-import { canRead, readerFor } from "../permissions/reader";
-import { imageInfoFor } from "../recipes/recipeImages";
-import { linksFor } from "../recipes/recipeLinks";
-import { readableRow, recipeRowsById } from "../recipes/recipeRows";
-import { linkableUsername, ownersById } from "../users/owners";
+import { canRead } from "../permissions/reader";
+import { readOutsideRecipe } from "../recipes/outsideRecipe";
+import { readableRow } from "../recipes/recipeRows";
+import { choosePlacements, entryValuesOf } from "./choosePlacements";
+import { toEntries } from "./entryView";
 import { markPlanChanged } from "./planEvents";
-import { pickForSlot } from "./planFill";
+import { rulesFor } from "./planFill";
+import { copyOf, keepCopy } from "./plannedCopies";
 import { plannedRecipesOf } from "./plannedRecipes";
 import { assertSlot, planFor, slotsOf, toPlanInfo } from "./plans";
-import { fillRulesOf, loadCandidates } from "./pool";
-import { unsuitableInPlan } from "./unsuitable";
+import { fillRulesOf, loadCandidates, wantsDiscover } from "./pool";
 
 const notFound = (what: string) => new CodedHttpException(404, "not_found", `${what} not found`);
-
-function addedByOf(person: OwnerRow | undefined): MealPlanEntry["addedBy"] {
-  return person ? { userId: person.id, displayName: shownName(person), username: linkableUsername(person) } : null;
-}
-
-function toEntries(ctx: ServiceCtx, viewerId: string, plan: MealPlanRow, rows: MealPlanEntryRow[]): MealPlanEntry[] {
-  const found = recipeRowsById(ctx.db, rows.map((row) => row.recipeId));
-  const recipeIds = [...found.keys()];
-  const images = imageInfoFor(ctx.db, recipeIds);
-  const links = linksFor(ctx.db, { id: viewerId }, recipeIds);
-  const people = ownersById(ctx.db, rows.map((row) => row.addedBy));
-  const canRead = readerFor(ctx, { id: viewerId });
-  const unsuitableFor = unsuitableInPlan(ctx, plan, recipeIds);
-  return rows.map((row) => {
-    const recipe = row.recipeId ? found.get(row.recipeId) : undefined;
-    const readable = recipe !== undefined && canRead(recipe);
-    const image = row.recipeId ? images.get(row.recipeId) : undefined;
-    return {
-      id: row.id,
-      date: row.date,
-      slotId: row.slotId,
-      title: readable ? recipe.title : row.title,
-      recipeId: row.recipeId,
-      available: row.recipeId === null || readable,
-      recipe: readable
-        ? { title: recipe.title, totalTime: recipe.prepTime + recipe.cookingTime, difficulty: recipe.difficulty, servings: recipe.amountsTo.amount, hasCover: image?.hasCover ?? false, coverPosition: image?.coverPosition ?? centredPosition, imageVersion: image?.imageVersion ?? 0, categoryIds: links.get(recipe.id)?.categoryIds ?? [] }
-        : null,
-      unsuitableFor: readable ? unsuitableFor(row) : [],
-      servings: row.servings,
-      note: row.note,
-      source: { type: row.sourceType, ruleId: row.ruleId, ruleName: row.ruleName },
-      addedBy: addedByOf(row.addedBy ? people.get(row.addedBy) : undefined),
-    };
-  });
-}
 
 /** Rows in a range, cleared markers excluded, in date and slot order */
 export function entryRowsIn(db: Reader, plan: MealPlanRow, from: string, to: string): MealPlanEntryRow[] {
@@ -96,27 +59,45 @@ function findEntry(db: Reader, plan: MealPlanRow, id: string): MealPlanEntryRow 
   return row;
 }
 
-const contentOf = (ctx: ServiceCtx, plan: MealPlanRow, userId: string, input: { recipeId?: string; title?: string }) => {
-  if (input.recipeId !== undefined) {
-    const recipe = recipeForPlan(ctx, plan, userId, input.recipeId);
-    return { recipeId: recipe.id, title: recipe.title };
+type EntryContent = { outside: OutsideRecipe } | { outside: null; recipeId: string | null; title: string };
+
+/** What the plan keeps already can be planned again when its server or source is gone or does not answer */
+async function outsideForPlan(ctx: ServiceCtx, plan: MealPlanRow, serverKey: string, recipeId: string): Promise<OutsideRecipe> {
+  try {
+    return await readOutsideRecipe(ctx, serverKey, recipeId);
+  } catch (error) {
+    const kept = copyOf(ctx.db, plan.id, serverKey, recipeId);
+    if (!kept) throw error;
+    return { ...kept, server: { key: kept.peerKey, name: kept.peerName } };
   }
-  return { recipeId: null, title: input.title as string };
-};
+}
+
+async function contentOf(ctx: ServiceCtx, plan: MealPlanRow, userId: string, { recipeId, serverKey, title = "" }: Pick<EntryPatch, "recipeId" | "serverKey" | "title">): Promise<EntryContent> {
+  if (recipeId === undefined) return { outside: null, recipeId: null, title };
+  if (serverKey !== undefined) return { outside: await outsideForPlan(ctx, plan, serverKey, recipeId) };
+  const recipe = recipeForPlan(ctx, plan, userId, recipeId);
+  return { outside: null, recipeId: recipe.id, title: recipe.title };
+}
+
+/** The columns for it; keeps a copy of a recipe from elsewhere */
+const columnsFor = (tx: Tx, plan: MealPlanRow, content: EntryContent) =>
+  content.outside
+    ? { recipeId: null, plannedRecipeId: keepCopy(tx, plan.id, content.outside), title: content.outside.recipe.title }
+    : { recipeId: content.recipeId, plannedRecipeId: null, title: content.title };
 
 /** What a slot holds when nobody has put anything in it, or somebody emptied it on purpose */
-const emptied = { cleared: true, recipeId: null, title: "", servings: null, note: "", sourceType: "manual" as const, ruleId: null, ruleName: null, addedBy: null };
+const emptied = { cleared: true, recipeId: null, plannedRecipeId: null, title: "", servings: null, note: "", sourceType: "manual" as const, ruleId: null, ruleName: null, addedBy: null };
 
 /** Replaces what is there */
-export function addEntry(ctx: ServiceCtx, userId: string, input: EntryInput): MealPlanEntry {
+export async function addEntry(ctx: ServiceCtx, userId: string, input: EntryInput): Promise<MealPlanEntry> {
   const plan = planFor(ctx, userId);
   assertSlot(ctx.db, plan.id, input.slotId);
-  const content = contentOf(ctx, plan, userId, input);
+  const content = await contentOf(ctx, plan, userId, input);
   const row = ctx.db.transaction((tx) => {
     tx.delete(mealPlanEntries).where(and(eq(mealPlanEntries.planId, plan.id), eq(mealPlanEntries.date, input.date), eq(mealPlanEntries.slotId, input.slotId))).run();
     return tx
       .insert(mealPlanEntries)
-      .values({ planId: plan.id, date: input.date, slotId: input.slotId, ...content, servings: input.servings, note: input.note, sourceType: "manual", addedBy: userId })
+      .values({ planId: plan.id, date: input.date, slotId: input.slotId, ...columnsFor(tx, plan, content), servings: input.servings, note: input.note, sourceType: "manual", addedBy: userId })
       .returning()
       .get();
   });
@@ -142,16 +123,18 @@ function moveEntry(tx: Tx, plan: MealPlanRow, entry: MealPlanEntryRow, date: str
   }
 }
 
-export function patchEntry(ctx: ServiceCtx, userId: string, id: string, patch: EntryPatch): MealPlanEntry {
+export async function patchEntry(ctx: ServiceCtx, userId: string, id: string, patch: EntryPatch): Promise<MealPlanEntry> {
   const plan = planFor(ctx, userId);
-  const entry = findEntry(ctx.db, plan, id);
+  findEntry(ctx.db, plan, id);
   if (patch.slotId !== undefined) {
     assertSlot(ctx.db, plan.id, patch.slotId);
   }
-  const content = patch.recipeId !== undefined || patch.title !== undefined ? { ...contentOf(ctx, plan, userId, patch), sourceType: "manual" as const, ruleId: null, ruleName: null, addedBy: userId } : {};
+  const content = patch.recipeId !== undefined || patch.title !== undefined ? await contentOf(ctx, plan, userId, patch) : undefined;
   ctx.db.transaction((tx) => {
+    // It may have changed while another server was asked
+    const entry = findEntry(tx, plan, id);
     const fields = {
-      ...content,
+      ...(content ? { ...columnsFor(tx, plan, content), sourceType: "manual" as const, ruleId: null, ruleName: null, addedBy: userId } : {}),
       ...(patch.servings !== undefined ? { servings: patch.servings } : {}),
       ...(patch.note !== undefined ? { note: patch.note } : {}),
     };
@@ -179,20 +162,31 @@ export function clearEntry(ctx: ServiceCtx, userId: string, id: string): void {
 }
 
 /** Never the current one; 409 when none */
-export function rerollEntry(ctx: ServiceCtx, userId: string, id: string, random: () => number = Math.random): MealPlanEntry {
+export async function rerollEntry(ctx: ServiceCtx, userId: string, id: string, random: () => number = Math.random): Promise<MealPlanEntry> {
   const plan = planFor(ctx, userId);
-  const entry = findEntry(ctx.db, plan, id);
-  const planned = plannedRecipesOf(ctx.db, plan.id).filter((row) => row.entryId !== entry.id);
-  const pick = pickForSlot({ rules: fillRulesOf(ctx, plan), slotId: entry.slotId, date: entry.date, candidates: loadCandidates(ctx, plan), planned, random, exclude: entry.recipeId ?? undefined });
-  if (!pick) {
-    throw new CodedHttpException(409, "conflict", "No other recipe matches the rules for this slot");
-  }
-  const title = ctx.db.select({ title: recipes.title }).from(recipes).where(eq(recipes.id, pick.recipeId)).get()!.title;
-  ctx.db
-    .update(mealPlanEntries)
-    .set({ recipeId: pick.recipeId, title, servings: null, sourceType: "rule", ruleId: pick.rule.id, ruleName: pick.rule.name, addedBy: null, touched: false })
-    .where(eq(mealPlanEntries.id, id))
-    .run();
+  const { date, slotId } = findEntry(ctx.db, plan, id);
+  const entries = plannedRecipesOf(ctx.db, plan.id);
+  const rules = rulesFor(fillRulesOf(ctx, plan), slotId, date);
+  const chosen = await choosePlacements(ctx, {
+    dates: [date],
+    slotIds: [slotId],
+    rules,
+    taken: new Set(),
+    planned: entries.filter((row) => row.entryId !== id),
+    candidates: loadCandidates(ctx, plan, { withDiscover: wantsDiscover(rules) }),
+    random,
+    exclude: entries.find((row) => row.entryId === id)?.recipeId,
+  });
+  ctx.db.transaction((tx) => {
+    findEntry(tx, plan, id);
+    const [content] = entryValuesOf(tx, plan.id, chosen);
+    if (!content) {
+      throw new CodedHttpException(409, "conflict", "No other recipe matches the rules for this slot");
+    }
+    // Somebody may have moved it meanwhile
+    const { date: _date, slotId: _slotId, ...fields } = content;
+    tx.update(mealPlanEntries).set({ ...fields, servings: null, addedBy: null, touched: false }).where(eq(mealPlanEntries.id, id)).run();
+  });
   markPlanChanged(ctx, plan);
   return toEntries(ctx, userId, plan, [findEntry(ctx.db, plan, id)])[0];
 }

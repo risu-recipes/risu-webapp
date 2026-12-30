@@ -14,7 +14,13 @@ export interface Place {
   slotId: string;
 }
 
-export type EntryContent = { recipeId: string } | { title: string };
+/** `serverKey` for a recipe from another server or a source */
+export interface PickedRecipe {
+  recipeId: string;
+  serverKey?: string;
+}
+
+export type EntryContent = PickedRecipe | { title: string };
 
 /** Each toasts the outcome and reloads the plan on success */
 export function useEntryActions(reload: () => void) {

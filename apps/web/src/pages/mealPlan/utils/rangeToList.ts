@@ -3,20 +3,24 @@ import type { MealPlanEntry } from "@risu/shared/mealPlan";
 import { addDays, isCalendarDate } from "@risu/shared/calendarDate";
 import { rangeFits } from "@risu/shared/mealPlan";
 import { weekStart } from "@/utils/dates/calendar";
+import { scalingOf } from "@/utils/recipeUtils/ingredientAmount";
+import { entryRecipeOf } from "./entryRecipe";
 
 export type RangePreset = "restOfWeek" | "next7Days";
 
 export interface PlannedRecipe {
-  recipeId: string;
+  /** Of the recipe, or of the plan's copy */
+  id: string;
   title: string;
   hasCover: boolean;
+  coverThumbUrl: string | null;
   coverPosition: PicturePosition;
   imageVersion: number;
   categoryIds: string[];
-  /** The servings the shopping list starts at: the entries' own, or the recipe's, added up */
+  /** Where the shopping list starts: the entries' own servings, or the recipe's, added up. Without servings: how often */
   defaultServings: number;
-  /** Whether the recipe says how many it makes; without it there is nothing to scale and its amounts go on the list as written */
-  hasServings: boolean;
+  /** 0 when the recipe does not say how many it makes */
+  recipeServings: number;
   /** Where it is planned, in date order */
   places: { date: string; slotId: string }[];
 }
@@ -34,22 +38,25 @@ export function isRangeValid(from: string, to: string): boolean {
 export function plannedRecipes(entries: MealPlanEntry[]): PlannedRecipe[] {
   const rows = new Map<string, PlannedRecipe>();
   for (const entry of entries.toSorted((a, b) => a.date.localeCompare(b.date))) {
-    if (!entry.recipeId || !entry.recipe) continue;
-    const servings = entry.servings ?? entry.recipe.servings;
-    const row = rows.get(entry.recipeId);
+    const shown = entryRecipeOf(entry);
+    if (!shown) continue;
+    const { id, title, hasCover, coverThumbUrl, coverPosition, imageVersion, categoryIds, servings: recipeServings } = shown.recipe;
+    const servings = entry.servings ?? scalingOf({ amount: recipeServings }).base;
+    const row = rows.get(id);
     if (row) {
       row.defaultServings += servings;
       row.places.push({ date: entry.date, slotId: entry.slotId });
     } else {
-      rows.set(entry.recipeId, {
-        recipeId: entry.recipeId,
-        title: entry.title,
-        hasCover: entry.recipe.hasCover,
-        coverPosition: entry.recipe.coverPosition,
-        imageVersion: entry.recipe.imageVersion,
-        categoryIds: entry.recipe.categoryIds,
+      rows.set(id, {
+        id,
+        title,
+        hasCover,
+        coverThumbUrl,
+        coverPosition,
+        imageVersion,
+        categoryIds,
         defaultServings: servings,
-        hasServings: entry.recipe.servings > 0,
+        recipeServings,
         places: [{ date: entry.date, slotId: entry.slotId }],
       });
     }
@@ -59,8 +66,8 @@ export function plannedRecipes(entries: MealPlanEntry[]): PlannedRecipe[] {
 
 /** Only those changed from the default */
 export function servingsOverrides(recipes: PlannedRecipe[], chosen: Record<string, number>): { recipeId: string; servings: number }[] {
-  return recipes.flatMap(({ recipeId, defaultServings }) => {
-    const servings = chosen[recipeId];
-    return servings !== undefined && servings !== defaultServings ? [{ recipeId, servings }] : [];
+  return recipes.flatMap(({ id, defaultServings }) => {
+    const servings = chosen[id];
+    return servings !== undefined && servings !== defaultServings ? [{ recipeId: id, servings }] : [];
   });
 }

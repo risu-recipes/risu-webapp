@@ -5,6 +5,7 @@ import { sortContents } from "@risu/shared/foods/contents";
 import { useTranslation } from "react-i18next";
 import { Link } from "react-router";
 import { UnsuitableMark } from "@/components/badges/unsuitableMark/unsuitableMark";
+import { entryRecipeOf } from "../utils/entryRecipe";
 import { EntryPicture } from "./entryPicture";
 import { EntryText } from "./entryText";
 
@@ -15,10 +16,11 @@ interface EntryTileProps {
 
 export const EntryTile: FC<EntryTileProps> = ({ entry, onOpen }) => {
   const { t } = useTranslation("mealPlan");
+  const shown = entryRecipeOf(entry);
   return (
     <div className="flex min-w-0 flex-1 items-center gap-1">
-      {entry.recipe && entry.recipeId ? (
-        <Link to={`/recipe/${entry.recipeId}`} aria-label={t("entry.openRecipe", { title: entry.title })} className="shrink-0">
+      {shown ? (
+        <Link to={shown.path} aria-label={t("entry.openRecipe", { title: entry.title })} className="shrink-0">
           <EntryPicture entry={entry} />
         </Link>
       ) : (

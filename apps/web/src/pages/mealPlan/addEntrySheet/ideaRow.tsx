@@ -1,16 +1,15 @@
 import type { MealPlanMatch, MealPlanSuggestion } from "@risu/shared/mealPlan";
 import type { FC } from "react";
-import { Button, Chip } from "@heroui/react";
+import type { PickedRecipe } from "../useEntryActions";
+import { Chip } from "@heroui/react";
+import { isCommunityRecipe } from "@risu/shared/community";
 import { useTranslation } from "react-i18next";
-import { RecipePhoto } from "@/components/recipe/recipePhoto/recipePhoto";
-import { useCategories } from "@/hooks/useCategories";
 import { useFoodIndex } from "@/hooks/useFoodIndex";
 import { weekdayShort } from "@/utils/dates/dayLabels";
 import { foodInText, foodsOf } from "@/utils/foods/foodText";
 import { andList } from "@/utils/lists";
-import { withCategories } from "@/utils/recipeUtils/recipeCategories";
-import { formatSetDuration } from "@/utils/recipeUtils/recipeFacts";
-import { getTotalTime } from "@/utils/recipeUtils/recipeHelpers";
+import { PickerFacts } from "./pickerFacts";
+import { PickerRow } from "./pickerRow";
 
 const foodsShown = 3;
 
@@ -19,30 +18,24 @@ interface IdeaRowProps {
   /** The first of the recipes that use something up: what is left to buy stands out */
   isBest: boolean;
   isPending: boolean;
-  onPick: (recipeId: string) => void;
+  onPick: (picked: PickedRecipe) => void;
 }
 
-export const IdeaRow: FC<IdeaRowProps> = ({ idea: { recipe: summary, useUp }, isBest, isPending, onPick }) => {
+/** A recipe from elsewhere always says where it is from, so nobody takes it for one of theirs */
+export const IdeaRow: FC<IdeaRowProps> = ({ idea: { recipe, useUp }, isBest, isPending, onPick }) => {
   const { t } = useTranslation("mealPlan");
-  const recipe = withCategories(useCategories())(summary);
   return (
-    <li className="list-row">
-      <Button variant="ghost" fullWidth isDisabled={isPending} className="picker-row" onPress={() => onPick(recipe.id)}>
-        <RecipePhoto recipe={recipe} categories={recipe.categories} className="rounded-control size-10 shrink-0" />
-        {/* On a narrow phone the chip goes below the text, so the title keeps the whole width */}
-        <span className="flex min-w-0 flex-1 items-center gap-3 max-[359px]:flex-col max-[359px]:items-start max-[359px]:gap-1">
-          <span className="min-w-0 flex-1 max-[359px]:w-full">
-            <span className="row-title block truncate">{recipe.title}</span>
-            {useUp ? <SharesLine useUp={useUp} /> : <span className="hint block">{formatSetDuration(getTotalTime(recipe))}</span>}
-          </span>
-          {useUp && useUp.toBuy > 0 && (
-            <Chip size="sm" variant="soft" color={isBest ? "success" : "default"} className="use-up-to-buy shrink-0">
-              {t("picker.toBuy", { count: useUp.toBuy })}
-            </Chip>
-          )}
-        </span>
-      </Button>
-    </li>
+    <PickerRow
+      recipe={recipe}
+      isDisabled={isPending}
+      onPick={onPick}
+      line={useUp && !isCommunityRecipe(recipe) ? <SharesLine useUp={useUp} /> : <PickerFacts recipe={recipe} />}
+      chip={useUp && useUp.toBuy > 0 && (
+        <Chip size="sm" variant="soft" color={isBest ? "success" : "default"} className="use-up-to-buy shrink-0">
+          {t("picker.toBuy", { count: useUp.toBuy })}
+        </Chip>
+      )}
+    />
   );
 };
 

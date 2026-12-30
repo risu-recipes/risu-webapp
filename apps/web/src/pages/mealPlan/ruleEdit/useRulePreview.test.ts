@@ -7,7 +7,7 @@ const mocks = vi.hoisted(() => ({ previewRule: vi.fn() }));
 
 vi.mock("@/api/mealPlan", () => mocks);
 
-const filters = (patch: Partial<PreviewFilters> = {}): PreviewFilters => ({ slotIds: ["d"], weekdays: [1], categoryIds: [], labelId: null, labelScope: "household", maxTotalMinutes: null, maxDifficulty: null, noRepeatDays: null, notCookedDays: null, diet: null, avoids: [], ignoreDietaryNeeds: false, ...patch });
+const filters = (patch: Partial<PreviewFilters> = {}): PreviewFilters => ({ slotIds: ["d"], weekdays: [1], categoryIds: [], labelId: null, labelScope: "household", maxTotalMinutes: null, maxDifficulty: null, noRepeatDays: null, notCookedDays: null, diet: null, avoids: [], ignoreDietaryNeeds: false, includeDiscover: false, ...patch });
 
 describe("useRulePreview", () => {
   beforeEach(() => {

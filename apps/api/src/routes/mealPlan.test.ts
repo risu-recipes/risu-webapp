@@ -348,7 +348,7 @@ describe("using up ingredients", () => {
     for (let seed = 1; seed <= 4; seed += 1) {
       test.ctx.db.update(mealPlans).set({ lastFilledOn: null }).run();
       test.ctx.db.delete(mealPlanEntries).where(eq(mealPlanEntries.date, "2026-12-25")).run();
-      expect(runDailyFill(test.ctx, noon, createRandom(seed))).toBe(1);
+      expect(await runDailyFill(test.ctx, noon, createRandom(seed))).toBe(1);
       expect((await entriesOf(alice, "2026-12-25", "2026-12-25")).map((entry) => entry.title)).toEqual(["Mushroom pasta"]);
     }
   });
@@ -878,7 +878,7 @@ describe("the daily fill", () => {
     await createRecipeForFour(bob, { title: "Bob public", visibility: "public" });
     await newRule(alice, rule(slots.dinner));
     test.ctx.db.update(userTable).set({ banned: true }).where(eq(userTable.id, bob.id)).run();
-    runDailyFill(test.ctx, new Date("2026-12-16T12:00:00Z"), createRandom(1));
+    await runDailyFill(test.ctx, new Date("2026-12-16T12:00:00Z"), createRandom(1));
     expect(await entriesOf(alice, "2026-12-16", "2026-12-20")).toEqual([]);
   });
 
@@ -888,13 +888,13 @@ describe("the daily fill", () => {
     await ok(alice, "/settings", "PATCH", { fillDays: 3 });
     const manual = await putEntry(alice, "2026-12-17", slots.dinner, { title: "Restaurant" });
     const noon = new Date("2026-12-16T12:00:00Z");
-    expect(runDailyFill(test.ctx, noon, createRandom(1))).toBe(1);
+    expect(await runDailyFill(test.ctx, noon, createRandom(1))).toBe(1);
     expect((await entriesOf(alice, "2026-12-16", "2026-12-20")).map((entry) => [entry.date, entry.title === "Restaurant"])).toEqual([["2026-12-16", false], ["2026-12-17", true], ["2026-12-18", false]]);
     const [first] = await entriesOf(alice, "2026-12-16", "2026-12-16");
     await ok(alice, `/entries/${first.id}`, "DELETE");
-    expect(runDailyFill(test.ctx, new Date("2026-12-16T22:00:00Z"), createRandom(2))).toBe(0);
+    expect(await runDailyFill(test.ctx, new Date("2026-12-16T22:00:00Z"), createRandom(2))).toBe(0);
     expect(await entriesOf(alice, "2026-12-16", "2026-12-16")).toEqual([]);
-    expect(runDailyFill(test.ctx, new Date("2026-12-17T01:00:00Z"), createRandom(3))).toBe(1);
+    expect(await runDailyFill(test.ctx, new Date("2026-12-17T01:00:00Z"), createRandom(3))).toBe(1);
     expect((await entriesOf(alice, "2026-12-17", "2026-12-20")).map((entry) => entry.date)).toEqual(["2026-12-17", "2026-12-18", "2026-12-19"]);
     expect((await entriesOf(alice, "2026-12-17", "2026-12-17"))[0].id).toBe(manual.id);
   });
@@ -903,10 +903,10 @@ describe("the daily fill", () => {
     const { alice } = await setup();
     await planWithRule(alice);
     await ok(alice, "/settings", "PATCH", { fillDays: 2 });
-    runDailyFill(test.ctx, new Date("2026-12-16T12:00:00Z"), createRandom(1));
+    await runDailyFill(test.ctx, new Date("2026-12-16T12:00:00Z"), createRandom(1));
     const [, tomorrow] = await entriesOf(alice, "2026-12-16", "2026-12-18");
     await ok(alice, `/entries/${tomorrow.id}`, "DELETE");
-    runDailyFill(test.ctx, new Date("2026-12-17T12:00:00Z"), createRandom(2));
+    await runDailyFill(test.ctx, new Date("2026-12-17T12:00:00Z"), createRandom(2));
     expect((await entriesOf(alice, "2026-12-16", "2026-12-18")).map((entry) => entry.date)).toEqual(["2026-12-16", "2026-12-18"]);
   });
 
@@ -916,12 +916,12 @@ describe("the daily fill", () => {
     await ok(alice, "/settings", "PATCH", { fillDays: 1 });
     test.ctx.db.update(userTable).set({ timezone: "Pacific/Kiritimati" }).where(eq(userTable.id, alice.id)).run();
     // 12:00 UTC on the 16th is already the 17th, 02:00, on Kiritimati (UTC+14)
-    runDailyFill(test.ctx, new Date("2026-12-16T12:00:00Z"), createRandom(1));
+    await runDailyFill(test.ctx, new Date("2026-12-16T12:00:00Z"), createRandom(1));
     expect((await entriesOf(alice, "2026-12-15", "2026-12-18")).map((entry) => entry.date)).toEqual(["2026-12-17"]);
     const bob = await createTestUser(test.ctx);
     await planWithRule(bob);
     await ok(bob, "/settings", "PATCH", { fillDays: 1 });
-    runDailyFill(test.ctx, new Date("2026-12-16T12:00:00Z"), createRandom(1));
+    await runDailyFill(test.ctx, new Date("2026-12-16T12:00:00Z"), createRandom(1));
     expect((await entriesOf(bob, "2026-12-15", "2026-12-18")).map((entry) => entry.date)).toEqual(["2026-12-16"]);
   });
 
@@ -932,7 +932,7 @@ describe("the daily fill", () => {
     test.ctx.db.update(userTable).set({ timezone: "Pacific/Pago_Pago" }).where(eq(userTable.id, bob.id)).run();
     await planWithRule(alice);
     await ok(alice, "/settings", "PATCH", { fillDays: 1 });
-    runDailyFill(test.ctx, new Date("2026-12-16T12:00:00Z"), createRandom(1));
+    await runDailyFill(test.ctx, new Date("2026-12-16T12:00:00Z"), createRandom(1));
     expect((await entriesOf(bob, "2026-12-15", "2026-12-18")).map((entry) => entry.date)).toEqual(["2026-12-17"]);
   });
 
@@ -941,7 +941,7 @@ describe("the daily fill", () => {
     const broken = await planWithRule(alice);
     await planWithRule(bob);
     test.ctx.db.$client.run("UPDATE meal_plan_rules SET weekdays = 'not json' WHERE slot_ids LIKE ?", [`%${broken.dinner}%`]);
-    expect(runDailyFill(test.ctx, new Date("2026-12-16T12:00:00Z"), createRandom(1))).toBe(1);
+    expect(await runDailyFill(test.ctx, new Date("2026-12-16T12:00:00Z"), createRandom(1))).toBe(1);
     const failures = test.logs.filter((entry) => entry.level === "error");
     expect(failures).toEqual([expect.objectContaining({ area: "meal_plan", message: "Daily meal plan fill failed for a plan" })]);
     expect(failures[0]!.fields).toMatchObject({ planId: expect.any(String), error: { message: expect.any(String) } });
@@ -952,9 +952,9 @@ describe("the daily fill", () => {
     const { alice, bob } = await setup();
     await planWithRule(alice);
     createHousehold(test.ctx, [alice, bob]);
-    expect(runDailyFill(test.ctx, new Date("2026-12-16T12:00:00Z"), createRandom(1))).toBe(0);
+    expect(await runDailyFill(test.ctx, new Date("2026-12-16T12:00:00Z"), createRandom(1))).toBe(0);
     leaveHousehold(test.ctx, alice);
-    expect(runDailyFill(test.ctx, new Date("2026-12-16T12:00:00Z"), createRandom(1))).toBe(1);
+    expect(await runDailyFill(test.ctx, new Date("2026-12-16T12:00:00Z"), createRandom(1))).toBe(1);
   });
 
   describe("on the days the clocks change in Europe/Berlin", () => {
@@ -971,20 +971,20 @@ describe("the daily fill", () => {
     it("fills each day once on the 23 hour day of spring (2026-03-29)", async () => {
       const alice = await berlinPlan();
       // 23:30 on the 28th (CET), then 00:30 on the 29th, 23:30 on the 29th (now CEST, UTC+2) and 00:30 on the 30th
-      expect(fillAt("2026-03-28T22:30:00Z")).toBe(1);
-      expect(fillAt("2026-03-28T23:30:00Z")).toBe(1);
-      expect(fillAt("2026-03-29T21:30:00Z")).toBe(0);
-      expect(fillAt("2026-03-29T22:30:00Z")).toBe(1);
+      expect(await fillAt("2026-03-28T22:30:00Z")).toBe(1);
+      expect(await fillAt("2026-03-28T23:30:00Z")).toBe(1);
+      expect(await fillAt("2026-03-29T21:30:00Z")).toBe(0);
+      expect(await fillAt("2026-03-29T22:30:00Z")).toBe(1);
       expect(await filledDays(alice, "2026-03-27", "2026-03-31")).toEqual(["2026-03-28", "2026-03-29", "2026-03-30"]);
     });
 
     it("fills each day once on the 25 hour day of autumn (2026-10-25)", async () => {
       const alice = await berlinPlan();
       // 00:30 on the 25th (CEST), 23:30 on the 25th (now CET, UTC+1) and 00:30 on the 26th
-      expect(fillAt("2026-10-24T22:30:00Z")).toBe(1);
-      expect(fillAt("2026-10-25T00:30:00Z")).toBe(0);
-      expect(fillAt("2026-10-25T22:30:00Z")).toBe(0);
-      expect(fillAt("2026-10-25T23:30:00Z")).toBe(1);
+      expect(await fillAt("2026-10-24T22:30:00Z")).toBe(1);
+      expect(await fillAt("2026-10-25T00:30:00Z")).toBe(0);
+      expect(await fillAt("2026-10-25T22:30:00Z")).toBe(0);
+      expect(await fillAt("2026-10-25T23:30:00Z")).toBe(1);
       expect(await filledDays(alice, "2026-10-24", "2026-10-27")).toEqual(["2026-10-25", "2026-10-26"]);
     });
 
@@ -1116,14 +1116,16 @@ describe("adding a range to the shopping list", () => {
     expect((await list(alice)).recipes.map((group) => group.amountMultiplier)).toEqual([2]);
   });
 
-  it("adds a recipe written without servings as it is", async () => {
+  it("takes the amounts of a recipe written without servings as often as it is planned", async () => {
     const { alice } = await setup();
     const slots = await slotIds(alice);
     const soup = await createRecipeForFour(alice, { title: "Soup", amountsTo: { amount: 0, unit: "servings" } });
     await putEntry(alice, "2026-12-16", slots.dinner, { recipeId: soup.id });
     const result = await ok<PlanToListResult>(alice, "/shopping-list", "POST", { from: "2026-12-16", to: "2026-12-16" });
-    expect(result.added).toEqual([expect.objectContaining({ recipeId: soup.id, amountMultiplier: 1 })]);
-    expect((await list(alice)).recipes.map((group) => group.amountMultiplier)).toEqual([1]);
+    expect(result.added).toEqual([expect.objectContaining({ recipeId: soup.id, servings: 1, amountMultiplier: 1 })]);
+    await putEntry(alice, "2026-12-17", slots.dinner, { recipeId: soup.id, servings: 2 });
+    await ok<PlanToListResult>(alice, "/shopping-list", "POST", { from: "2026-12-16", to: "2026-12-17" });
+    expect((await list(alice)).recipes.map((group) => group.amountMultiplier)).toEqual([3]);
   });
 
   it("takes servings per recipe from the request when given", async () => {

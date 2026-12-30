@@ -1,6 +1,8 @@
 import type { MealSlot } from "@risu/shared/category";
 import type { FoodContent } from "@risu/shared/foods/contents";
 import type { EntrySourceType, RuleLabelScope } from "@risu/shared/mealPlan";
+import type { PeerRecipe } from "@risu/shared/peer";
+import type { SourcePictures } from "./sources";
 import { diets } from "@risu/shared/foods/contents";
 import { defaultFillDays, entrySourceTypes, ruleLabelScopes } from "@risu/shared/mealPlan";
 import { sql } from "drizzle-orm";
@@ -70,6 +72,7 @@ export const mealPlanRules = sqliteTable(
     diet: text("diet", { enum: diets }),
     avoids: text("avoids", { mode: "json" }).$type<FoodContent[]>().notNull().default([]),
     ignoreDietaryNeeds: integer("ignore_dietary_needs", { mode: "boolean" }).notNull().default(false),
+    includeDiscover: integer("include_discover", { mode: "boolean" }).notNull().default(false),
     /** No FK: the rule outlives its creator (their labels then match nothing) */
     createdBy: text("created_by"),
     position: integer("position").notNull(),
@@ -79,6 +82,34 @@ export const mealPlanRules = sqliteTable(
   },
   (table) => [index("meal_plan_rules_plan_idx").on(table.planId)]
 );
+
+/**
+ * Whole copies of planned recipes from elsewhere, so the plan does not depend on their server or source. Each is
+ * kept once per plan, until no entry has it any more (`markPlanChanged`)
+ */
+export const plannedRecipes = sqliteTable(
+  "planned_recipes",
+  {
+    id: text("id")
+      .primaryKey()
+      .$defaultFn(() => crypto.randomUUID()),
+    planId: text("plan_id")
+      .notNull()
+      .references(() => mealPlans.id, { onDelete: "cascade" }),
+    /** No FK: the server or source may be gone */
+    peerKey: text("peer_key").notNull(),
+    recipeId: text("recipe_id").notNull(),
+    /** For when it is gone */
+    peerName: text("peer_name").notNull(),
+    recipe: text("recipe", { mode: "json" }).$type<PeerRecipe>().notNull(),
+    /** Null for other servers, which are asked by recipe id */
+    pictures: text("pictures", { mode: "json" }).$type<SourcePictures>(),
+    originalUrl: text("original_url"),
+  },
+  (table) => [uniqueIndex("planned_recipes_plan_recipe_unique").on(table.planId, table.peerKey, table.recipeId)]
+);
+
+export type PlannedRecipeRow = typeof plannedRecipes.$inferSelect;
 
 // No recipeId FK: the entry outlives the recipe. `cleared`: emptied on purpose, rules do not refill it
 export const mealPlanEntries = sqliteTable(
@@ -97,6 +128,8 @@ export const mealPlanEntries = sqliteTable(
       .references(() => mealPlanSlots.id, { onDelete: "cascade" }),
     cleared: integer("cleared", { mode: "boolean" }).notNull().default(false),
     recipeId: text("recipe_id"),
+    /** Instead of `recipeId` for recipes from elsewhere */
+    plannedRecipeId: text("planned_recipe_id").references(() => plannedRecipes.id),
     /** Recipe title when planned, or manual text */
     title: text("title").notNull().default(""),
     servings: real("servings"),

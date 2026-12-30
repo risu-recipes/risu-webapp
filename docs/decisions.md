@@ -70,8 +70,11 @@ These choices were made on purpose. Each one comes with its reason. If one chang
   nothing is left behind when a recipe is withdrawn.
 - **Recipes from other servers are only for people with an account,** even where visitors can see public content. The
   other servers agreed to share with this server, not with the internet.
-- **Only recipes on your own server can be planned, shopped for or collected.** Otherwise a plan would depend on another
-  server being online.
+- **A plan keeps a whole copy of a recipe from elsewhere.** Otherwise it would depend on another server being online or a
+  source staying set up. The copy belongs to the plan: putting it among somebody's recipes would fill their list with
+  things they never chose. Collections still take only recipes on your own server.
+- **Half of a rule's picks come from Discover when it is on,** however many recipes are there. Drawn from one pool, a
+  source with hundreds of recipes would push out the ones people saved.
 - **A server that has been out of contact for a week disappears from Discover.** A list of recipes nobody can open helps
   no one.
 

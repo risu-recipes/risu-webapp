@@ -1,11 +1,14 @@
 import type { AddedRecipe, PlanToListInput, PlanToListResult } from "@risu/shared/mealPlan";
 import type { ServiceCtx } from "../../context";
-import type { RecipeRow } from "../../db/schema";
+import type { MealPlanEntryRow } from "../../db/schema";
+import type { ListedRecipe } from "../shopping/shoppingList";
 import { maxMultiplier } from "@risu/shared/shopping";
 import { readerFor } from "../permissions/reader";
+import { refOf } from "../recipes/recipeRef";
 import { recipeRowsById } from "../recipes/recipeRows";
 import { addRecipes, buyableIngredients, countedEntryIds, getShoppingList } from "../shopping/shoppingList";
 import { entryRowsIn } from "./entries";
+import { copiesById } from "./plannedCopies";
 import { planFor } from "./plans";
 
 /**
@@ -13,11 +16,16 @@ import { planFor } from "./plans";
  * entry
  */
 interface PlannedRecipe {
-  recipe: RecipeRow;
+  /** The `recipeId` of the entries, or the id of the plan's copy */
+  id: string;
+  recipe: ListedRecipe;
   openIds: string[];
   openServings: number;
   countedServings: number;
 }
+
+/** A recipe written without servings counts as one: "servings" are then how often its amounts are taken */
+const servingsOf = ({ amountsTo }: ListedRecipe): number => amountsTo.amount || 1;
 
 /**
  * A requested number is the total for the whole range, so the servings of entries already counted on the list
@@ -39,19 +47,23 @@ export function addRangeToShoppingList(ctx: ServiceCtx, userId: string, input: P
   const overrides = new Map(input.servings.map((entry) => [entry.recipeId, entry.servings]));
   const counted = countedEntryIds(ctx, userId);
   const canRead = readerFor(ctx, { id: userId });
-  const readable = (recipeId: string | null) => {
-    const recipe = recipeId ? found.get(recipeId) : undefined;
+  const copies = copiesById(ctx.db, rows.map((row) => row.plannedRecipeId));
+  const recipeOf = (row: MealPlanEntryRow): ListedRecipe | undefined => {
+    const copy = row.plannedRecipeId ? copies.get(row.plannedRecipeId) : undefined;
+    if (copy) return { ...copy.recipe, id: refOf(copy.recipeId, copy.peerKey) };
+    const recipe = row.recipeId ? found.get(row.recipeId) : undefined;
     return recipe && canRead(recipe) ? recipe : undefined;
   };
 
   const planned = new Map<string, PlannedRecipe>();
   for (const row of rows) {
-    const recipe = readable(row.recipeId);
+    const recipe = recipeOf(row);
     if (recipe) {
-      const sofar = planned.get(recipe.id) ?? { recipe, openIds: [], openServings: 0, countedServings: 0 };
-      const servings = row.servings ?? recipe.amountsTo.amount;
+      const sofar = planned.get(recipe.id) ?? { openIds: [], openServings: 0, countedServings: 0 };
+      const servings = row.servings ?? servingsOf(recipe);
       const isCounted = counted.get(recipe.id)?.has(row.id) ?? false;
       planned.set(recipe.id, {
+        id: (row.recipeId ?? row.plannedRecipeId)!,
         recipe,
         openIds: isCounted ? sofar.openIds : [...sofar.openIds, row.id],
         openServings: sofar.openServings + (isCounted ? 0 : servings),
@@ -61,23 +73,21 @@ export function addRangeToShoppingList(ctx: ServiceCtx, userId: string, input: P
   }
 
   const items = [...planned.values()].flatMap((entries) => {
-    const { recipe, openIds } = entries;
-    const servings = servingsToAdd(entries, overrides.get(recipe.id));
-    // A recipe written without servings has nothing to scale: its amounts go on the list as written
-    const scales = recipe.amountsTo.amount > 0;
-    if (openIds.length === 0 && !(scales && servings > 0)) {
+    const { id, recipe, openIds } = entries;
+    const servings = servingsToAdd(entries, overrides.get(id));
+    if (openIds.length === 0 && servings === 0) {
       return [];
     }
     // 0 if already covered: the group only records the entries
-    const amountMultiplier = scales ? Math.min(maxMultiplier, servings / recipe.amountsTo.amount) : 1;
-    return [{ recipe, servings, amountMultiplier, planEntryIds: openIds }];
+    const amountMultiplier = Math.min(maxMultiplier, servings / servingsOf(recipe));
+    return [{ id, recipe, servings, amountMultiplier, planEntryIds: openIds }];
   });
   const covered = new Set(items.filter((item) => item.amountMultiplier === 0).map((item) => item.recipe.id));
 
   const skipped: PlanToListResult["skipped"] = [];
   for (const row of rows) {
-    const recipe = readable(row.recipeId);
-    const reason = row.recipeId === null ? "manual" : !recipe ? "unavailable" : counted.get(recipe.id)?.has(row.id) || covered.has(recipe.id) ? "counted" : undefined;
+    const recipe = recipeOf(row);
+    const reason = row.recipeId === null && !recipe ? "manual" : !recipe ? "unavailable" : counted.get(recipe.id)?.has(row.id) || covered.has(recipe.id) ? "counted" : undefined;
     if (reason) {
       skipped.push({ entryId: row.id, date: row.date, title: row.title, reason });
     }
@@ -86,8 +96,8 @@ export function addRangeToShoppingList(ctx: ServiceCtx, userId: string, input: P
   const list = items.length > 0 ? addRecipes(ctx, userId, items, { merge: true }) : getShoppingList(ctx, userId);
   const added: AddedRecipe[] = items
     .filter((item) => item.amountMultiplier > 0)
-    .map(({ recipe, servings, amountMultiplier }) => ({
-      recipeId: recipe.id,
+    .map(({ id, recipe, servings, amountMultiplier }) => ({
+      recipeId: id,
       title: recipe.title,
       servings,
       amountMultiplier,

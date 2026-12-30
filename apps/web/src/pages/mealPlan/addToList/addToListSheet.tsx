@@ -46,7 +46,7 @@ export const AddToListSheet: FC<AddToListSheetProps> = ({ initialRange, today, s
                 <Card className="list-card">
                   <ul aria-label={t("list.recipes")}>
                     {recipes.map((recipe) => (
-                      <PlannedRecipeRow key={recipe.recipeId} recipe={recipe} slots={slots} servings={state.servingsOf(recipe.recipeId, recipe.defaultServings)} onServings={(servings) => state.setServings(recipe.recipeId, servings)} />
+                      <PlannedRecipeRow key={recipe.id} recipe={recipe} slots={slots} servings={state.servingsOf(recipe.id, recipe.defaultServings)} onServings={(servings) => state.setServings(recipe.id, servings)} />
                     ))}
                   </ul>
                 </Card>

@@ -317,6 +317,7 @@ const recipe = {
     cookedTimes_one: "You cooked this {{count}} time · last on {{date}}",
     cookedTimes_other: "You cooked this {{count}} times · last on {{date}}",
     neverCooked: "You have not cooked this yet",
+    notInRecipes: "Liked it? It is not in your recipes yet.",
     cookedIt: "Cooked it",
     close: "Close",
     more: "More",

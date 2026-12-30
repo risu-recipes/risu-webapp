@@ -1,7 +1,11 @@
-import type { MealPlanEntry, MealPlanInfo, MealPlanRule, MealPlanView, PlanHousehold } from "@risu/shared/mealPlan";
+import type { MealPlanEntry, MealPlanInfo, MealPlanRule, MealPlanView, PlanHousehold, PlannedCopy } from "@risu/shared/mealPlan";
+import { theMealDbKey } from "@risu/shared/source";
 
 /** The household of a shared plan; pass it as `makePlan({ household: planHousehold })` */
 export const planHousehold: PlanHousehold = { id: "h1", name: "Home", manager: { userId: "manager", displayName: "Mona" } };
+
+/** The plan's copy of a recipe from a source, for `makeEntry({ recipeId: null, copy: plannedCopy })` */
+export const plannedCopy: PlannedCopy = { id: "copy1", server: { key: theMealDbKey, name: "TheMealDB" }, recipeId: "52772", myCopyId: null };
 
 export function makePlan(patch: Partial<MealPlanInfo> = {}): MealPlanInfo {
   return {
@@ -28,8 +32,9 @@ export function makeEntry(patch: Partial<MealPlanEntry> = {}): MealPlanEntry {
     slotId: "dinner",
     title: "Shakshuka",
     recipeId: "r1",
+    copy: null,
     available: true,
-    recipe: { title: "Shakshuka", totalTime: 1800, difficulty: 1, servings: 4, hasCover: false, coverPosition: { x: 50, y: 50 }, imageVersion: 0, categoryIds: [] },
+    recipe: { title: "Shakshuka", totalTime: 1800, difficulty: 1, servings: 4, hasCover: false, coverThumbUrl: null, coverPosition: { x: 50, y: 50 }, imageVersion: 0, categoryIds: [] },
     unsuitableFor: [],
     servings: null,
     note: "",
@@ -55,6 +60,7 @@ export function makeRule(patch: Partial<MealPlanRule> = {}): MealPlanRule {
     diet: null,
     avoids: [],
     ignoreDietaryNeeds: false,
+    includeDiscover: false,
     createdBy: "u1",
     createdByName: "Jan",
     matchCount: 23,

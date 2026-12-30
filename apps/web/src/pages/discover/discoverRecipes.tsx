@@ -14,6 +14,7 @@ import { useAuth } from "@/contexts/authContext";
 import { useCategories } from "@/hooks/useCategories";
 import { usePagedList } from "@/hooks/usePagedList";
 import { useRecipeView } from "@/hooks/useRecipeView";
+import { discoverRecipeKey } from "@/utils/recipeUtils/discoverRecipe";
 import { withCategories } from "@/utils/recipeUtils/recipeCategories";
 import { CommunityRecipeCard } from "./communityRecipeCard";
 import { DiscoverEmpty } from "./discoverEmpty";
@@ -53,7 +54,7 @@ export const DiscoverRecipes: FC<DiscoverRecipesProps> = ({ filter, onClear }) =
         <RecipeItems view={view}>
           {list.items.map((recipe) => {
             if (isCommunityRecipe(recipe)) {
-              return <CommunityRecipeCard key={`${recipe.server.key}/${recipe.id}`} view={view} recipe={recipe} categories={addCategories(recipe).categories} />;
+              return <CommunityRecipeCard key={discoverRecipeKey(recipe)} view={view} recipe={recipe} categories={addCategories(recipe).categories} />;
             }
             const isSaved = savedChanges[recipe.id] ?? recipe.saved ?? false;
             // Household recipes cannot be saved, only public ones
