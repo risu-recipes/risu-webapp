@@ -132,6 +132,8 @@ export function useRecipeEditor({ recipeId, initialRecipe, draft: givenDraft, co
     draft,
     createId,
     baseUpdatedAt: base,
+    /** Another recipe took the place of the one the editor was opened with */
+    isReplaced: restoredId !== draftId || jsonView.imported !== undefined,
     restoreDraft,
     update,
     dropBlankIngredients,
