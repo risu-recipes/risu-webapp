@@ -159,7 +159,7 @@ describe("aI chat", () => {
   it("opens the changes in the editor", async () => {
     const { router } = await changeRecipe();
     await userEvent.click(button("Open in editor"));
-    expect(router.state.location).toMatchObject({ pathname: "/edit/r1", state: { changed: { recipe: changed, baseUpdatedAt: stored.updatedAt } } });
+    expect(router.state.location).toMatchObject({ pathname: "/edit/r1", state: { changed: { messageId: expect.any(String), recipe: changed, baseUpdatedAt: stored.updatedAt } } });
   });
 
   it("saves changes of somebody else's recipe as a private copy, and copies only once", async () => {
@@ -203,6 +203,15 @@ describe("aI chat", () => {
     expect(await screen.findByText("Here you go.")).toBeTruthy();
   });
 
+  it("reads the limit again after every request, also a failed one", async () => {
+    await renderChat();
+    await field();
+    mocks.chatWithAi.mockRejectedValueOnce(new ApiRequestError(422, "ai_busy", "busy"));
+    mocks.getAi.mockResolvedValue({ ...ai, used: 100 });
+    await say("Hi");
+    expect(await screen.findByText("Your AI requests for this month are used up.")).toBeTruthy();
+  });
+
   it("stops at the monthly limit", async () => {
     mocks.getAi.mockResolvedValue({ ...ai, used: 100 });
     await renderChat();
@@ -233,6 +242,24 @@ describe("a recipe of the chat", () => {
     const { router, unmount } = renderRecipe(id);
     expect(screen.getByText("Fry the leek.")).toBeTruthy();
     await userEvent.click(button("Save"));
+    await waitFor(() => expect(router.state.location.pathname).toBe("/recipe/r1"));
+    expect(mocks.createRecipe).toHaveBeenCalledWith(expect.anything(), id);
+    unmount();
+    await renderChat();
+    expect(await screen.findByRole("link", { name: "Open recipe" })).toBeTruthy();
+  });
+
+  it("is saved once, also from the editor", async () => {
+    mocks.chatWithAi.mockResolvedValueOnce(answer({ recipe: { content: mine.content, isNew: true } }));
+    mocks.createRecipe.mockResolvedValue({ recipe: stored, isNew: true });
+    mocks.getRecipe.mockResolvedValue(stored);
+    const chat = await renderChat();
+    await say("Something with leek");
+    const id = (await screen.findByRole("link", { name: "View Leek pasta" })).getAttribute("href")!.split("/").at(-1)!;
+    chat.unmount();
+    const { router, unmount } = renderRecipe(id);
+    await userEvent.click(button("Edit"));
+    await userEvent.click(await screen.findByRole("button", { name: "Save recipe" }));
     await waitFor(() => expect(router.state.location.pathname).toBe("/recipe/r1"));
     expect(mocks.createRecipe).toHaveBeenCalledWith(expect.anything(), id);
     unmount();

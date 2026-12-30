@@ -1,6 +1,6 @@
 import type { FC } from "react";
-import type { ChatOrigin } from "./recipePreview/useSavePreview";
 import type { Imported } from "./useImportedRecipe";
+import type { ChatOrigin } from "@/utils/aiChat/aiChat";
 import { useState } from "react";
 import { currentLanguage } from "@/i18n/i18n";
 import { getDefaultRecipe } from "@/models/recipe";
@@ -12,6 +12,6 @@ export const ImportedRecipe: FC<Imported & { chat?: ChatOrigin }> = ({ recipe, c
   const [isEditing, setIsEditing] = useState(false);
   const [blankRecipe] = useState(() => getDefaultRecipe(currentLanguage()));
   return isEditing
-    ? <RecipeEditor initialRecipe={blankRecipe} draft={recipe} cover={cover} />
+    ? <RecipeEditor initialRecipe={blankRecipe} draft={recipe} cover={cover} createId={chat?.createId} onSaved={chat?.onSaved} />
     : <RecipePreview recipe={recipe} cover={cover} estimated={estimated} chat={chat} onEdit={() => setIsEditing(true)} />;
 };

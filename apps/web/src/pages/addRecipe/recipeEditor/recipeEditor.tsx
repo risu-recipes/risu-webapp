@@ -45,11 +45,15 @@ interface RecipeEditorProps {
   /** The `updatedAt` of the recipe being edited, so saving cannot overwrite a newer version */
   baseUpdatedAt?: string;
   startInJson?: boolean;
+  /** For a new recipe that can also be saved elsewhere, so it is saved once. Read once. */
+  createId?: string;
+  /** For where the draft came from. A failure changes nothing, as the recipe is saved. */
+  onSaved?: (recipeId: string) => Promise<void>;
 }
 
-export const RecipeEditor: FC<RecipeEditorProps> = ({ recipeId, initialRecipe, draft, cover, draftId, savedPictures = noPictures, baseUpdatedAt, startInJson }) => {
+export const RecipeEditor: FC<RecipeEditorProps> = ({ recipeId, initialRecipe, draft, cover, draftId, savedPictures = noPictures, baseUpdatedAt, startInJson, createId, onSaved }) => {
   const { t } = useTranslation("editor");
-  const editor = useRecipeEditor({ recipeId, initialRecipe, draft, cover, draftId, savedPictures, baseUpdatedAt, startInJson });
+  const editor = useRecipeEditor({ recipeId, initialRecipe, draft, cover, draftId, savedPictures, baseUpdatedAt, startInJson, createId, onSaved });
   const { recipe, update, photo, json, problems } = editor;
   const saveButtonRef = useFocusAfterSaving(editor.isSaving);
   const isJsonView = json !== null;

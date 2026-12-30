@@ -14,15 +14,16 @@ import { PageState } from "@/components/states/pageState/pageState";
 import { useAuth } from "@/contexts/authContext";
 import { currentLanguage } from "@/i18n/i18n";
 import { getDefaultRecipe } from "@/models/recipe";
+import { markSavedAs } from "@/utils/aiChat/chatStore";
 import { canEditRecipe } from "@/utils/permissions";
 import { recoverRecipe, takeOverDraft } from "@/utils/recipeUtils/recipeBackups";
 import { DeletedRecipe } from "./deletedRecipe/deletedRecipe";
 import { RecipeEditor } from "./recipeEditor/recipeEditor";
 import { buildEditRecipe } from "./utils/editorRecipe";
 
-/** `/edit/:id` history state: changes to go on with, made from the version of `baseUpdatedAt` */
+/** `/edit/:id` history state: changes of an AI chat message to go on with, made from the version of `baseUpdatedAt` */
 interface EditRecipeState {
-  changed?: { recipe: RecipeDraft; baseUpdatedAt: string };
+  changed?: { messageId: string; recipe: RecipeDraft; baseUpdatedAt: string };
 }
 
 /** Loads the recipe or a blank one, and guards who may edit */
@@ -74,6 +75,7 @@ const EditRecipe: FC<{ recipeId: string }> = ({ recipeId }) => {
               draft={changed?.recipe}
               savedPictures={loaded}
               baseUpdatedAt={changed?.baseUpdatedAt ?? loaded.updatedAt}
+              onSaved={changed && ((id) => markSavedAs(changed.messageId, id, user?.id))}
             />
           )
         : <NoAccess recipeId={recipeId} />}

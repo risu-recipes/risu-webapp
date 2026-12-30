@@ -22,7 +22,7 @@ export const ChangesCard: FC<ChangesCardProps> = ({ messageId, content, of, save
   const { t } = useTranslation("ai");
   const navigate = useNavigate();
   const { isPending, saveChanges, saveCopy } = useSaveSuggestion(messageId);
-  const openInEditor = () => navigate(`/edit/${of.id}`, { state: { changed: { recipe: content, baseUpdatedAt: of.updatedAt } } });
+  const openInEditor = () => navigate(`/edit/${of.id}`, { state: { changed: { messageId, recipe: content, baseUpdatedAt: of.updatedAt } } });
 
   return (
     <Card className="gap-0 p-0">

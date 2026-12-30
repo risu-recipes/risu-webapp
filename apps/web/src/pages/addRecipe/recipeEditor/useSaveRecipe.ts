@@ -32,9 +32,10 @@ interface SaveRecipeInput {
   /** Tells which steps have a picture */
   pictures: StepPictureControls;
   leaveGuard: ReturnType<typeof useLeaveGuard>;
+  onSaved?: (recipeId: string) => Promise<void>;
 }
 
-export function useSaveRecipe({ recipeId, createId, recipe, baseUpdatedAt, restoredId, photo, stepPictures, pictures, leaveGuard }: SaveRecipeInput) {
+export function useSaveRecipe({ recipeId, createId, recipe, baseUpdatedAt, restoredId, photo, stepPictures, pictures, leaveGuard, onSaved }: SaveRecipeInput) {
   const { t } = useTranslation("editor");
   const navigate = useNavigate();
   const { fromRecipe = false } = (useLocation().state ?? {}) as { fromRecipe?: boolean };
@@ -71,6 +72,8 @@ export function useSaveRecipe({ recipeId, createId, recipe, baseUpdatedAt, resto
         return;
       }
       if (result.photoError) toast.danger(photoFailureMessage(result.photoError));
+      // Saved is saved, whatever happens to the note about it
+      await onSaved?.(result.id).catch(console.error);
       leaveGuard.allowLeaving();
       isSavedRef.current = true;
       if (user) forgetSavedDraft(user.id, recipeId ? { recipeId, restoredId } : { createId, restoredId });

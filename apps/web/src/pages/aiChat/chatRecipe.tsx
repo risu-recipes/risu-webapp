@@ -1,10 +1,8 @@
 import type { FC } from "react";
 import { useState } from "react";
 import { Navigate, useParams } from "react-router";
-import { getRecipe } from "@/api/recipes";
 import { useAuth } from "@/contexts/authContext";
-import { attachedRecipe } from "@/utils/aiChat/aiChat";
-import { markSaved, useChat } from "@/utils/aiChat/chatStore";
+import { markSavedAs, useChat } from "@/utils/aiChat/chatStore";
 import { ImportedRecipe } from "../importWithAi/importedRecipe";
 
 /** A recipe of the chat to read, edit and save */
@@ -20,5 +18,5 @@ export const ChatRecipe: FC = () => {
 
   if (!recipe) return <Navigate to="/ai-chat" replace />;
   if (recipe.saved) return <Navigate to={`/recipe/${recipe.saved.id}`} replace />;
-  return <ImportedRecipe recipe={recipe.content} estimated={[]} chat={{ createId: messageId, onSaved: async (id) => markSaved(messageId, attachedRecipe(await getRecipe(id), viewerId)) }} />;
+  return <ImportedRecipe recipe={recipe.content} estimated={[]} chat={{ createId: messageId, onSaved: (id) => markSavedAs(messageId, id, viewerId) }} />;
 };
