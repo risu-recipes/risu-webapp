@@ -230,7 +230,7 @@ describe("home", () => {
       </MemoryRouter>
     );
     expect(screen.getByRole("heading", { name: "No recipes yet" })).toBeTruthy();
-    expect(screen.getByRole("link", { name: "Add recipe" })).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Add recipe" })).toBeTruthy();
     expect(screen.queryByRole("radio", { name: "All" })).toBeNull();
   });
 

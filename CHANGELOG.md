@@ -21,7 +21,7 @@ and versions follow [Semantic Versioning](https://semver.org/).
 - Import with AI: a recipe from photos, a PDF, a text, an idea or a page without recipe data. An admin turns it on with a
   key for OpenAI, Anthropic or Google Gemini, or with an own server such as Ollama, and sets who can use it and how
   often. Without a key, people can use their own AI chat as before.
-- The + asks how to add a recipe: manually, from a link or with AI.
+- The + asks how to add a recipe: manually, from a link or with AI. So does "Add recipe" on the empty recipe list.
 
 ### Changed
 - Cooking mode's last screen no longer repeats the last step.
