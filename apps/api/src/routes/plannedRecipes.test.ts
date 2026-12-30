@@ -1,4 +1,5 @@
 import type { CommunityRecipe } from "@risu/shared/community";
+import type { ImportRunInput } from "@risu/shared/import";
 import type { MealPlanEntry, MealPlanFillResult, MealPlanMatches, MealPlanRule, MealPlanSuggestions, MealPlanView, PlannedRecipeView, PlanToListResult } from "@risu/shared/mealPlan";
 import type { CookingHistory, Recipe } from "@risu/shared/recipe";
 import type { ShoppingList, ShoppingRemoval } from "@risu/shared/shopping";
@@ -228,20 +229,22 @@ describe("shopping, cooking and reading along", () => {
       summary: { imported: { cooked: number; planEntries: number } } | null;
     }
 
-    async function exported(): Promise<Uint8Array> {
+    async function exportedData() {
       const { slots } = (await week(admin)).plan;
       await plan(admin, { slotId: slots[0].id, servings: 2 });
       await ok(admin, "/cooked", "POST", beefPie);
       await ok(admin, "/meal-plan/shopping-list", "POST", { from: monday, to: monday });
       const { data } = buildUserExport(test.ctx, test.ctx.db.select().from(user).where(eq(user.id, admin.id)).get()!);
-      return zipOf({ "export.json": data });
+      return data;
     }
 
-    async function importInto(person: TestUser, file: Uint8Array): Promise<Imported> {
+    const exported = async () => zipOf({ "export.json": await exportedData() });
+
+    async function importInto(person: TestUser, file: Uint8Array, options: Partial<ImportRunInput> = {}): Promise<Imported> {
       const uploaded = await uploadImport(app, person, "export.zip", file);
       expect(uploaded.status).toBe(201);
       const { id } = await jsonOf(uploaded);
-      await ok(person, `/me/imports/${id}/run`, "POST", { planning: true });
+      await ok(person, `/me/imports/${id}/run`, "POST", { planning: true, ...options });
       await test.ctx.imports.get(id)!.finished;
       return ok(person, `/me/imports/${id}`);
     }
@@ -262,6 +265,33 @@ describe("shopping, cooking and reading along", () => {
       expect((await importInto(carla, file)).summary!.imported).toMatchObject({ cooked: 0, planEntries: 1 });
       expect((await week(carla)).entries).toHaveLength(1);
       expect(copiesIn()).toEqual(["1", "1"]);
+    });
+
+    it("is kept once for all its meals", async () => {
+      const data = await exportedData();
+      const [entry] = data.mealPlan!.entries;
+      data.mealPlan!.entries.push({ ...entry, date: tuesday });
+      await importInto(carla, await zipOf({ "export.json": data }));
+      const [first, second] = (await week(carla)).entries;
+      expect(second).toMatchObject({ date: tuesday, copy: first.copy });
+      expect(copiesIn()).toEqual(["1", "1"]);
+    });
+
+    it("gives way to a recipe of the file that the same meal or shopping group names", async () => {
+      const own = await createRecipe(app, admin, { title: "Own pie" });
+      const data = await exportedData();
+      data.mealPlan!.entries[0].recipeId = own.id;
+      data.shoppingList!.recipes[0].recipeId = own.id;
+      await importInto(carla, await zipOf({ "export.json": data }));
+      expect((await week(carla)).entries).toMatchObject([{ title: "Own pie", recipeId: expect.any(String), copy: null }]);
+      expect((await ok<ShoppingList>(carla, "/shopping-list")).recipes).toMatchObject([{ recipeId: expect.any(String), outsideRef: null }]);
+      expect(copiesIn()).toEqual(["1"]);
+    });
+
+    it("stays out when the history and the plan are not wanted", async () => {
+      expect((await importInto(carla, await exported(), { history: false, planning: false })).summary!.imported).toMatchObject({ cooked: 0, planEntries: 0 });
+      expect((await week(carla)).entries).toEqual([]);
+      expect(copiesIn()).toEqual(["1"]);
     });
 
     it("comes back without pictures when the source is not here, and can be opened", async () => {

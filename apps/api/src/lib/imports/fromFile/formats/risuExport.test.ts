@@ -134,7 +134,7 @@ describe("Risu export", () => {
     const cooked = { id: "c1", serverKey: peerKey, recipeId: "1", title: "Pie", cookedAt: "2026-11-01T18:00:00.000Z" };
     const data = {
       ...exportJson,
-      cookedElsewhere: [cooked, { ...cooked, serverKey: "a/b" }, { ...cooked, recipeId: "../1" }, { ...cooked, cookedAt: "soon" }],
+      cookedElsewhere: [cooked, { ...cooked, serverKey: "a/b" }, { ...cooked, recipeId: "../1" }, { ...cooked, cookedAt: "soon" }, { ...cooked, cookedAt: "9999-01-01T00:00:00.000Z" }],
       shoppingList: { manual: [], recipes: [`${peerKey}/1`, "a/b/c", "x"].map((outsideRef) => ({ ...exportJson.shoppingList.recipes[0], recipeId: null, outsideRef })) },
       mealPlan: { ...exportJson.mealPlan, entries: copies.map((copy, index) => ({ ...entry, date: `2026-12-0${index + 1}`, title: "Pie", recipeId: null, copy })) },
     };

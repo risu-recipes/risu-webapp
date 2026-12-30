@@ -16,10 +16,11 @@ export function replaceList(tx: Tx, userId: string, list: BundleShoppingList, lo
   tx.delete(shoppingListRecipes).where(eq(shoppingListRecipes.listId, row.id)).run();
   let items = 0;
   for (const [position, group] of list.recipes.entries()) {
+    const recipeId = group.recipeKey ? (lookups.recipeIdOf(group.recipeKey) ?? null) : null;
     const created = tx.insert(shoppingListRecipes).values({
       listId: row.id,
-      recipeId: group.recipeKey ? (lookups.recipeIdOf(group.recipeKey) ?? null) : null,
-      outsideRef: group.outsideRef,
+      recipeId,
+      outsideRef: recipeId ? null : group.outsideRef,
       recipeTitle: group.recipeTitle,
       amountMultiplier: Math.min(maxMultiplier, group.amountMultiplier),
       amountsTo: group.amountsTo,

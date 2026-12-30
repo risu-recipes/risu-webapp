@@ -7,17 +7,19 @@ import type { ReadFoods } from "../foods/peerRecipeFoods";
 import type { OutsideRecipe } from "../recipes/outsideRecipe";
 import { isSourceKey } from "@risu/shared/source";
 import { and, eq, inArray } from "drizzle-orm";
+import { chunksOf } from "../../db/chunksOf";
 import { plannedRecipes } from "../../db/schema";
 import { communityPicture } from "../communities/communityRecipes";
 import { toCommunityRecipe } from "../communities/peerRecipeView";
 import { summariesByRef } from "../communities/peerSummaries";
 import { getCatalog } from "../foods/catalog";
 import { readFoodsOf } from "../foods/peerRecipeFoods";
+import { recipeBatchSize } from "../foods/recipeBatches";
 import { CodedHttpException } from "../http/errors";
 import { limitAction } from "../http/rateLimit";
 import { rateLimits } from "../http/rateLimits";
 import { copyPeerRecipe } from "../recipes/copyPeerRecipe";
-import { refOf } from "../recipes/recipeRef";
+import { isOutsideRef, refOf, splitRef } from "../recipes/recipeRef";
 import { passSourcePicture, pictureLoader } from "../sources/sourceRecipes";
 import { planFor } from "./plans";
 
@@ -42,10 +44,11 @@ export function copiesById(db: Reader, ids: (string | null)[]): Map<string, Plan
   return new Map(rows.map((row) => [row.id, row]));
 }
 
-/** Foods and contents of a plan's copies, by `refOf` */
-export function foodsOfCopies(ctx: DbCtx, planId: string): Map<string, ReadFoods> {
+/** Foods and contents of a plan's copies of these recipes, by `refOf` */
+export function foodsOfCopies(ctx: DbCtx, planId: string, refs: readonly string[]): Map<string, ReadFoods> {
   const catalog = getCatalog(ctx);
-  const rows = ctx.db.select().from(plannedRecipes).where(eq(plannedRecipes.planId, planId)).all();
+  const recipeIds = [...new Set(refs.filter(isOutsideRef).map((ref) => splitRef(ref).recipeId))];
+  const rows = chunksOf(recipeIds, recipeBatchSize).flatMap((batch) => ctx.db.select().from(plannedRecipes).where(and(eq(plannedRecipes.planId, planId), inArray(plannedRecipes.recipeId, batch))).all());
   return new Map(rows.map(({ peerKey, recipeId, recipe }) => [refOf(recipeId, peerKey), readFoodsOf(catalog, recipe)]));
 }
 
