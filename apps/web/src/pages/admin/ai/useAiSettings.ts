@@ -23,8 +23,9 @@ export function useAiSettings(saved: AdminAi, onSaved: (settings: AdminAi) => vo
     setErrors({});
   }
 
+  const input = settingsInput(draft, saved.setup);
+
   const save = async () => {
-    const input = settingsInput(draft, saved.setup);
     if (!input || isPending) return;
     setIsPending(true);
     try {
@@ -51,6 +52,8 @@ export function useAiSettings(saved: AdminAi, onSaved: (settings: AdminAi) => vo
       setErrors({});
       setDraft((current) => withProvider(current, provider, saved.setup));
     },
+    /** False while a field is missing */
+    isComplete: input !== null,
     isDirty: JSON.stringify(draft) !== JSON.stringify(draftOf(saved)),
     isPending,
     errors,

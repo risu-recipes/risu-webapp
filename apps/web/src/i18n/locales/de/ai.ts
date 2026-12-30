@@ -84,7 +84,7 @@ const ai: Translation<typeof en> = {
     title: "KI-Assistent",
     on: "An",
     off: "Aus",
-    intro: "Mit einem API-Schlüssel können hier alle Rezepte mit KI importieren. Die Nutzung bezahlst du bei deinem Anbieter.",
+    intro: "Mit einem API-Schlüssel können alle hier Rezepte mit KI importieren. Die Nutzung bezahlst du bei deinem Anbieter.",
     provider: "Anbieter",
     ownAddress: "Eigene Adresse",
     ownAddressHint: "Für lokale Modelle, zum Beispiel mit Ollama.",

@@ -44,7 +44,7 @@ export const AiSettingsForm: FC<AiSettingsFormProps> = ({ saved, onSaved }) => {
               {t("admin.removeKey")}
             </Button>
           )}
-          <Button variant="primary" className="flex-1" isDisabled={!isDirty || !draft.model} isPending={isPending} onPress={() => void settings.save()}>
+          <Button variant="primary" className="flex-1" isDisabled={!isDirty || !settings.isComplete} isPending={isPending} onPress={() => void settings.save()}>
             {t(isSetUp ? "admin.save" : "admin.turnOn")}
           </Button>
         </ActionFooter>

@@ -91,6 +91,15 @@ describe("admin AI assistant", () => {
     expect(mocks.saveAdminAi).toHaveBeenCalledWith(expect.objectContaining({ provider: "openai", model: "gpt-1", monthlyLimit: 101 }));
   });
 
+  it("cannot be saved while the stored key is lost and none is entered", async () => {
+    mocks.getAdminAi.mockResolvedValue({ ...on, setup: { ...on.setup!, hasKey: false } });
+    await renderPage();
+    await userEvent.click(screen.getByRole("button", { name: /Increase/ }));
+    expect(button("Save").disabled).toBe(true);
+    await userEvent.type(screen.getByLabelText("API key"), "sk-2");
+    expect(button("Save").disabled).toBe(false);
+  });
+
   it("lets only selected people use it", async () => {
     mocks.getAdminAi.mockResolvedValue(on);
     mocks.listUsers.mockResolvedValue({ items: [{ id: "u1", name: "ada", displayName: "Ada" }, { id: "u2", name: "ben", displayName: null }], total: 2 });
