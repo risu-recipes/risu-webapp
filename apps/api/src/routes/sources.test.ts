@@ -247,6 +247,12 @@ describe("recipes of a source", () => {
     expect(await jsonOf(await call(app, anna, `${mealDb}/2/copy`, { method: "POST" }))).toMatchObject({ title: "Corned beef", hasCover: false });
   });
 
+  it("become copies without a picture that breaks off halfway", async () => {
+    const broken = () => new ReadableStream({ pull: (controller) => controller.error(new Error("connection reset")) });
+    network.answer("https://pictures.example.net/1.jpg", () => new Response(broken(), { headers: { "content-type": "image/jpeg" } }));
+    expect(await jsonOf(await call(app, anna, `${mealDb}/1/copy`, { method: "POST" }))).toMatchObject({ title: "Beef pie", hasCover: false });
+  });
+
   it("add to the names the food list does not know, while shown", async () => {
     network.meals.list.push(mealOf("3", "Odd stew", { strIngredient1: "Zorblax" }));
     await test.ctx.sources.updateSoon(theMealDbKey);

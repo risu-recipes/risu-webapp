@@ -9,7 +9,6 @@ import { CodedHttpException } from "../http/errors";
 import { limitAction } from "../http/rateLimit";
 import { rateLimits } from "../http/rateLimits";
 import { copyPeerRecipe } from "../recipes/copyPeerRecipe";
-import { SourceError } from "./sourceError";
 import { shownSources } from "./sources";
 
 /** For all pictures of a copy */
@@ -61,9 +60,9 @@ export async function copySourceRecipe(ctx: ServiceCtx, viewer: { id: string }, 
     try {
       const found = await ctx.sources.picture(address);
       return found && new Uint8Array(await new Response(found.body).arrayBuffer());
-    } catch (error) {
-      if (error instanceof SourceError) return null;
-      throw error;
+    } catch {
+      // Also when it breaks off halfway, which is no SourceError
+      return null;
     }
   });
 }
