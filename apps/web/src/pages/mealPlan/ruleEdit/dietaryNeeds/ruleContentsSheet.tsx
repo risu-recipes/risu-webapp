@@ -11,7 +11,7 @@ import { contentsInText, dietName } from "@/utils/foods/contentText";
 import { AlreadyApplied } from "./alreadyApplied";
 
 /** Offers only what is not left out already */
-export const RuleContentsSheet: FC<RuleNeedsSheetProps> = ({ rule, onChange, people, isOpen, onOpenChange }) => {
+export const RuleContentsSheet: FC<RuleNeedsSheetProps> = ({ rule, onChange, people, onRetry, isOpen, onOpenChange }) => {
   const { t } = useTranslation(["mealPlan", "common"]);
   const applied = [
     ...people.map((person) => ({ id: person.userId, source: t("rules.form.forPerson", { name: person.name }), contents: contentsLeftOut([person]) })),
@@ -22,7 +22,7 @@ export const RuleContentsSheet: FC<RuleNeedsSheetProps> = ({ rule, onChange, peo
     <ResponsiveDialog isOpen={isOpen} onOpenChange={onOpenChange} title={t("rules.form.avoids")}>
       <ResponsiveDialog.Body className="flex flex-col gap-5">
         <ContentChips value={rule.avoids} hidden={applied.flatMap(({ contents }) => contents)} onChange={(avoids) => onChange({ avoids })} />
-        <AlreadyApplied lines={applied.map(({ id, source, contents }) => ({ id, source, text: contentsInText(contents) }))} />
+        <AlreadyApplied onRetry={onRetry} lines={applied.map(({ id, source, contents }) => ({ id, source, text: contentsInText(contents) }))} />
         <SwitchRow
           label={t("rules.form.ignoreNeeds")}
           description={t(rule.ignoreDietaryNeeds ? "rules.form.ignoresNeedsHint" : "rules.form.ignoreNeedsHint")}

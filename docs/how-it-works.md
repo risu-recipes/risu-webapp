@@ -227,7 +227,8 @@ Recipes and collections have one of three visibilities. New ones are private.
 - Each person can set a diet (vegetarian, vegan or pescetarian) and what their food must not contain, for allergies or
   things they never eat. Only their household sees this. Somebody who sets nothing eats everything.
 - What a recipe contains comes from the names of its ingredients: every food a name mentions counts ("walnut bread" has
-  nuts and gluten), and words such as "gluten-free" and "vegan" are taken at their word.
+  nuts and gluten), and words such as "gluten-free" and "vegan" are taken at their word. "Gluten-free if needed" or
+  "dairy or plant-based" promise nothing, and "milk alternative" is not milk.
 - An ingredient the food list does not know, or whose food nobody has checked, counts as suitable for everyone.
 - A recipe page shows the person who looks at it what in the recipe does not suit them.
 - Rules and suggestions leave out recipes that do not suit everybody in the household. Anybody can still plan one by

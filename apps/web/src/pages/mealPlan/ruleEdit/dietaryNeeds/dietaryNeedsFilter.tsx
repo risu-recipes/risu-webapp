@@ -18,8 +18,9 @@ interface DietaryNeedsFilterProps {
 export const DietaryNeedsFilter: FC<DietaryNeedsFilterProps> = ({ rule, isShared, onChange }) => {
   const { t } = useTranslation("mealPlan");
   const [open, setOpen] = useState<"diet" | "contents" | null>(null);
-  const everyone = useNeedsInPlan(isShared);
-  const sheetProps = { rule, onChange, people: rule.ignoreDietaryNeeds ? [] : everyone, onOpenChange: (isOpen: boolean) => !isOpen && setOpen(null) };
+  const { people, hasFailed, retry } = useNeedsInPlan(isShared);
+  const isIgnored = rule.ignoreDietaryNeeds;
+  const sheetProps = { rule, onChange, people: isIgnored ? [] : people, onRetry: hasFailed && !isIgnored ? retry : undefined, onOpenChange: (isOpen: boolean) => !isOpen && setOpen(null) };
   const applied = t(isShared ? "rules.form.householdApplied" : "rules.form.yoursApplied");
 
   return (
@@ -27,13 +28,13 @@ export const DietaryNeedsFilter: FC<DietaryNeedsFilterProps> = ({ rule, isShared
       <SheetField
         label={t("rules.form.diet")}
         value={rule.diet ? dietName(rule.diet) : undefined}
-        placeholder={rule.ignoreDietaryNeeds ? t("rules.form.noDiet") : applied}
+        placeholder={isIgnored ? t("rules.form.noDiet") : applied}
         onPress={() => setOpen("diet")}
       />
       <SheetField
         label={t("rules.form.avoids")}
         value={contentsLine(rule.avoids) || undefined}
-        placeholder={rule.ignoreDietaryNeeds ? t("rules.form.needsIgnored") : applied}
+        placeholder={isIgnored ? t("rules.form.needsIgnored") : applied}
         onPress={() => setOpen("contents")}
       />
       <RuleDietSheet {...sheetProps} isOpen={open === "diet"} />

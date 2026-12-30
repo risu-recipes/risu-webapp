@@ -1,25 +1,13 @@
 import type { FoodContent } from "./contents";
-import type { Entry, LanguageIndex } from "./languageIndex";
+import type { Run } from "./foodRuns";
+import type { LanguageIndex } from "./languageIndex";
 import { foldText } from "../text";
 import { sortContents } from "./contents";
-import { compactLookUp, lookUp } from "./languageIndex";
+import { createRunFinder } from "./foodRuns";
 import { foodMatchLanguages } from "./languages";
 import { nameWords } from "./normalize";
+import { createPromiseReader } from "./promises";
 import { foodLanguageOf } from "./search";
-
-/** A food named by the words from `start` up to `end`. No id for a word with several meanings */
-interface Run {
-  start: number;
-  end: number;
-  foodId?: string;
-  contents: readonly FoodContent[];
-}
-
-/** The words between two "or" or "and": "vegan butter or cream" promises nothing about the cream */
-interface Segment {
-  runs: Run[];
-  leftOut: FoodContent[];
-}
 
 /** The food a person chose in place of the one the name was matched to */
 export interface ReplacedFood {
@@ -27,97 +15,106 @@ export interface ReplacedFood {
   chosen: string;
 }
 
-export type ContentReader = (name: string, recipeLanguage: string | undefined, replaced?: ReplacedFood) => FoodContent[];
+export type ContentReader = (name: string, recipeLanguage: string | undefined, replaced?: ReplacedFood) => readonly FoodContent[];
 
-/** Shorter names start or end other words by chance */
-const minCompoundPart = 4;
+/** Cache cap, far above a library's names; then it starts over */
+const maxRemembered = 20_000;
 
-const clausesOf = (name: string) => name.split(/[,;:()[\]]/).map((clause) => nameWords(clause)).filter((words) => words.length > 0);
-
-const isInside = (inner: Run, outer: Run) => outer.start <= inner.start && inner.end <= outer.end && outer.end - outer.start > inner.end - inner.start;
-
-/** Longest known start and end of a word: "Walnussbrot" is made of walnut and bread */
-function compoundParts(index: LanguageIndex, word: string, skipped: Set<string>): string[] {
-  const foodOf = (part: string) => (skipped.has(part) ? undefined : lookUp(index, [part])?.foodId);
-  const lengths = Array.from({ length: Math.max(0, word.length - minCompoundPart) }, (_, cut) => word.length - 1 - cut);
-  const first = (partOf: (length: number) => string) => {
-    const length = lengths.find((candidate) => foodOf(partOf(candidate)));
-    return length === undefined ? [] : [foodOf(partOf(length))!];
-  };
-  return [...first((length) => word.slice(0, length)), ...first((length) => word.slice(-length))];
+/** With the sign that ends each */
+function clausesOf(name: string): { words: string[]; endsWith: string | undefined }[] {
+  const parts = name.split(/([,;:()[\]])/);
+  return parts.flatMap((clause, position) => {
+    const words = position % 2 === 0 ? nameWords(clause) : [];
+    return words.length > 0 ? [{ words, endsWith: parts[position + 1] }] : [];
+  });
 }
 
+const leaveOut = (run: Run, contents: readonly FoodContent[]): Run => ({ ...run, leftOut: [...run.leftOut, ...contents] });
+
 /**
- * Says what an ingredient contains by every food its text names, in any language, where the matcher settles for
- * the one that fits best: "walnut bread" is bread and walnuts. A longer name wins over those inside it, so
- * coconut milk is not milk. Words no food explains count as containing nothing.
+ * Says what an ingredient contains by everything its text names, in any language, where the matcher settles for
+ * the one food that fits best: "walnut bread" is bread and walnuts. Words nothing explains count as containing nothing.
  */
 export function createContentReader(indexes: readonly LanguageIndex[], containsOf: (foodId: string) => readonly FoodContent[] | null): ContentReader {
   const languages = indexes.map((index) => index.language);
-  const separators = new Set(["/", ...languages.flatMap((language) => [...language.alternativeWords, ...language.joinWords])]);
-  const withoutWords = new Set(languages.flatMap((language) => language.withoutWords));
-  const promises = languages.flatMap(({ freeFromWords, modifierStem }) => Object.entries(freeFromWords).map(([phrase, contents]) => ({ phrase, contents, modifierStem })));
+  const wordsOf = (key: "alternativeWords" | "joinWords" | "withoutWords" | "withWords" | "conditionWords") => new Set(languages.flatMap((language) => language[key]).map(foldText));
+  const alternatives = wordsOf("alternativeWords");
+  const joins = wordsOf("joinWords").add("/");
+  const withoutWords = wordsOf("withoutWords");
+  const withWords = wordsOf("withWords");
+  const conditions = wordsOf("conditionWords");
+  const runsIn = createRunFinder(indexes, containsOf);
+  const promisesIn = createPromiseReader(languages);
 
-  /** A word with several meanings contains what they all do: "Sellerie" is celery either way */
-  const contentsOf = (index: LanguageIndex, key: string, entry: Entry): readonly FoodContent[] => {
-    if (entry) return containsOf(entry.foodId) ?? [];
-    const [first = [], ...others] = Object.values(index.hints.get(key)?.meanings ?? {}).map((foodId) => containsOf(foodId) ?? []);
-    return first.filter((content) => others.every((contents) => contents.includes(content)));
-  };
-
-  const runsIn = (words: string[], skipped: Set<string>): Run[] => {
-    const runs: Run[] = [];
-    for (const index of indexes) {
-      for (let start = 0; start < words.length; start += 1) {
-        for (let end = start + 1; end <= words.length; end += 1) {
-          const part = words.slice(start, end);
-          if (part.length === 1 && skipped.has(part[0])) continue;
-          let entry = lookUp(index, part);
-          if (entry === undefined && part.length === 1) entry = compactLookUp(index, part);
-          if (entry !== undefined) runs.push({ start, end, foodId: entry?.foodId, contents: contentsOf(index, part.join(" "), entry) });
-        }
-      }
-    }
-    const longest = runs.filter((run) => !runs.some((other) => isInside(run, other)));
-    const compounds = words.flatMap((word, start) => {
-      if (skipped.has(word) || longest.some((run) => run.start <= start && start < run.end)) return [];
-      return indexes.filter((index) => index.language.hasCompounds).flatMap((index) => compoundParts(index, word, skipped)).map((foodId) => ({ start, end: start + 1, foodId, contents: containsOf(foodId) ?? [] }));
+  /** A promise counts up to the next "or" or "and": "vegan butter or cream" says nothing about the cream */
+  const keepPromises = (words: string[], runs: Run[]): Run[] => {
+    const separators = words.flatMap((word, at) => (alternatives.has(word) || joins.has(word) ? [at] : []));
+    const segments = [-1, ...separators].map((separator, position) => {
+      const [start, end] = [separator + 1, separators[position] ?? words.length];
+      const own = words.slice(start, end);
+      return { start, end, promised: promisesIn(own).contents, isEmpty: !runs.some((run) => run.start >= start && run.start < end), words: own.length };
     });
-    return [...longest, ...compounds];
-  };
-
-  const promisedIn = (words: string[]): FoodContent[] =>
-    promises.flatMap(({ phrase, contents, modifierStem }) => (` ${words.map(modifierStem).join(" ")} `.includes(` ${phrase} `) || words.includes(phrase.replace(" ", "")) ? contents : []));
-
-  const segmentsOf = (words: string[], skipped: Set<string>): Segment[] => {
-    const runs = runsIn(words, skipped);
-    const starts = [0, ...words.flatMap((word, position) => (separators.has(word) ? [position + 1] : []))];
-    return starts.map((start, position) => {
-      const end = starts[position + 1] ?? words.length;
-      const own = runs.filter((run) => run.start >= start && run.start < end);
-      const without = words.findIndex((word, at) => at >= start && at < end && withoutWords.has(word));
-      const isLeftOut = (run: Run) => without !== -1 && run.start > without;
-      return { runs: own.filter((run) => !isLeftOut(run)), leftOut: [...promisedIn(words.slice(start, end)), ...own.filter(isLeftOut).flatMap((run) => run.contents)] };
+    // "regular or gluten-free pasta" leaves the choice
+    const isChoice = (position: number) => [position - 1, position + 1].some((other) => {
+      const segment = segments[other];
+      return segment?.isEmpty && segment.words <= 1 && segment.promised.length === 0 && alternatives.has(words[Math.max(segments[position].start, segment.start) - 1]);
+    });
+    let carried: FoodContent[] = [];
+    return segments.flatMap(({ start, end, promised, isEmpty }, position) => {
+      const all = isChoice(position) ? [] : [...carried, ...promised];
+      // "vegan and gluten-free pasta"
+      carried = isEmpty && joins.has(words[end]) ? all : [];
+      return runs.filter((run) => run.start >= start && run.start < end).map((run) => leaveOut(run, all));
     });
   };
 
-  return (name, recipeLanguage, replaced) => {
-    const skipped = new Set(foodMatchLanguages[foodLanguageOf(recipeLanguage)].falseFriends.map(foldText));
-    const segments: Segment[] = [];
-    for (const words of clausesOf(name)) {
-      const found = segmentsOf(words, skipped);
-      // "butter (vegan)"
-      if (found.every((segment) => segment.runs.length === 0)) {
-        for (const segment of segments) segment.leftOut.push(...found.flatMap(({ leftOut }) => leftOut));
+  /** "pasta without egg and milk with cheese" */
+  const dropWithout = (words: string[], runs: Run[]): Run[] => {
+    const without = words.findIndex((word) => withoutWords.has(word));
+    if (without === -1) return runs;
+    const next = words.findIndex((word, at) => at > without && withWords.has(word));
+    const end = next === -1 ? words.length : next;
+    const omitted = runs.filter((run) => run.start > without && run.start < end).flatMap((run) => run.contents);
+    return runs.filter((run) => run.start < without || run.start >= end).map((run) => (run.start < without ? leaveOut(run, omitted) : run));
+  };
+
+  const read = (name: string, own: LanguageIndex["language"], replaced?: ReplacedFood): FoodContent[] => {
+    let runs: Run[] = [];
+    let latest: Run[] = [];
+    const clauses = clausesOf(name);
+    for (const [position, { words, endsWith }] of clauses.entries()) {
+      const promises = promisesIn(words);
+      // The "gluten" in "gluten-free"
+      const isPromise = (run: Run) => words.slice(run.start, run.end).every((_, offset) => promises.words.has(run.start + offset));
+      const found = dropWithout(words, keepPromises(words, runsIn(words, own).filter((run) => !isPromise(run))));
+      if (found.length > 0) {
+        runs = [...runs, ...latest];
+        latest = found;
+      } else if (promises.isAll && endsWith !== ":" && !conditions.has(clauses[position + 1]?.words[0])) {
+        // "butter (vegan)"
+        latest = latest.map((run) => leaveOut(run, promises.contents));
       }
-      segments.push(...found);
     }
+    runs = [...runs, ...latest];
     if (replaced) {
-      const chosen = { contents: containsOf(replaced.chosen) ?? [], foodId: replaced.chosen };
-      const isMatched = (run: Run) => run.foodId !== undefined && run.foodId === replaced.matched;
-      if (!segments.some((segment) => segment.runs.some(isMatched))) segments.push({ runs: [{ start: 0, end: 0, ...chosen }], leftOut: [] });
-      for (const segment of segments) segment.runs = segment.runs.map((run) => (isMatched(run) ? { ...run, ...chosen } : run));
+      const chosen = { contents: containsOf(replaced.chosen) ?? [], foodId: replaced.chosen, isGuess: false };
+      const isMatched = (run: Run) => (replaced.matched === undefined ? run.isGuess : run.foodId === replaced.matched);
+      runs = runs.some(isMatched) ? runs.map((run) => (isMatched(run) ? { ...run, ...chosen } : run)) : [...runs, { start: 0, end: 0, leftOut: [], ...chosen }];
     }
-    return sortContents(segments.flatMap(({ runs, leftOut }) => runs.flatMap((run) => run.contents).filter((content) => !leftOut.includes(content))));
+    return sortContents(runs.flatMap(({ contents, leftOut }) => contents.filter((content) => !leftOut.includes(content))));
+  };
+
+  // Names repeat a lot, so results are cached
+  const remembered = new Map<string, readonly FoodContent[]>();
+  return (name, recipeLanguage, replaced) => {
+    const code = foodLanguageOf(recipeLanguage);
+    const key = JSON.stringify([code, replaced?.matched, replaced?.chosen, name]);
+    let contents = remembered.get(key);
+    if (!contents) {
+      contents = read(name, foodMatchLanguages[code], replaced);
+      if (remembered.size >= maxRemembered) remembered.clear();
+      remembered.set(key, contents);
+    }
+    return contents;
   };
 }

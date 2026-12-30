@@ -1,3 +1,4 @@
+import type { ApiKeyScope } from "@risu/shared/apiKey";
 import type { FoodContent } from "@risu/shared/foods/contents";
 import type { Household } from "@risu/shared/household";
 import type { MealPlanEntry, MealPlanFillResult, MealPlanRule, MealPlanSuggestions, MealPlanView } from "@risu/shared/mealPlan";
@@ -98,6 +99,23 @@ describe("/api/v1/me/dietary-needs", () => {
     expect((await withKey(reader)).status).toBe(200);
     expect((await withKey(reader, "PUT", { diet: "vegan" })).status).toBe(403);
     expect((await withKey(recipes)).status).toBe(403);
+  });
+
+  it("shows what others in the household eat to keys that read the household or the plan", async () => {
+    createHousehold(test.ctx, [alice, bob]);
+    await put(bob, { diet: "vegan" });
+    const withKey = async (url: string, scopes: ApiKeyScope[]) => requestWithKey(app, createApiKey(test.ctx.db, alice.id, { name: "Key", scopes }).secret, `/api/v1${url}`);
+    const { household } = await jsonOf(await withKey("/household", ["household:read"])) as { household: Household };
+    expect(household.members.find(({ userId }) => userId === bob.id)?.dietaryNeeds).toEqual({ diet: "vegan", avoids: [] });
+    expect((await withKey("/household", ["recipes:read"])).status).toBe(403);
+  });
+
+  it("makes the person's own devices load recipes again, and nothing when it stays the same", async () => {
+    const own = listen(test.ctx, [userTopic(alice.id)]);
+    await put(alice, { diet: "vegan" });
+    expect(own.map(({ payload }) => payload)).toEqual([{ resource: "recipe" }]);
+    await put(alice, { diet: "vegan" });
+    expect(own).toHaveLength(1);
   });
 
   it("tells the household's devices, and those that show the plan", async () => {

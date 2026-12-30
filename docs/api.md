@@ -44,13 +44,13 @@ curl -H "Authorization: Bearer risu_..." https://recipes.example.com/api/v1/reci
 
 | Scope | Allows |
 |---|---|
-| `recipes:read` | Reading recipes, collections, saved recipes, the library, discover, what you can cook, similar recipes, images, categories, labels, public profiles and the recipes of other servers in a community |
+| `recipes:read` | Reading recipes, collections, saved recipes, the library, discover, what you can cook, similar recipes, what in a recipe does not suit your diet and allergies, images, categories, labels, public profiles and the recipes of other servers in a community |
 | `recipes:write` | Creating, changing and deleting recipes and collections, uploads, ratings, cooked entries, saving, reporting a recipe or collection, copying and reporting a recipe of another server |
 | `share_links:read`, `share_links:write` | Listing your share links, and creating and revoking them. A share link is a public URL, so `recipes:write` does not include it, and a list shows each link's `url` (to copy it again) only to a key that has `share_links:write` as well; with `share_links:read` alone `url` is `null` |
 | `shopping_list:read`, `shopping_list:write` | The shopping list and the pantry basics (staples). Putting a recipe on the list (`POST /shopping-list/recipes` and `/recipes/batch`) needs `recipes:read` as well: the answer holds its title and ingredients. Putting the planned recipes on it (`POST /meal-plan/shopping-list`) needs `meal_plan:read` and `recipes:read` as well |
-| `meal_plan:read`, `meal_plan:write` | The meal plan (not the calendar feed link, which is a secret). The recipes that fit a slot need `recipes:read` as well. The plan shows title, time, servings and categories of the recipes in it, also of one a key puts there by its id |
-| `household:read`, `household:write` | Your household, its members and invites (joining by an invite link stays in the browser) |
-| `profile:read`, `profile:write` | Your profile (with your username), avatar, preferences (time zone included, which also decides what today is in the meal plan of a household you manage: the web app sets it from the browser at first sign-in) and daily needs for nutrition, and checking whether a username is free |
+| `meal_plan:read`, `meal_plan:write` | The meal plan (not the calendar feed link, which is a secret). The recipes that fit a slot need `recipes:read` as well. The plan shows whose diet or allergies a recipe does not suit, and title, time, servings and categories of the recipes in it, also of one a key puts there by its id |
+| `household:read`, `household:write` | Your household, its members with their diet and allergies, and invites (joining by an invite link stays in the browser) |
+| `profile:read`, `profile:write` | Your profile (with your username), avatar, preferences (time zone included, which also decides what today is in the meal plan of a household you manage: the web app sets it from the browser at first sign-in) daily needs for nutrition, diet and allergies, and checking whether a username is free |
 | `notifications:read`, `notifications:write` | Your notifications and their settings |
 | `admin:read`, `admin:write` | The admin area. Only admins can create keys with these scopes, such keys must have an expiry, and the admin role is checked on every request |
 

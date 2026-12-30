@@ -18,11 +18,11 @@ export const SheetField: FC<SheetFieldProps> = ({ label, value, placeholder, hin
   return (
     <div className="flex flex-col gap-1">
       <span id={`${id}-label`} className="field-label">{label}</span>
-      <Button variant="secondary" fullWidth className="h-auto min-h-10 justify-between py-2 text-start whitespace-normal" aria-labelledby={`${id}-label ${id}-value`} onPress={onPress}>
+      <Button variant="secondary" fullWidth className="h-auto min-h-10 justify-between py-2 text-start whitespace-normal" aria-labelledby={`${id}-label ${id}-value`} aria-describedby={hint ? `${id}-hint` : undefined} onPress={onPress}>
         <span id={`${id}-value`} className={value ? "" : "text-muted"}>{value ?? placeholder}</span>
         <ChevronRight className="list-chevron" aria-hidden />
       </Button>
-      {hint && <p className="hint">{hint}</p>}
+      {hint && <p id={`${id}-hint`} className="hint">{hint}</p>}
     </div>
   );
 };

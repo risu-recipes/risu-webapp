@@ -2,6 +2,8 @@ import type { FoodContent } from "@risu/shared/foods/contents";
 import type { Ingredient } from "@risu/shared/recipe";
 import { namesOf } from "@risu/shared/foods/foodData";
 import { foodLanguages } from "@risu/shared/foods/foodLanguage";
+import { foodMatchLanguages } from "@risu/shared/foods/languages";
+import { foodNameKey } from "@risu/shared/foods/normalize";
 import { noFood } from "@risu/shared/recipe";
 import { describe, expect, it } from "bun:test";
 import { builtInFoods } from "./builtInFoods";
@@ -31,6 +33,20 @@ describe("what an ingredient contains, by the built-in foods", () => {
     ["Parmesanrinde", "de", ["milk"]],
     ["Butternusskürbis", "de", []],
     ["Sellerie", "de", ["celery"]],
+    ["Sojajoghurt", "de", ["soy"]],
+    ["Hackfleischersatz", "de", []],
+    ["Veggiehack", "de", []],
+    ["Tofuschnitzel", "de", ["soy"]],
+    ["Fruchtfleisch einer Mango", "de", []],
+    ["Wildkräuter", "de", []],
+    ["Wildlachs", "de", ["fish"]],
+    ["Lupinenmehl", "de", ["lupin"]],
+    ["Roggen", "de", ["gluten"]],
+    ["buttercup squash", "en", []],
+    ["butterleaf lettuce", "en", []],
+    ["speckled beans", "en", []],
+    ["cauliflower steak", "en", []],
+    ["mixed nut butter", "en", ["nuts"]],
   ])("of %j (%s) is %j", (name, language, expected) => {
     expect(contentsOfIngredient(catalog, ingredient(name), language)).toEqual(expected);
   });
@@ -39,6 +55,15 @@ describe("what an ingredient contains, by the built-in foods", () => {
     expect(contentsOfIngredient(catalog, ingredient("Butter", "vegan-butter"), "en")).toEqual([]);
     expect(contentsOfIngredient(catalog, ingredient("walnut bread", "bread"), "en")).toEqual(["gluten", "nuts"]);
     expect(contentsOfIngredient(catalog, ingredient("walnut bread", noFood), "en")).toEqual(["gluten", "nuts"]);
+  });
+});
+
+describe("the names that are no foods", () => {
+  it.each(foodLanguages)("are not foods of the list (%s)", (language) => {
+    const names = foodMatchLanguages[language].contentNames.flatMap((group) => group.names);
+    const known = new Set(catalog.foods.flatMap((food) => namesOf(food.names[language])).map(foodNameKey));
+    expect(names.filter((name) => known.has(foodNameKey(name)))).toEqual([]);
+    expect(new Set(names).size).toBe(names.length);
   });
 });
 

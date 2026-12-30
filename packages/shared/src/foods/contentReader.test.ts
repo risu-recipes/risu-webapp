@@ -62,9 +62,66 @@ describe("createContentReader", () => {
     ["vegane Butter", "de", []],
     ["Nudeln ohne Ei", "de", ["gluten"]],
     ["vegan butter or milk", "en", ["milk"]],
+    ["flour (vegan and gluten-free)", "en", []],
+    ["vegan and gluten-free pasta", "en", []],
+    ["gluten-free and vegan pasta", "en", []],
+    ["glutenfreie und vegane Nudeln", "de", []],
+    ["non-dairy milk", "en", []],
     ["vegetarian bread with cheese and chicken", "en", ["gluten", "meat", "milk"]],
   ])("takes %j (%s) at its word", (name, language, expected) => {
     expect(read(name, language)).toEqual(expected);
+  });
+
+  it.each<[name: string, language: string, expected: FoodContent[]]>([
+    ["milk (dairy or plant-based)", "en", ["milk"]],
+    ["milk (non-vegan)", "en", ["milk"]],
+    ["milk (vegan if you like)", "en", ["milk"]],
+    ["bread (gluten-free if needed)", "en", ["gluten"]],
+    ["butter, not vegan", "en", ["milk"]],
+    ["chicken (or vegetarian substitute)", "en", ["meat"]],
+    ["cheese (omit for vegan)", "en", ["milk"]],
+    ["eggs (vegan: use flax)", "en", ["egg"]],
+    ["regular or gluten-free pasta", "en", ["gluten"]],
+    ["bread, butter (vegan)", "en", ["gluten"]],
+    ["Mehl (glutenfrei, wenn nötig)", "de", ["gluten"]],
+    ["Butter (vegan oder normal)", "de", ["milk"]],
+    ["Butter (oder vegan)", "de", ["milk"]],
+    ["Käse (für vegan weglassen)", "de", ["milk"]],
+    ["Butter, nicht vegan", "de", ["milk"]],
+  ])("does not take %j (%s) for a promise", (name, language, expected) => {
+    expect(read(name, language)).toEqual(expected);
+  });
+
+  it.each<[name: string, language: string, expected: FoodContent[]]>([
+    ["pasta without egg with cheese", "en", ["gluten", "milk"]],
+    ["cheese bread without flour with milk", "en", ["milk"]],
+    ["Hähnchen ohne Haut mit Butter", "de", ["meat", "milk"]],
+    ["Nudeln ohne Ei und Milch", "de", ["gluten"]],
+    ["pasta without gluten", "en", []],
+    ["Nudeln ohne Gluten", "de", []],
+  ])("leaves out of %j (%s) what comes after \"without\"", (name, language, expected) => {
+    expect(read(name, language)).toEqual(expected);
+  });
+
+  it.each<[name: string, language: string, expected: FoodContent[]]>([
+    ["egg replacer", "en", []],
+    ["milk alternative", "en", []],
+    ["Eiersatz", "de", []],
+    ["Käse-Ersatz", "de", []],
+    ["Milchalternative", "de", []],
+    ["Pflanzenmilch", "de", []],
+    ["Sojakäse", "de", ["soy"]],
+    ["cocoa butter", "en", []],
+    ["Kakaobutter", "de", []],
+    ["Maismehl", "de", []],
+    ["Weizenkuchen", "de", ["gluten"]],
+    ["rye", "en", ["gluten"]],
+  ])("knows that %j (%s) is not what it sounds like, or a general word", (name, language, expected) => {
+    expect(read(name, language)).toEqual(expected);
+  });
+
+  it("takes only words of the recipe's language apart", () => {
+    expect(read("butterflied steak", "en")).toEqual([]);
   });
 
   it("does not take a word of the recipe's language for a food in another", () => {
@@ -79,5 +136,6 @@ describe("createContentReader", () => {
     expect(read("walnut bread", "en", { matched: "bread", chosen: "onion" })).toEqual(["nuts"]);
     expect(read("vegan bread", "en", { matched: "bread", chosen: "butter" })).toEqual([]);
     expect(read("spread", "en", { matched: undefined, chosen: "butter" })).toEqual(["milk"]);
+    expect(read("Zwiebelbrot", "de", { matched: undefined, chosen: "onion" })).toEqual([]);
   });
 });

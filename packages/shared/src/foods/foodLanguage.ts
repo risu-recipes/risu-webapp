@@ -33,8 +33,20 @@ export interface FoodLanguage {
   connectorWords: string[];
   /** What a word promises to leave out ("vegan", "glutenfrei"), several words with a space between them */
   freeFromWords: Record<string, readonly FoodContent[]>;
-  /** "without", "ohne": what follows is left out */
+  /** Take a promise back: "not vegan" */
+  negationWords: string[];
+  /** Make a promise depend on something: "gluten-free, if needed" */
+  conditionWords: string[];
+  /** "without", "ohne": what follows is left out, up to one of the `withWords` */
   withoutWords: string[];
+  /** "without egg with cheese" */
+  withWords: string[];
+  /** Stand after what they replace, also at the end of a word ("egg replacer", "Eiersatz") */
+  substituteWords: string[];
+  /** Start words for something without what the rest names ("Pflanzenmilch") */
+  freeFromPrefixes: Record<string, readonly FoodContent[]>;
+  /** What names contain that are no foods of the list: general words ("nut"), and names that sound like another food ("cocoa butter") */
+  contentNames: { contains: readonly FoodContent[]; names: string[] }[];
   /** Words of this language that name a food in another one ("wild" garlic, German for venison) */
   falseFriends: string[];
   /** Whether a word can be made of two foods ("Walnussbrot") */

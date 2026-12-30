@@ -12,8 +12,8 @@ export interface PersonNeeds extends DietaryNeeds {
   name: string;
 }
 
-/** The diet and allergies of everyone the plan is for; empty until they are loaded */
-export function useNeedsInPlan(isShared: boolean): PersonNeeds[] {
+/** The diet and allergies of everyone the plan is for; `people` is empty until they are loaded */
+export function useNeedsInPlan(isShared: boolean) {
   const { user } = useAuth();
   const { household } = useLive();
   const load = useCallback(async (): Promise<PersonNeeds[]> => {
@@ -21,5 +21,6 @@ export function useNeedsInPlan(isShared: boolean): PersonNeeds[] {
     const members = (await getHousehold())?.members ?? [];
     return members.map(({ userId, displayName, dietaryNeeds }) => ({ userId, name: displayName, ...dietaryNeeds }));
   }, [isShared, user]);
-  return useAsync(load, household).data ?? [];
+  const { data: people = [], error, retry } = useAsync(load, household);
+  return { people, hasFailed: error !== undefined, retry };
 }

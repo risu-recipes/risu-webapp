@@ -79,6 +79,14 @@ describe("dietary needs of a rule", () => {
     expect(await screen.findByRole("button", { name: "Also must not contain Gluten" })).toBeTruthy();
   });
 
+  it("says when it could not load whose needs count, and tries again", async () => {
+    mocks.getHousehold.mockRejectedValueOnce(new Error("offline"));
+    renderFilter();
+    const sheet = await openDiet();
+    await userEvent.click(await sheet.findByRole("button", { name: "Try again" }));
+    expect(await sheet.findByText("vegetarian")).toBeTruthy();
+  });
+
   it("can ignore everyone's needs, and then offers what they left out", async () => {
     renderFilter();
     const sheet = await openContents();
