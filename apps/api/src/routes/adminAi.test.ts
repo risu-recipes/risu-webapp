@@ -1,11 +1,11 @@
 import type { CreatedApiKey } from "@risu/shared/apiKey";
 import type { TestUser } from "../test/authHelpers";
 import type { FakeAi } from "../test/fakeAi";
-import { afterEach, beforeEach, describe, expect, it } from "bun:test";
+import { afterEach, beforeEach, describe, expect, it, mock } from "bun:test";
 import { createApp } from "../app";
 import { instanceSettings } from "../db/schema";
 import { call } from "../test/apiHelpers";
-import { createTestUser, jsonOf, requestWithKey } from "../test/authHelpers";
+import { createTestUser, jsonOf, requestWithKey, testOrigin } from "../test/authHelpers";
 import { createTestContext } from "../test/createTestContext";
 import { aiSettings, createFakeAi } from "../test/fakeAi";
 
@@ -108,6 +108,29 @@ describe("/api/v1/admin/ai", () => {
     ai.willRespond(() => Response.json({}, { status: 404 }));
     ai.willRespond(() => Response.json({}, { status: 404 }));
     expect(await errorOf(await save(aiSettings({ model: "gpt-none" })))).toEqual([422, "ai_model_refused"]);
+  });
+
+  it("does not take a busy provider for a model without eyes", async () => {
+    ai.willRespond(() => Response.json({}, { status: 429 }));
+    expect(await errorOf(await save(aiSettings()))).toEqual([422, "ai_busy"]);
+    ai.willRespond(() => Response.json({}, { status: 500 }));
+    ai.willRespond(chat("{\"color\":\"none\"}"));
+    expect((await jsonOf(await save(custom))).setup.readsImages).toBe(false);
+  });
+
+  it("keeps the key out of the log when the server repeats it", async () => {
+    const refuse = () => Response.json({ error: { message: "Bad request with own-key-1" } }, { status: 400 });
+    Array.from({ length: 4 }, () => ai.willRespond(refuse));
+    expect(await errorOf(await save({ ...custom, apiKey: "own-key-1" }))).toEqual([422, "ai_model_refused"]);
+    expect(JSON.stringify(test.logs)).toContain("Bad request with ***");
+    expect(JSON.stringify(test.logs)).not.toContain("own-key-1");
+  });
+
+  it("keeps the connection open while the model is tested", async () => {
+    const answersLate = mock(() => {});
+    const init = { method: "PUT", body: JSON.stringify(aiSettings()), headers: { "content-type": "application/json", "cookie": admin.cookie, "origin": testOrigin } };
+    expect((await app.request("/api/v1/admin/ai", init, { answersLate })).status).toBe(200);
+    expect(answersLate).toHaveBeenCalledTimes(1);
   });
 
   it("works with a server at home that has no key and refuses schemas", async () => {

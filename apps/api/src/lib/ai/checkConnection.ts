@@ -1,4 +1,5 @@
 import type { AppContext } from "../../context";
+import type { AiErrorCode } from "./aiError";
 import type { AiConnection, AiPart } from "./providers/provider";
 import { Buffer } from "node:buffer";
 import sharp from "sharp";
@@ -12,6 +13,9 @@ const question: AiPart = { type: "text", text: "Which color is the picture? Answ
 
 const bluePicture = () => sharp({ create: { width: 64, height: 64, channels: 3, background: "#0000ff" } }).jpeg().toBuffer();
 
+/** An own server may fail with a 500 at a picture; a known provider is just busy, which says nothing about its model */
+const isAboutPicture = (code: AiErrorCode, { provider }: AiConnection) => code === "ai_model_refused" || code === "ai_failed" || (code === "ai_busy" && provider === "custom");
+
 /**
  * Asks a small question with a picture, as a list of models does not say which of them see. Throws when the model
  * does not answer without one either
@@ -23,7 +27,7 @@ export async function checkConnection({ ai }: Pick<AppContext, "ai">, connection
     return { readsImages: color === "blue" };
   } catch (error) {
     // Everything else says something about the connection, not about pictures
-    if (!(error instanceof AiError) || !["ai_model_refused", "ai_failed", "ai_busy"].includes(error.aiCode)) {
+    if (!(error instanceof AiError) || !isAboutPicture(error.aiCode, connection)) {
       throw error;
     }
   }

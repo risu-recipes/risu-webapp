@@ -15,7 +15,12 @@ export function getAdminAi(ctx: AppContext) {
 }
 
 export function putAdminAi(ctx: AppContext) {
-  return async (c: Context) => c.json(await saveAiSettings(ctx, aiSettingsSchema.parse(await parseJsonBody(c))));
+  return async (c: Context<AppEnv>) => {
+    const input = aiSettingsSchema.parse(await parseJsonBody(c));
+    // The test question may take minutes, as a server at home loads its model first
+    c.env?.answersLate?.();
+    return c.json(await saveAiSettings(ctx, input));
+  };
 }
 
 export function postAiModels(ctx: AppContext) {

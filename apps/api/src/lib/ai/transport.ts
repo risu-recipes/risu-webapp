@@ -30,11 +30,11 @@ function codeOf(adapter: ProviderAdapter, status: number, answer: unknown): AiEr
   return adapter.refusalOf?.(status, answer) ?? codeByStatus[status] ?? (status >= 500 ? "ai_busy" : status >= 400 ? "ai_model_refused" : "ai_unreachable");
 }
 
-/** OpenAI, Anthropic and Google answer `{ error: { message } }`, Ollama sometimes `{ error: "..." }` */
-function messageOf(answer: unknown): string | undefined {
+/** OpenAI, Anthropic and Google answer `{ error: { message } }`, Ollama sometimes `{ error: "..." }`. Without the key, which a server may repeat */
+function messageOf(answer: unknown, apiKey: string | null): string | undefined {
   const error = isObject(answer) ? answer.error : undefined;
   const message = isObject(error) ? error.message : error;
-  return typeof message === "string" ? message.slice(0, maxLoggedLength) : undefined;
+  return typeof message === "string" ? (apiKey ? message.replaceAll(apiKey, "***") : message).slice(0, maxLoggedLength) : undefined;
 }
 
 function parseJson(bytes: Uint8Array): unknown {
@@ -102,7 +102,7 @@ export function createAiTransport({ log }: Pick<AppContext, "log">, deps: AiTran
     }
     const code = codeOf(adapter, status, answer);
     // A provider may repeat part of a refused key
-    log.warn("ai", "The AI provider refused a request", { provider: connection.provider, status, reason: code, ...(code === "ai_key_refused" ? {} : { message: messageOf(answer) }) });
+    log.warn("ai", "The AI provider refused a request", { provider: connection.provider, status, reason: code, ...(code === "ai_key_refused" ? {} : { message: messageOf(answer, connection.apiKey) }) });
     throw new AiError(code);
   };
 }
