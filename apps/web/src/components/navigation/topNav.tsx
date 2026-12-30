@@ -4,6 +4,7 @@ import { buttonVariants } from "@heroui/react";
 import { Plus } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import { Link, NavLink } from "react-router";
+import { AnimatedLogo } from "./animatedLogo/animatedLogo";
 import { NAV_ITEMS, navAriaLabel, NavIcon, useIsVisitor, useNavCounts, useNavItemClassName, VISITOR_NAV_ITEMS } from "./navItems";
 
 const TopNavItem: FC<{ item: NavItem; count: number }> = ({ item, count }) => {
@@ -32,9 +33,9 @@ export const TopNav: FC = () => {
   return (
     <header className="top-nav">
       <div className="top-nav__inner">
-        {/* The link names itself: the label is hidden at some widths and the logo has empty alt */}
+        {/* The link names itself: the label is hidden at some widths and the logo is decoration */}
         <Link to="/" aria-label={t("appName")} className="flex items-center gap-2.5">
-          <img src="/logo.svg" alt="" className="size-9" />
+          <AnimatedLogo size={36} />
           <span className="top-nav__label section-title">
             {t("appName")}
           </span>

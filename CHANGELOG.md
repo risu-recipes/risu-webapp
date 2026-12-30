@@ -12,6 +12,7 @@ and versions follow [Semantic Versioning](https://semver.org/).
   the household can't eat, planned meals that don't suit everyone are marked, and recipes show what in them does not suit
   you. The members of a household see each other's diet and allergies.
 - A meal plan rule can ask for a diet, leave out more contents, or ignore everyone's dietary needs.
+- The squirrel in the logo at the top left looks up when you hover over it.
 
 ### Changed
 - Cooking mode's last screen no longer repeats the last step.
