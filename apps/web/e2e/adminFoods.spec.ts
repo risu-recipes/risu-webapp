@@ -61,7 +61,7 @@ test("the admin links an ingredient name that matches no food", async ({ page })
     await expect(sheet).toHaveCount(0);
   });
 
-  await test.step("a new food needs a name in one language, and is translated later in the sheet of another", async () => {
+  await test.step("a new food needs a name in one language, and is translated and checked later", async () => {
     const own = `Yyzzy ${runLetters()}`;
     await page.goto("/admin/foods/new");
     await page.getByRole("textbox", { name: "Name in English" }).fill(own);
@@ -83,5 +83,20 @@ test("the admin links an ingredient name that matches no food", async ({ page })
     await expect(page.getByRole("option", { name: /^German/ })).toContainText(`${own} auf Deutsch`);
     await page.getByRole("button", { name: "Save" }).click();
     await expect(page).toHaveURL(/\/admin\/foods\?/);
+
+    await page.goto("/admin/foods");
+    await page.getByRole("option", { name: /Not checked yet/ }).click();
+    await expect(page).toHaveURL(/\/admin\/foods\/unchecked$/);
+    await page.getByRole("option", { name: new RegExp(own) }).click();
+    await page.getByRole("button", { name: "Contains Not checked yet" }).click();
+    const contents = page.getByRole("dialog", { name: `${own} contains` });
+    await contents.getByRole("button", { name: "Milk" }).click();
+    await expect(contents.getByText("Fits vegetarian and pescetarian.")).toBeVisible();
+    await contents.getByRole("button", { name: "Done" }).click();
+    await expect(page.getByRole("button", { name: "Contains Milk" })).toBeVisible();
+    await page.getByRole("button", { name: "Save" }).click();
+    await expect(page).toHaveURL(/\/admin\/foods(\/unchecked|\?.*)?$/);
+    await page.goto("/admin/foods/unchecked");
+    await expect(page.getByRole("option", { name: new RegExp(own) })).toHaveCount(0);
   });
 });

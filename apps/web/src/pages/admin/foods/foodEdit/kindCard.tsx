@@ -1,3 +1,4 @@
+import type { FoodContent } from "@risu/shared/foods/contents";
 import type { AdminFoodSummary, FoodNameEntry } from "@risu/shared/foods/foodApi";
 import type { FoodAisle } from "@risu/shared/foods/foodData";
 import type { FoodIndex } from "@risu/shared/foods/linkRules";
@@ -12,6 +13,7 @@ import { Section } from "@/components/layouts/section/section";
 import { useFoodIndex } from "@/hooks/useFoodIndex";
 import { aisleIcons } from "@/utils/foods/aisleIcons";
 import { FoodPickerSheet } from "../foodPicker/foodPickerSheet";
+import { ContainsField } from "./containsField";
 
 /** From the names list, else as loaded ("Onion (deleted)"), else the id */
 function parentNameOf(parent: string | null, foods: FoodIndex<FoodNameEntry> | null, saved: AdminFoodSummary | null, language: string, deleted: (name: string) => string): string | undefined {
@@ -26,18 +28,23 @@ function parentNameOf(parent: string | null, foods: FoodIndex<FoodNameEntry> | n
 interface KindCardProps {
   /** A food cannot be part of itself */
   foodId?: string;
+  /** Unset for a food without a name yet */
+  foodName?: string;
   parent: string | null;
   /** As loaded, also if deleted (the names list omits those) */
   savedParent: AdminFoodSummary | null;
   aisle: FoodAisle;
-  onChange: (patch: { parent?: string | null; aisle?: FoodAisle }) => void;
+  contains: FoodContent[] | null;
+  builtInContents: FoodContent[] | null;
+  onChange: (patch: { parent?: string | null; aisle?: FoodAisle; contains?: FoodContent[] | null }) => void;
 }
 
-export const KindCard: FC<KindCardProps> = ({ foodId, parent, savedParent, aisle, onChange }) => {
+export const KindCard: FC<KindCardProps> = ({ foodId, foodName, parent, savedParent, aisle, contains, builtInContents, onChange }) => {
   const { t, i18n } = useTranslation(["foods", "common"]);
   const [isPicking, setIsPicking] = useState(false);
   const { foods } = useFoodIndex();
   const parentName = parentNameOf(parent, foods, savedParent, i18n.language, (name) => t("edit.kind.deletedParent", { name }));
+  const parentFood = parent === null ? undefined : (foods?.byId.get(parent) ?? (savedParent?.id === parent ? savedParent : undefined));
 
   return (
     <Section label={t("edit.kind.title")}>
@@ -78,6 +85,14 @@ export const KindCard: FC<KindCardProps> = ({ foodId, parent, savedParent, aisle
               </ListBox>
             </Select.Popover>
           </Select>
+          <ContainsField
+            foodName={foodName}
+            value={contains}
+            builtIn={builtInContents}
+            parentContents={parentFood?.contains ?? null}
+            parentName={parentName}
+            onChange={(next) => onChange({ contains: next })}
+          />
         </Card.Content>
       </Card>
       {isPicking && (

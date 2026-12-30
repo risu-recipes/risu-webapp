@@ -28,6 +28,7 @@ const onion: Food = {
   names: { en: { name: "onion", plural: "onions", spellings: ["brown onion"] }, de: { name: "Zwiebel", plural: "Zwiebeln", spellings: [] } },
   parent: null,
   aisle: "produce",
+  contains: [],
   units: { piece: 150 },
   density: null,
   nutrition: { kcal: 40, protein: 1.1, fat: 0.1, saturatedFat: null, carbs: 9.3, sugar: 4.2, fibre: 1.7, salt: 0 },
@@ -44,6 +45,7 @@ const nameEntry = (id: string, en: string, de: string): FoodNameEntry => ({
   parent: null,
   image: null,
   aisle: "produce",
+  contains: ["celery"],
   uses: 0,
 });
 
@@ -192,7 +194,7 @@ describe("food page", () => {
   it("names a deleted parent instead of showing its id", async () => {
     mocks.getAdminFood.mockResolvedValue(adminFood({
       food: { ...onion, parent: "gone-allium" },
-      parent: { id: "gone-allium", names: { en: { name: "wild allium" }, de: { name: "Wildlauch" } }, aisle: "produce", status: "own", deleted: true },
+      parent: { id: "gone-allium", names: { en: { name: "wild allium" }, de: { name: "Wildlauch" } }, aisle: "produce", contains: ["celery"], status: "own", deleted: true },
     }));
     renderEdit();
     expect(await screen.findByRole("button", { name: "Part of wild allium (deleted)" })).toBeTruthy();
@@ -302,6 +304,61 @@ describe("food page", () => {
     expect(screen.getByText("Searches for onion find red onion too.")).toBeTruthy();
     fireEvent.click(screen.getByRole("button", { name: "Save" }));
     await waitFor(() => expect(mocks.updateFood).toHaveBeenCalledWith("onion", expect.objectContaining({ parent: "allium" })));
+  });
+
+  it("says and changes what the food contains", async () => {
+    mocks.getAdminFood.mockResolvedValue(adminFood({ food: { ...onion, contains: ["gluten", "soy"] } }));
+    renderEdit();
+    fireEvent.click(await screen.findByRole("button", { name: "Contains Gluten, Soy" }));
+    const sheet = await screen.findByRole("dialog", { name: "onion contains" });
+    expect(within(sheet).getByRole("button", { name: "Soy" }).getAttribute("aria-pressed")).toBe("true");
+    expect(within(sheet).getByText("Fits vegan, vegetarian and pescetarian.")).toBeTruthy();
+    fireEvent.click(within(sheet).getByRole("button", { name: "Soy" }));
+    fireEvent.click(within(sheet).getByRole("button", { name: "Fish" }));
+    expect(within(sheet).getByText("Fits pescetarian.")).toBeTruthy();
+    fireEvent.click(within(sheet).getByRole("button", { name: "Done" }));
+    expect(await screen.findByRole("button", { name: "Contains Gluten, Fish" })).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: "Save" }));
+    await waitFor(() => expect(mocks.updateFood).toHaveBeenCalledWith("onion", expect.objectContaining({ contains: ["gluten", "fish"] })));
+  });
+
+  it("says that a food is not checked until something or \"None of these\" is chosen", async () => {
+    mocks.getAdminFood.mockResolvedValue(adminFood({ status: "own", builtIn: null, food: { ...onion, contains: null } }));
+    renderEdit();
+    fireEvent.click(await screen.findByRole("button", { name: "Contains Not checked yet" }));
+    expect(screen.getByText("Say what it contains, for diets and allergies.")).toBeTruthy();
+    const sheet = await screen.findByRole("dialog", { name: "onion contains" });
+    expect(within(sheet).getByText("Choose what it contains, or \"None of these\".")).toBeTruthy();
+    const none = within(sheet).getByRole("radio", { name: "None of these" });
+    fireEvent.click(none);
+    expect(none.getAttribute("aria-checked")).toBe("true");
+    fireEvent.click(within(sheet).getByRole("button", { name: "Milk" }));
+    expect(none.getAttribute("aria-checked")).toBe("false");
+    fireEvent.click(none);
+    fireEvent.click(within(sheet).getByRole("button", { name: "Done" }));
+    expect(await screen.findByRole("button", { name: "Contains None of the listed" })).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: "Save" }));
+    await waitFor(() => expect(mocks.updateFood).toHaveBeenCalledWith("onion", expect.objectContaining({ contains: [] })));
+  });
+
+  it("shows what the parent contains, also a deleted or a newly chosen one, and keeps it inherited", async () => {
+    mocks.getAdminFood.mockResolvedValue(adminFood({
+      status: "own",
+      builtIn: null,
+      food: { ...onion, contains: null, parent: "gone-allium" },
+      parent: { id: "gone-allium", names: { en: { name: "wild allium" } }, aisle: "produce", contains: ["milk"], status: "builtIn", deleted: true },
+    }));
+    renderEdit();
+    expect(await screen.findByRole("button", { name: "Contains Milk" })).toBeTruthy();
+    expect(screen.getByText("Same as wild allium (deleted).")).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: /^Part of/ }));
+    fireEvent.change(await screen.findByRole("searchbox", { name: "Search foods" }), { target: { value: "all" } });
+    fireEvent.click(await screen.findByRole("option", { name: /allium/ }));
+    fireEvent.click(await screen.findByRole("button", { name: "Contains Celery" }));
+    expect(screen.getByText("Same as allium.")).toBeTruthy();
+    fireEvent.click(within(await screen.findByRole("dialog", { name: "onion contains" })).getByRole("button", { name: "Done" }));
+    fireEvent.click(screen.getByRole("button", { name: "Save" }));
+    await waitFor(() => expect(mocks.updateFood).toHaveBeenCalledWith("onion", expect.objectContaining({ parent: "allium", contains: null })));
   });
 
   it("says in the picker when the foods could not be loaded, and loads them again", async () => {

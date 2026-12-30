@@ -100,7 +100,16 @@ export const FoodEditForm: FC<FoodEditFormProps> = ({ food, initial, language, n
       )}
       <Form id={FORM_ID} className="flex flex-col gap-6" validationBehavior="aria" onSubmit={handleSubmit}>
         <NamesCard editor={names} language={language} />
-        <KindCard foodId={foodId} parent={form.parent} savedParent={food?.parent ?? null} aisle={form.aisle} onChange={update} />
+        <KindCard
+          foodId={foodId}
+          foodName={hasName(form.names) ? foodNameIn(form, language) : undefined}
+          parent={form.parent}
+          savedParent={food?.parent ?? null}
+          aisle={form.aisle}
+          contains={form.contains}
+          builtInContents={food?.builtIn?.contains ?? null}
+          onChange={update}
+        />
         <DetailSections form={form} onChange={update} onFillFromUsda={() => setDialog("usda")} />
       </Form>
       <DeleteDialog isOpen={dialog === "delete"} onClose={() => setDialog(undefined)} onDelete={editor.remove} title={t("edit.deleteTitle", { name: shownName })} description={t(isBuiltIn ? "edit.deleteBuiltIn" : "edit.deleteOwn")} />

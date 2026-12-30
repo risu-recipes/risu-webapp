@@ -7,6 +7,7 @@ export function makeFood(id: string, name: string, plural = name, patch: Partial
     parent: null,
     image: null,
     aisle: "other",
+    contains: [],
     uses: 0,
     ...patch,
   };

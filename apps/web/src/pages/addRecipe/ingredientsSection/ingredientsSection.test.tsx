@@ -15,7 +15,7 @@ const mocks = vi.hoisted(() => ({ createRecipe: vi.fn() }));
 vi.mock("@/contexts/authContext", () => ({ useAuth: () => ({ user: { id: "u1", units: "original" }, userLoggedIn: true, isLoading: false, isAdmin: false }) }));
 vi.mock("@/hooks/useCategories", () => ({ useCategories: () => [] }));
 vi.mock("@/api/recipes", () => ({ createRecipe: mocks.createRecipe, updateRecipe: vi.fn(), getRecipe: vi.fn(), importRecipeFromUrl: vi.fn() }));
-const foods: FoodNameEntry[] = testFoods.map((food) => ({ ...food, parent: null, image: null, aisle: "other", uses: 0 }));
+const foods: FoodNameEntry[] = testFoods.map((food) => ({ ...food, parent: null, image: null, aisle: "other", contains: null, uses: 0 }));
 vi.mock("@/api/foods", () => ({ getFoodNames: () => Promise.resolve({ foods, ambiguous: testAmbiguous, hints: testHints }) }));
 
 const rice = { id: "i1", name: "Rice", amount: 200, unit: "g" };

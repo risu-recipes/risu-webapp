@@ -212,6 +212,8 @@ Recipes and collections have one of three visibilities. New ones are private.
 - Ingredients link to foods of a built-in list, which admins can extend and change. The app finds the food by the
   ingredient's name; the author can choose another one, or none. The linked food decides the picture, the aisle on the
   shopping list, the nutrition and what "What can I cook?" finds.
+- Each food says which allergens and animal products it contains, as the usual product does. A kind of another food (red
+  onion) takes this from it unless it says otherwise. Admins see which foods nobody has checked yet.
 - After a change of the list, all recipes are matched again.
 - Nutrition is an estimate. It shows only when at least 80% of the ingredients can be counted, by number and by weight.
 - Nobody else can see the personal details used for daily needs, not even admins in the app.

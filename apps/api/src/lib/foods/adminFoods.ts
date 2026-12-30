@@ -4,6 +4,8 @@ import type { Food } from "@risu/shared/foods/foodData";
 import type { FoodLanguageCode } from "@risu/shared/foods/foodLanguage";
 import type { DbCtx, NotifyCtx } from "../../context";
 import type { Catalog, CatalogFood } from "./catalog";
+import { isDeepStrictEqual } from "node:util";
+import { sortContents } from "@risu/shared/foods/contents";
 import { adminFoodFilters } from "@risu/shared/foods/foodApi";
 import { namesOf } from "@risu/shared/foods/foodData";
 import { fallbackFoodLanguage, foodLanguages } from "@risu/shared/foods/foodLanguage";
@@ -17,30 +19,31 @@ import { CodedHttpException } from "../http/errors";
 import { getCatalog } from "./catalog";
 import { foodListChanged } from "./foodChanges";
 
-const shownBy: Record<AdminFoodFilter, (entry: CatalogFood) => boolean> = {
+const shownBy: Record<AdminFoodFilter, (entry: CatalogFood, catalog: Catalog) => boolean> = {
   all: (entry) => !entry.deleted,
   own: (entry) => !entry.deleted && entry.status === "own",
   changed: (entry) => !entry.deleted && entry.status === "changed",
   deleted: (entry) => entry.deleted,
+  unchecked: (entry, catalog) => !entry.deleted && catalog.containsOf(entry.food.id) === null,
 };
 
 const allNames = (food: Food) => foodLanguages.flatMap((language) => namesOf(food.names[language]));
 
-function toSummary({ food, status, deleted }: CatalogFood): AdminFoodSummary {
-  return { id: food.id, names: mapNames(food.names, ({ name }) => ({ name })), aisle: food.aisle, status, deleted };
+function toSummary(catalog: Catalog, { food, status, deleted }: CatalogFood): AdminFoodSummary {
+  return { id: food.id, names: mapNames(food.names, ({ name }) => ({ name })), aisle: food.aisle, contains: catalog.containsOf(food.id), status, deleted };
 }
 
 /** Searches every language, sorts by the admin's language */
 export function listAdminFoods(ctx: DbCtx, query: AdminFoodListQuery): AdminFoodPage {
   const catalog = getCatalog(ctx);
-  const counts = Object.fromEntries(adminFoodFilters.map((filter) => [filter, catalog.all.filter(shownBy[filter]).length])) as AdminFoodPage["counts"];
+  const counts = Object.fromEntries(adminFoodFilters.map((filter) => [filter, catalog.all.filter((entry) => shownBy[filter](entry, catalog)).length])) as AdminFoodPage["counts"];
   const search = foldText(query.q ?? "").trim();
   const collator = new Intl.Collator(query.language, { sensitivity: "base" });
   const found = catalog.all
-    .filter(shownBy[query.filter])
+    .filter((entry) => shownBy[query.filter](entry, catalog))
     .flatMap((entry) => {
       const match = search ? nameContaining(entry.food, search, query.language) : {};
-      return match ? [{ ...toSummary(entry), ...match }] : [];
+      return match ? [{ ...toSummary(catalog, entry), ...match }] : [];
     })
     .sort((a, b) => collator.compare(foodNameIn(a, query.language), foodNameIn(b, query.language)));
   const start = (query.page - 1) * query.pageSize;
@@ -59,9 +62,11 @@ function entryOf(catalog: Catalog, id: string): CatalogFood {
   return entry;
 }
 
+const builtInOf = (catalog: Catalog, id: string) => catalog.builtIn.foods.find((food) => food.id === id);
+
 function toAdminFood(catalog: Catalog, { food, status, deleted }: CatalogFood): AdminFood {
   const parent = food.parent === null ? undefined : catalog.all.find((candidate) => candidate.food.id === food.parent);
-  return { food, status, deleted, builtIn: catalog.builtIn.foods.find((candidate) => candidate.id === food.id) ?? null, parent: parent ? toSummary(parent) : null };
+  return { food, status, deleted, builtIn: builtInOf(catalog, food.id) ?? null, parent: parent ? toSummary(catalog, parent) : null };
 }
 
 export function getAdminFood(ctx: DbCtx, id: string): AdminFood {
@@ -133,11 +138,16 @@ export function createFood(ctx: NotifyCtx, actorId: string, input: FoodInput): A
   return getAdminFood(ctx, food.id);
 }
 
+/** Contents that match the built-in ones are not kept, so a later correction in the built-in list still arrives */
+function ownContents(contains: Food["contains"], builtIn: Food | undefined): Food["contains"] {
+  return builtIn?.contains && contains && isDeepStrictEqual(contains, sortContents(builtIn.contains)) ? null : contains;
+}
+
 /** A built-in food is changed as an admin override that reset removes */
 export function updateFood(ctx: NotifyCtx, actorId: string, id: string, input: FoodInput): AdminFood {
   const catalog = getCatalog(ctx);
   const entry = entryOf(catalog, id);
-  const food = checked(catalog, { ...input, id }, input.parent === entry.food.parent);
+  const food = checked(catalog, { ...input, id, contains: ownContents(input.contains, builtInOf(catalog, id)) }, input.parent === entry.food.parent);
   const now = new Date();
   ctx.db
     .insert(foods)
@@ -157,7 +167,7 @@ export function addFoodSpelling(ctx: NotifyCtx, actorId: string, id: string, lan
   return updateFood(ctx, actorId, id, { ...rest, names: { ...food.names, [language]: { ...names, spellings: [...names.spellings, spelling] } } });
 }
 
-/** Built-ins are only marked deleted; own foods cannot come back, so their children lose the parent */
+/** Built-ins are only marked deleted; own foods cannot come back, so their children lose the parent and keep what they contained */
 export function deleteFood(ctx: NotifyCtx, actorId: string, id: string): void {
   const catalog = getCatalog(ctx);
   const entry = entryOf(catalog, id);
@@ -167,7 +177,8 @@ export function deleteFood(ctx: NotifyCtx, actorId: string, id: string): void {
       tx.delete(foods).where(eq(foods.id, id)).run();
       // Built-in foods never name an own food as parent
       for (const { food } of catalog.all.filter((child) => child.food.parent === id && child.status !== "builtIn")) {
-        tx.update(foods).set({ data: { ...food, parent: null }, updatedAt: now }).where(eq(foods.id, food.id)).run();
+        const contains = ownContents(catalog.containsOf(food.id), builtInOf(catalog, food.id));
+        tx.update(foods).set({ data: { ...food, parent: null, contains }, updatedAt: now }).where(eq(foods.id, food.id)).run();
       }
     });
   } else {
@@ -197,7 +208,7 @@ export function restoreFood(ctx: NotifyCtx, id: string): AdminFood {
 export function resetFood(ctx: NotifyCtx, id: string): AdminFood {
   const catalog = getCatalog(ctx);
   const entry = entryOf(catalog, id);
-  const builtIn = catalog.builtIn.foods.find((food) => food.id === id);
+  const builtIn = builtInOf(catalog, id);
   if (!builtIn) throw new CodedHttpException(400, "validation_failed", "Only built-in foods can be reset");
   if (entry.status !== "builtIn" || entry.deleted) {
     checked(catalog, builtIn, true);

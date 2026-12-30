@@ -9,12 +9,21 @@ describe("the input of a food", () => {
       de: { name: "Gochujang", plural: "Gochujang", spellings: ["Chilipaste"] },
     });
     expect(input.aisle).toBe("other");
+    expect(input.contains).toBeNull();
     expect(input.nutrition).toBeNull();
   });
 
   it("drops a spelling that differs from another only in accents, case or spaces", () => {
     const input = foodInputSchema.parse({ names: { en: { name: "Crème fraîche", spellings: ["Creme fraiche", "creme  fraiche", "Sour cream"] } } });
     expect(input.names.en?.spellings).toEqual(["Creme fraiche", "Sour cream"]);
+  });
+
+  it("keeps what a food contains once each and in one order, and tells none of them from not checked", () => {
+    const parse = (contains: unknown) => foodInputSchema.safeParse({ names: { en: { name: "Bread" } }, contains });
+    expect(parse(["milk", "gluten", "milk"]).data?.contains).toEqual(["gluten", "milk"]);
+    expect(parse([]).data?.contains).toEqual([]);
+    expect(parse(null).data?.contains).toBeNull();
+    expect(parse(["cheese"]).success).toBe(false);
   });
 
   it("refuses a food without any name", () => {

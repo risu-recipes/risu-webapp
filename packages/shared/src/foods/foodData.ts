@@ -2,6 +2,7 @@ import type { CountUnitId } from "../units";
 import type { ByFoodLanguage } from "./foodLanguage";
 import { z } from "zod";
 import { COUNT_UNIT_IDS } from "../units";
+import { foodContents } from "./contents";
 import { foodLanguages } from "./foodLanguage";
 import { foodNameKey } from "./normalize";
 
@@ -42,6 +43,8 @@ export const foodSchema = z.object({
   /** Broader food: red onion is a kind of onion */
   parent: foodIdSchema.nullable().default(null),
   aisle: z.enum(foodAisles).default("other"),
+  /** Allergens and animal products; [] is none of them, null is the same as the parent, or not checked without one */
+  contains: z.array(z.enum(foodContents)).max(foodContents.length).nullable().default(null),
   /** Grams per count unit ("piece": 150) */
   units: foodUnitsSchema.default({}),
   /** Grams per millilitre */

@@ -5,6 +5,10 @@ and versions follow [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Added
+- Foods say which allergens and animal products they contain. Admins can change this on a food's page, and see which foods
+  are not checked yet.
+
 ### Changed
 - `email.from` has to be a valid address, such as `Recipes <recipes@example.com>`. Some malformed ones, for example an
   address in quotes, were repaired before; sending a mail with them now fails.

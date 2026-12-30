@@ -1,6 +1,7 @@
 import type { CookMatch, CookResults, CookSuggestions, SimilarRecipes } from "@risu/shared/cook";
 import type { BatchCollectionsResult, BatchDeleteResult, BatchLinksResult, BatchVisibilityResult } from "@risu/shared/recipeBatch";
 import { cookQuerySchema, similarQuerySchema } from "@risu/shared/cook";
+import { foodSchema } from "@risu/shared/foods/foodData";
 import { foodLanguages } from "@risu/shared/foods/foodLanguage";
 import { picturePositionSchema } from "@risu/shared/image";
 import { recipeLabelsSchema } from "@risu/shared/label";
@@ -159,7 +160,7 @@ export const recipeRoutes = [
     response: named(
       "FoodNamesList",
       z.object({
-        foods: z.array(z.object({ id: z.string(), names: z.partialRecord(z.enum(foodLanguages), anyObject), parent: z.string().nullable(), image: z.string().nullable(), aisle: z.string(), uses: z.number().int() })),
+        foods: z.array(z.object({ id: z.string(), names: z.partialRecord(z.enum(foodLanguages), anyObject), parent: z.string().nullable(), image: z.string().nullable(), aisle: z.string(), contains: foodSchema.shape.contains.describe("Its own allergens and animal products or its broader food's; null when it is not checked yet"), uses: z.number().int() })),
         ambiguous: z.record(z.string(), z.array(z.string())),
         hints: z.record(z.string(), z.record(z.string(), z.record(z.string(), z.string()))),
       })

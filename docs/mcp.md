@@ -289,7 +289,7 @@ instance in the browser.
 | `resolve_report`, `dismiss_report`, `make_reported_content_private` | Close reports, or make the reported public recipe or collection private (the owner can make it public again) |
 | `list_unmatched_food_names` | Ingredient names of all recipes that match no food, most common first, with a suggested food (never which recipes; names only in private recipes once at least three people use them) |
 | `add_food_spelling` | Adds a spelling (`id` of the food, `language`, `spelling`) to a food, so ingredients written that way link to it (in a language the food has no name in, it keeps the name it is shown by there); every recipe is matched again |
-| `create_food` | Creates a food (`names` by language, one is enough, `aisle`, optional `parent`, `units`, `density`, `nutrition`, `keepsDays`), as the admin area does |
+| `create_food` | Creates a food (`names` by language, one is enough, `aisle`, optional `parent`, `contains`, `units`, `density`, `nutrition`, `keepsDays`), as the admin area does |
 
 Everything else in the admin area stays in the web app: instance settings, users and suspensions, invites, categories, labels,
 backups and the log.

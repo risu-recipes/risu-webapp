@@ -9,7 +9,7 @@ const mocks = vi.hoisted(() => ({ getFoodNames: vi.fn() }));
 vi.mock("../api/foods", () => ({ getFoodNames: mocks.getFoodNames }));
 
 const listOf = (count: number): FoodNamesList => ({
-  foods: testFoods.slice(0, count).map((food) => ({ ...food, parent: null, image: null, aisle: "other", uses: 0 })),
+  foods: testFoods.slice(0, count).map((food) => ({ ...food, parent: null, image: null, aisle: "other", contains: null, uses: 0 })),
   ambiguous: testAmbiguous,
   hints: testHints,
 });

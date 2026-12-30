@@ -31,6 +31,7 @@ const entry = (id: string, en: string, de: string): FoodNameEntry => ({
   parent: null,
   image: null,
   aisle: "pantry",
+  contains: null,
   uses: 3,
 });
 

@@ -15,13 +15,14 @@ const mocks = vi.hoisted(() => ({ isAdmin: false, open: vi.fn(), getFoodNames: v
 
 const parents: Record<string, string> = { "red-onion": "onion", "spring-onion": "onion" };
 const foods: FoodNameEntry[] = [
-  ...testFoods.map((food) => ({ ...food, parent: parents[food.id] ?? null, image: null, aisle: food.id.endsWith("onion") ? "produce" as const : "other" as const, uses: 0 })),
+  ...testFoods.map((food) => ({ ...food, parent: parents[food.id] ?? null, image: null, aisle: food.id.endsWith("onion") ? "produce" as const : "other" as const, contains: null, uses: 0 })),
   {
     id: "shallot",
     names: { en: { name: "Shallot", plural: "Shallots", spellings: [] }, de: { name: "Schalotte", plural: "Schalotten", spellings: [] } },
     parent: "onion",
     image: null,
     aisle: "produce",
+    contains: null,
     uses: 0,
   },
 ];
