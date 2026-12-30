@@ -20,6 +20,7 @@ interface AddedMeals {
 const kept = new WeakMap<Db, Map<string, AddedMeals & { expiresAt: number }>>();
 const keptFor = 30 * 60 * 1000;
 const maxKept = 200;
+const maxKeptEach = 10;
 
 export function keepForUndo(db: Db, meals: AddedMeals, now = Date.now()): string {
   const store = kept.get(db) ?? new Map<string, AddedMeals & { expiresAt: number }>();
@@ -29,6 +30,8 @@ export function keepForUndo(db: Db, meals: AddedMeals, now = Date.now()): string
     if (expiresAt > now && store.size < maxKept) break;
     store.delete(id);
   }
+  const own = [...store].filter(([, { userId }]) => userId === meals.userId);
+  if (own.length >= maxKeptEach) store.delete(own[0][0]);
   const undoId = crypto.randomUUID();
   store.set(undoId, { ...meals, expiresAt: now + keptFor });
   return undoId;
