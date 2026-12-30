@@ -19,7 +19,7 @@ describe("top nav", () => {
     expect(home.getAttribute("href")).toBe("/");
     // jsdom does not apply the CSS that hides the label, so the name must not depend on it
     expect(home.getAttribute("aria-label")).toBe(branding.name);
-    expect(home.querySelector("img")?.getAttribute("alt")).toBe("");
+    expect(home.querySelector("svg")?.getAttribute("aria-hidden")).toBe("true");
   });
 
   it("keeps Recipes highlighted on Discover, which has no item of its own", () => {

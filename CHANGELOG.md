@@ -18,6 +18,7 @@ and versions follow [Semantic Versioning](https://semver.org/).
   gone. After cooking such a recipe you can save it or just mark it as cooked.
 - A recipe that gives no servings can be planned and shopped for more than once at a time.
 - A meal plan rule can ask for a diet, leave out more contents, or ignore everyone's dietary needs.
+- The squirrel in the logo at the top left looks up when you hover over it.
 
 ### Changed
 - Cooking mode's last screen no longer repeats the last step.
