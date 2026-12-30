@@ -48,7 +48,7 @@ const changed: RecipeDraft = { ...mine.content, ingredientCategories: [{ name: "
 const answer = (patch: Partial<AiChatAnswer> = {}): AiChatAnswer => ({ text: "Here you go.", recipe: null, found: [], ...patch });
 
 const renderChat = async () => {
-  const page = renderWithProviders(<AiChat />, { route: "/ai-chat", path: "/ai-chat", otherRoutes: { "/edit/:id": "Editor", "/recipe/:id": "Recipe page", "/ai-chat/recipe/:messageId": "Preview" } });
+  const page = renderWithProviders(<AiChat />, { route: "/ai-chat", path: "/ai-chat", otherRoutes: { "/edit/:id": "Editor", "/recipe/:id": "Recipe page", "/ai-chat/recipe/:messageId": "Editor" } });
   await screen.findByRole("heading", { name: "AI chat" });
   return page;
 };
@@ -124,7 +124,6 @@ describe("aI chat", () => {
     mocks.chatWithAi.mockResolvedValueOnce(answer({ recipe: { content: mine.content, isNew: true } }));
     mocks.createRecipe.mockRejectedValueOnce(new ApiRequestError(0, "network", "lost"));
     mocks.createRecipe.mockResolvedValueOnce({ recipe: stored, isNew: true });
-    mocks.getRecipe.mockResolvedValue(stored);
     const { router } = await renderChat();
     await say("Something with leek");
     expect(await screen.findByText("2 servings · 25 min · Easy")).toBeTruthy();
@@ -250,6 +249,22 @@ describe("a recipe of the chat", () => {
     unmount();
     await renderChat();
     expect(await screen.findByRole("link", { name: "Open recipe" })).toBeTruthy();
+  });
+
+  it("is not saved over from its card when the chat could not learn that the editor saved it", async () => {
+    mocks.createRecipe.mockResolvedValueOnce({ recipe: stored, isNew: true });
+    mocks.getRecipe.mockRejectedValueOnce(new ApiRequestError(0, "network", "lost"));
+    const { id, router, unmount } = await openFromChat();
+    await userEvent.type(screen.getByLabelText("Title"), "!");
+    await userEvent.click(button("Save recipe"));
+    await waitFor(() => expect(router.state.location.pathname).toBe("/recipe/r1"));
+    unmount();
+    mocks.createRecipe.mockResolvedValueOnce({ recipe: { ...stored, title: "Leek pasta!" }, isNew: false });
+    await renderChat();
+    await userEvent.click(button("Save recipe"));
+    expect((await screen.findByRole("link", { name: "Open recipe" })).getAttribute("href")).toBe("/recipe/r1");
+    expect(mocks.createRecipe).toHaveBeenLastCalledWith(expect.anything(), id);
+    expect(mocks.updateRecipe).not.toHaveBeenCalled();
   });
 
   it("asks before it is left only when something was changed, as the chat keeps the rest", async () => {
