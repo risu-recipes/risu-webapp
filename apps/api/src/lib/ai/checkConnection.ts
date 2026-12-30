@@ -13,8 +13,8 @@ const question: AiPart = { type: "text", text: "Which color is the picture? Answ
 
 const bluePicture = () => sharp({ create: { width: 64, height: 64, channels: 3, background: "#0000ff" } }).jpeg().toBuffer();
 
-/** An own server may fail with a 500 at a picture; a known provider is just busy, which says nothing about its model */
-const isAboutPicture = (code: AiErrorCode, { provider }: AiConnection) => code === "ai_model_refused" || code === "ai_failed" || (code === "ai_busy" && provider === "custom");
+/** An own server may fail with a 500 at a picture; at a known provider that says nothing about its model */
+const isAboutPicture = (code: AiErrorCode, { provider }: AiConnection) => code === "ai_model_refused" || code === "ai_failed" || ((code === "ai_busy" || code === "ai_provider_error") && provider === "custom");
 
 /**
  * Asks a small question with a picture, as a list of models does not say which of them see. Throws when the model

@@ -435,7 +435,9 @@ You can have two requests to AI running at once; a third is refused with `rate_l
 | `ai_limit_reached` | 409 | Your requests of this month are used up |
 | `ai_key_refused` | 422 | The provider refuses the key |
 | `ai_out_of_credit` | 422 | The provider's account has no credit left |
-| `ai_busy` | 422 | The provider is busy or has a problem |
+| `ai_busy` | 422 | The provider is overloaded, also after two more tries |
+| `ai_rate_limited` | 422 | The key reached a limit of the provider, such as its requests per minute or day |
+| `ai_provider_error` | 422 | The provider has another problem |
 | `ai_unreachable` | 422 | No connection, or no answer within 5 minutes |
 | `ai_model_refused` | 422 | The model does not exist or does not take this request |
 | `ai_failed` | 422 | The answer could not be used |
@@ -950,7 +952,7 @@ There are also codes for specific causes the web app reacts to:
 | Restoring a backup | `backup_newer`, `backup_unreadable`, `backup_without_admin` (`422`) |
 | Live stream | `server_busy` (`503`) |
 | Recipe import from a link | `invalid_url`, `blocked_target`, `site_not_found`, `site_refused`, `page_not_found`, `site_error`, `site_timeout`, `page_too_large`, `not_a_web_page`, `unreachable`, `no_recipe_found` |
-| AI | `ai_unavailable`, `ai_limit_reached`, `ai_key_refused`, `ai_out_of_credit`, `ai_busy`, `ai_unreachable`, `ai_model_refused`, `ai_failed` |
+| AI | `ai_unavailable`, `ai_limit_reached`, `ai_key_refused`, `ai_out_of_credit`, `ai_busy`, `ai_rate_limited`, `ai_provider_error`, `ai_unreachable`, `ai_model_refused`, `ai_failed` |
 
 ## Rate limits
 

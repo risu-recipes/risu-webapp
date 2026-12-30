@@ -80,7 +80,7 @@ describe("the AI chat", () => {
     act(() => setChatText("Milder"));
     mocks.chatWithAi.mockRejectedValueOnce(new ApiRequestError(422, "ai_busy", "busy"));
     await act(() => sendToAi("Milder"));
-    expect(state.current).toMatchObject({ messages: [], waiting: null, text: "Milder", attached: { id: "r1" }, problem: "The AI provider is busy or has a problem. Try again later." });
+    expect(state.current).toMatchObject({ messages: [], waiting: null, text: "Milder", attached: { id: "r1" }, problem: expect.stringContaining("overloaded") });
   });
 
   it("can be stopped, and a late answer changes nothing", async () => {
