@@ -55,6 +55,7 @@ test("an admin turns AI on, and a photo becomes a recipe", async ({ page }) => {
     expect(ai.questions.at(-1)).toContain("data:image/jpeg;base64,");
     await page.getByRole("button", { name: "Save recipe" }).click();
     await expect(page).toHaveURL(/\/recipe\/[\w-]+$/);
+    await expect(page.getByRole("heading", { name: aiRecipe.title })).toBeVisible();
     await expect(page.getByText("Brown lentils")).toBeVisible();
     await api.delete(`/api/v1/recipes/${new URL(page.url()).pathname.split("/")[2]}`);
   });
