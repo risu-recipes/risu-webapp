@@ -32,6 +32,8 @@ const AdminLogs = lazyPage(() => import("./admin/logs/logs"), "Logs");
 const Invites = lazyPage(() => import("./admin/invites/invites"), "Invites");
 const Users = lazyPage(() => import("./admin/users/users"), "Users");
 const AdminUserPage = lazyPage(() => import("./admin/users/userPage/userPage"), "UserPage");
+const AiChat = lazyPage(() => import("./aiChat/aiChat"), "AiChat");
+const ChatRecipe = lazyPage(() => import("./aiChat/chatRecipe"), "ChatRecipe");
 const AddRecipe = lazyPage(() => import("./addRecipe/addRecipe"), "AddRecipe");
 const ImportWithAi = lazyPage(() => import("./importWithAi/importWithAi"), "ImportWithAi");
 const CommunityCook = lazyPage(() => import("./communityRecipe/communityCook"), "CommunityCook");
@@ -143,6 +145,8 @@ export const routes = createRoutesFromElements(
       <Route path="/community/:token" element={<CommunityInvite />} />
       <Route path="/add-recipe" element={<AddRecipe />} />
       <Route path="/add-recipe/ai" element={<ImportWithAi />} />
+      <Route path="/ai-chat" element={<AiChat />} />
+      <Route path="/ai-chat/recipe/:messageId" element={<ChatRecipe />} />
       <Route path="/edit/:id" element={<AddRecipe />} />
       <Route path="/login" element={<Login />} />
       <Route path="/login/2fa" element={<TwoFactor />} />

@@ -32,7 +32,12 @@ export function usePickedFiles() {
     setFiles(files.filter((file) => file.id !== id));
   };
 
-  return { files, add, remove };
+  const clear = () => {
+    files.forEach(({ previewUrl }) => previewUrl && URL.revokeObjectURL(previewUrl));
+    setFiles([]);
+  };
+
+  return { files, add, remove, clear };
 }
 
 export type PickedFiles = ReturnType<typeof usePickedFiles>;

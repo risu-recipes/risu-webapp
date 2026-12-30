@@ -13,21 +13,29 @@ import { validateRecipe } from "@/pages/addRecipe/utils/validateRecipe";
 import { generateId } from "@/utils/idUtils";
 import { photoFailureMessage } from "@/utils/photos/photoFailure";
 
+/** The recipe is kept in the AI chat, so leaving the preview loses nothing */
+export interface ChatOrigin {
+  /** The same for each way to save it, so it is saved once */
+  createId: string;
+  onSaved: (recipeId: string) => Promise<void>;
+}
+
 interface SavePreviewInput {
   recipe: RecipeDraft;
   cover?: File;
+  chat?: ChatOrigin;
   guard: FormGuard;
   /** The recipe needs a change before it can be saved */
   onProblem: () => void;
 }
 
-export function useSavePreview({ recipe, cover, guard, onProblem }: SavePreviewInput) {
+export function useSavePreview({ recipe, cover, chat, guard, onProblem }: SavePreviewInput) {
   const { t } = useTranslation("editor");
   const navigate = useNavigate();
   const photo = usePhotoEditor(noPictures);
   const { isPending, run } = useToastAction();
   /** So a save whose answer got lost is not repeated */
-  const [createId] = useState(generateId);
+  const [createId] = useState(() => chat?.createId ?? generateId());
 
   const { pick } = photo;
   useEffect(() => {
@@ -43,6 +51,8 @@ export function useSavePreview({ recipe, cover, guard, onProblem }: SavePreviewI
     await run(async () => {
       const { id, photoError } = await storeRecipe({ createId }, payload, photo);
       if (photoError) toast.danger(photoFailureMessage(photoError));
+      // Saved is saved, whatever happens to the note in the chat
+      await chat?.onSaved(id).catch(console.error);
       guard.allowLeaving();
       navigate(`/recipe/${id}`, { replace: true });
     }, { failure: t("page.saveFailed") });

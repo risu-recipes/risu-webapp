@@ -1,12 +1,11 @@
 import type { FC, PropsWithChildren } from "react";
 import type { RecipeDraft } from "@/models/recipe";
 import { Card } from "@heroui/react";
-import { isServingsUnit } from "@risu/shared/recipe";
 import { useTranslation } from "react-i18next";
 import { Section } from "@/components/layouts/section/section";
 import { StepNumber } from "@/components/recipe/stepNumber/stepNumber";
 import { useUnitSystem } from "@/hooks/useUnitSystem";
-import { formatNumber } from "@/utils/numberUtils";
+import { formatMakes } from "@/utils/recipeUtils/formatMakes";
 import { formatIngredientAmount } from "@/utils/recipeUtils/ingredientAmount";
 import { formatRecipeMeta } from "@/utils/recipeUtils/recipeFacts";
 import { getGroupOffsets } from "@/utils/recipeUtils/stepUtils";
@@ -16,8 +15,7 @@ export const PreviewContent: FC<PropsWithChildren<{ recipe: RecipeDraft }>> = ({
   const { t } = useTranslation("ai");
   const unitSystem = useUnitSystem();
   const { total, level } = formatRecipeMeta(recipe);
-  const { amount, unit } = recipe.amountsTo;
-  const makes = isServingsUnit(unit) || !unit.trim() ? t("preview.servings", { count: amount }) : `${formatNumber(amount)} ${unit}`;
+  const makes = formatMakes(recipe.amountsTo);
   const offsets = getGroupOffsets(recipe.stepCategories);
 
   return (
@@ -25,7 +23,7 @@ export const PreviewContent: FC<PropsWithChildren<{ recipe: RecipeDraft }>> = ({
       <div className="flex flex-col gap-2">
         <h1 className="hero-title">{recipe.title}</h1>
         <div className="recipe-facts">
-          {amount > 0 && <span>{makes}</span>}
+          {makes && <span>{makes}</span>}
           {total && <span>{total}</span>}
           {level && <span>{level}</span>}
         </div>

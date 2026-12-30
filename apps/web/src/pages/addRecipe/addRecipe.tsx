@@ -1,5 +1,6 @@
 import type { FC } from "react";
 import type { NewRecipeState } from "./deletedRecipe/deletedRecipe";
+import type { RecipeDraft } from "@/models/recipe";
 import { buttonVariants } from "@heroui/react";
 import { Lock } from "lucide-react";
 import { useTranslation } from "react-i18next";
@@ -18,6 +19,11 @@ import { recoverRecipe, takeOverDraft } from "@/utils/recipeUtils/recipeBackups"
 import { DeletedRecipe } from "./deletedRecipe/deletedRecipe";
 import { RecipeEditor } from "./recipeEditor/recipeEditor";
 import { buildEditRecipe } from "./utils/editorRecipe";
+
+/** `/edit/:id` history state: changes to go on with, made from the version of `baseUpdatedAt` */
+interface EditRecipeState {
+  changed?: { recipe: RecipeDraft; baseUpdatedAt: string };
+}
 
 /** Loads the recipe or a blank one, and guards who may edit */
 export const AddRecipe: FC = () => {
@@ -44,6 +50,7 @@ export const AddRecipe: FC = () => {
 const EditRecipe: FC<{ recipeId: string }> = ({ recipeId }) => {
   const { t } = useTranslation(["editor", "common"]);
   const { user } = useAuth();
+  const { changed } = (useLocation().state ?? {}) as EditRecipeState;
 
   return (
     <RecipeGate
@@ -64,8 +71,9 @@ const EditRecipe: FC<{ recipeId: string }> = ({ recipeId }) => {
               key={recipeId}
               recipeId={recipeId}
               initialRecipe={buildEditRecipe(loaded)}
+              draft={changed?.recipe}
               savedPictures={loaded}
-              baseUpdatedAt={loaded.updatedAt}
+              baseUpdatedAt={changed?.baseUpdatedAt ?? loaded.updatedAt}
             />
           )
         : <NoAccess recipeId={recipeId} />}

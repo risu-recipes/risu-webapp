@@ -1,4 +1,4 @@
-import type { AdminAi, AiAvailability, AiConnectionInput, AiImportResult, AiModel, AiSettingsInput } from "@risu/shared/ai";
+import type { AdminAi, AiAvailability, AiChatAnswer, AiChatInput, AiConnectionInput, AiImportResult, AiModel, AiSettingsInput } from "@risu/shared/ai";
 import { request } from "./client";
 
 export function getAi(): Promise<AiAvailability> {
@@ -11,6 +11,14 @@ export function importWithAi(input: { text: string; files: Blob[] }, signal: Abo
   form.set("text", input.text);
   for (const file of input.files) form.append("files", file);
   return request("/ai/import", { method: "POST", body: form, signal });
+}
+
+/** Nothing is saved */
+export function chatWithAi(chat: AiChatInput, files: Blob[], signal: AbortSignal): Promise<AiChatAnswer> {
+  const form = new FormData();
+  form.set("chat", JSON.stringify(chat));
+  for (const file of files) form.append("files", file);
+  return request("/ai/chat", { method: "POST", body: form, signal });
 }
 
 export function getAdminAi(): Promise<AdminAi> {

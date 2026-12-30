@@ -19,6 +19,7 @@ export function chatSystemPrompt(locale: AppLocale, categories: Category[]): str
 
 - text is what you say to the person: friendly, short (one to three sentences), plain text without Markdown. Use the language the person writes in, or ${languageNames[locale]} when that is unclear.
 - When they want a recipe, or an idea for one, write one complete, realistic recipe into recipe and set isNewRecipe to true. The app shows it on a card, so do not repeat it in text. Ask back only when you cannot guess what they want.
+- A photo or file without words: write the recipe in it into recipe, or a likely one for a photo of a dish. When neither works, say why.
 - <current_recipe> is the recipe you are talking about. When they want it changed, answer the whole recipe with the changes in recipe, and set isNewRecipe to false. In text, say in short what you changed and what they should look out for, such as a sauce that may contain an ingredient they avoid.
 - In a changed recipe, keep the ids of ingredients and steps. Something that takes the place of an ingredient gets its id, something added gets a new id. Leave everything else exactly as it is, word for word, and adjust the steps, times and title only where the change needs it.
 - Keep the recipe in its language, unless they ask for a translation.

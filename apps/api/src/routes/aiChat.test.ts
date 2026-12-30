@@ -54,6 +54,11 @@ const add = async (as: TestUser, title: string, fields: object = {}) => jsonOf(a
 const sentIn = (index: number) => JSON.stringify(ai.calls[index]!.body.input);
 
 describe("POST /api/v1/ai/chat", () => {
+  it("takes more than one image upload may have", async () => {
+    const photos = [1, 2].map((index) => new File([new Uint8Array(9 * 1024 * 1024)], `${index}.png`, { type: "image/png" }));
+    expect((await send(user, { messages: [] }, photos)).status).toBe(400);
+  });
+
   it("is only for people who may use AI", async () => {
     expect((await send(undefined, { messages: [says("Hi")] })).status).toBe(401);
     const admin = await createTestUser(test.ctx, { role: "admin" });

@@ -1,9 +1,9 @@
-import type { AdminAi, AiAvailability, AiModel } from "@risu/shared/ai";
-import { aiAccessModes, aiConnectionSchema, aiEstimates, aiImportLimits, aiProviders, aiSettingsSchema } from "@risu/shared/ai";
-import { importedRecipeSchema } from "@risu/shared/recipe";
+import type { AdminAi, AiAvailability, AiChatAnswer, AiModel } from "@risu/shared/ai";
+import { aiAccessModes, aiChatMessages, aiConnectionSchema, aiEstimates, aiImportLimits, aiProviders, aiSettingsSchema } from "@risu/shared/ai";
+import { importedRecipeSchema, recipeInputSchema } from "@risu/shared/recipe";
 import { z } from "zod";
 import { tagged } from "../routeDoc";
-import { answer, named } from "../schemas";
+import { answer, named, recipeSummarySchema } from "../schemas";
 
 const ai = tagged("AI");
 const admin = tagged("Admin");
@@ -53,12 +53,29 @@ const importResult = named(
   ])
 );
 
+const chatAnswer = answer<AiChatAnswer>()(
+  "AiChatAnswer",
+  z.object({
+    text: z.string(),
+    recipe: z
+      .object({ content: recipeInputSchema, isNew: z.boolean().describe("False: the `recipe` of the request with changes, its ids kept") })
+      .nullable(),
+    found: z.array(recipeSummarySchema).describe("Of your library"),
+  })
+);
+
 export const aiRoutes = [
   ai.get("/api/v1/ai", "What you can do with AI here", "session", { response: availability }),
   ai.post("/api/v1/ai/import", "Turn photos, a PDF, a text, a link or an idea into a recipe", "session", {
     description: `The body is \`multipart/form-data\` with \`text\` and up to ${aiImportLimits.files} \`files\` (${aiImportLimits.totalMb} MB together). Nothing is saved: \`recipe\` has the format of the editor's JSON import. A link to a page with a readable recipe needs no AI and does not count. Everything else counts as one request, unless it fails. Errors: \`ai_unavailable\`, \`ai_limit_reached\`, \`ai_key_refused\`, \`ai_out_of_credit\`, \`ai_busy\`, \`ai_unreachable\`, \`ai_model_refused\`, \`ai_failed\` and those of \`POST /recipes/import-url\`. Limited per user.`,
     body: "form",
     response: importResult,
+    rateLimited: true,
+  }),
+  ai.post("/api/v1/ai/chat", "Talk about recipes, have one written, found or changed", "session", {
+    description: `The body is \`multipart/form-data\` with \`chat\` as JSON and up to ${aiImportLimits.files} \`files\` for the last message (${aiImportLimits.totalMb} MB together). \`chat\` has the \`messages\` so far (at most ${aiChatMessages}, each with \`role\` and \`text\`) and optionally the \`recipe\` it is about. Nothing is saved, not even the chat. Counts as one request, unless it fails, and fails like \`POST /ai/import\`. Limited per user.`,
+    body: "form",
+    response: chatAnswer,
     rateLimited: true,
   }),
 ];

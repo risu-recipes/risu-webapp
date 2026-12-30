@@ -2,11 +2,12 @@ import type { AiAvailability } from "@risu/shared/ai";
 import type { FC } from "react";
 import type { PickedFiles } from "./usePickedFiles";
 import { Button, Label, TextArea, TextField } from "@heroui/react";
-import { aiImportLimits, aiProviderNames } from "@risu/shared/ai";
+import { aiImportLimits } from "@risu/shared/ai";
 import { useTranslation } from "react-i18next";
 import { ActionFooter } from "@/components/layouts/actionFooter/actionFooter";
 import { SubPage } from "@/components/layouts/subPage/subPage";
 import { Notice } from "@/components/states/notice/notice";
+import { aiReceiver } from "@/utils/aiChat/aiReceiver";
 import { FilePicker } from "./filePicker";
 
 interface AiFormProps {
@@ -22,7 +23,6 @@ export const AiForm: FC<AiFormProps> = ({ ai, picked, text, onText, onSubmit }) 
   const hasFiles = picked.files.length > 0;
   const isUsedUp = ai.used >= ai.monthlyLimit;
   const textKey = hasFiles ? "extra" : ai.readsImages ? "orText" : "text";
-  const receiver = ai.provider === "custom" ? t("form.ownServer") : aiProviderNames[ai.provider];
 
   return (
     <SubPage
@@ -40,7 +40,7 @@ export const AiForm: FC<AiFormProps> = ({ ai, picked, text, onText, onSubmit }) 
         <Label>{t(`form.${textKey}`)}</Label>
         <TextArea rows={hasFiles ? 2 : 4} placeholder={t(hasFiles ? "form.extraPlaceholder" : "form.textPlaceholder")} />
       </TextField>
-      <p className="hint px-1">{t(ai.readsImages ? "form.sentTo" : "form.textsSentTo", { receiver })}</p>
+      <p className="hint px-1">{t(ai.readsImages ? "form.sentTo" : "form.textsSentTo", { receiver: aiReceiver(ai.provider) })}</p>
     </SubPage>
   );
 };

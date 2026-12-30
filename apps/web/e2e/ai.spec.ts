@@ -18,6 +18,10 @@ test.afterAll(async () => {
   await ai.close();
 });
 
+/** Steps have ids in a chat */
+const chatRecipe = { ...aiRecipe, stepGroups: aiRecipe.stepGroups.map((group) => ({ ...group, steps: group.steps.map((step, index) => ({ ...step, id: `n${index}` })) })) };
+const chatAnswer = { text: "", search: null, found: [], isNewRecipe: false, recipe: null };
+
 test("an admin turns AI on, and a photo becomes a recipe", async ({ page }) => {
   const api = await adminApi();
   await signInThroughUi(page, admin.email, admin.password);
@@ -62,5 +66,40 @@ test("an admin turns AI on, and a photo becomes a recipe", async ({ page }) => {
   await test.step("both answers count for the month", async () => {
     await page.goto("/admin/ai");
     await expect(page.getByRole("listitem").filter({ hasText: "2" })).toBeVisible();
+  });
+});
+
+test("the AI writes a recipe in the chat and changes it", async ({ page }) => {
+  const api = await adminApi();
+  const settings = { provider: "custom", address: ai.address, model: "test-model", enabled: true };
+  expect((await api.put("/api/v1/admin/ai", { data: settings })).ok()).toBe(true);
+  await signInThroughUi(page, admin.email, admin.password);
+
+  await test.step("writes a recipe, which is saved from its card", async () => {
+    ai.answers.push({ ...chatAnswer, text: "How about lentils?", isNewRecipe: true, recipe: chatRecipe });
+    await page.getByRole("link", { name: "AI chat" }).click();
+    await page.getByRole("textbox", { name: "Message" }).fill("Something warm");
+    await page.getByRole("button", { name: "Send" }).click();
+    await expect(page.getByText("How about lentils?")).toBeVisible();
+    await page.getByRole("button", { name: "Save recipe" }).click();
+    await page.getByRole("link", { name: "Open recipe" }).click();
+    await expect(page.getByText("Brown lentils")).toBeVisible();
+  });
+
+  await test.step("changes the saved recipe after a look at the changes", async () => {
+    const [group] = chatRecipe.ingredientGroups;
+    const ingredients = [{ ...group!.ingredients[0]!, id: "i1", name: "Red lentils", amount: 200 }, { ...group!.ingredients[1]!, id: "i2" }];
+    const steps = chatRecipe.stepGroups[0]!.steps.map((step, index) => ({ ...step, id: `s${index + 1}`, ingredientIds: [index === 0 ? "i2" : "i1"] }));
+    ai.answers.push({ ...chatAnswer, text: "Red lentils cook faster.", recipe: { ...chatRecipe, ingredientGroups: [{ name: "", ingredients }], stepGroups: [{ name: "", steps }] } });
+    await page.getByRole("button", { name: "More" }).click();
+    await page.getByRole("option", { name: "Edit with AI" }).click();
+    await page.getByRole("textbox", { name: "Message" }).fill("Make it faster");
+    await page.keyboard.press("Enter");
+    await expect(page.getByText("200 g Red lentils")).toBeVisible();
+    await expect(page.getByText("250 g Brown lentils")).toBeVisible();
+    await page.getByRole("button", { name: "Save changes" }).click();
+    await page.getByRole("link", { name: "Open recipe" }).last().click();
+    await expect(page.getByText("Red lentils")).toBeVisible();
+    await api.delete(`/api/v1/recipes/${new URL(page.url()).pathname.split("/")[2]}`);
   });
 });

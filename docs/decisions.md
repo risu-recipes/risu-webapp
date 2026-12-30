@@ -34,6 +34,8 @@ These choices were made on purpose. Each one comes with its reason. If one chang
   guarded connection carries all of them, and a fourth provider or a local server needs no new dependency.
 - **The AI limit counts requests, not tokens or money.** A message or an import is one request, however many photos it
   has. Failed ones do not count; an answer without a recipe and a cancelled request do, as the provider was asked.
+- **The AI chat is kept only on the device,** with one chat at a time. It holds private questions and recipes, and a
+  history on the server would be one more thing to protect, back up and delete.
 - **AI texts go into the normal checks.** Nothing an AI answers is saved without the person seeing it first.
 - **Pictures are uploaded, never linked.** A picture on another site tells that site who looks at the recipe, and it
   bypasses the permission check.

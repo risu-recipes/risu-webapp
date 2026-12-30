@@ -1,0 +1,16 @@
+@layer components {
+  .chat-bubble {
+    @apply bg-default rounded-card max-w-[min(85%,32rem)] px-3.5 py-2.5 break-words whitespace-pre-line;
+  }
+
+  /* A recipe or file that goes with the next message, above the field. */
+  .chat-attachment {
+    @apply bg-default rounded-control flex items-center gap-3 p-2;
+  }
+
+  /* One line that grows with a longer message, up to about six. */
+  .chat-input {
+    @apply max-h-40 min-h-10 resize-none;
+    field-sizing: content;
+  }
+}

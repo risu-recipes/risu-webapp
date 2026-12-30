@@ -1,5 +1,6 @@
 import type { FC } from "react";
 import type { Imported } from "../useImportedRecipe";
+import type { ChatOrigin } from "./useSavePreview";
 import { Button } from "@heroui/react";
 import { useTranslation } from "react-i18next";
 import { LeaveDialog } from "@/components/dialogs/discardDialog/leaveDialog";
@@ -15,13 +16,14 @@ import { PreviewContent } from "./previewContent";
 import { useSavePreview } from "./useSavePreview";
 
 interface RecipePreviewProps extends Imported {
+  chat?: ChatOrigin;
   onEdit: () => void;
 }
 
-export const RecipePreview: FC<RecipePreviewProps> = ({ recipe, cover, estimated, onEdit }) => {
+export const RecipePreview: FC<RecipePreviewProps> = ({ recipe, cover, estimated, chat, onEdit }) => {
   const { t } = useTranslation("ai");
-  const guard = useFormGuard(true);
-  const { photo, isSaving, save } = useSavePreview({ recipe, cover, guard, onProblem: onEdit });
+  const guard = useFormGuard(!chat);
+  const { photo, isSaving, save } = useSavePreview({ recipe, cover, chat, guard, onProblem: onEdit });
   const src = pictureSrc(null, photo.photoChange);
   useViewArrival(recipe.title);
 

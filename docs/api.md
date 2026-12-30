@@ -409,7 +409,19 @@ model reads pictures and PDFs (`readsImages`, `readsPdf`), your `monthlyLimit` a
 characters) and any number of `files` (photos and PDFs, at most 10 files and 20 MB together). Nothing is saved. The answer
 is like that of `import-url`, plus `estimated`: what the source did not say (`times`, `servings`, `amounts`). When the AI
 finds no recipe it is `{ "recipe": null, "reason": "..." }`. It can take minutes, so give your client and proxy time.
-A link alone, to a page with readable recipe data, is read without AI and does not count towards the limit. You can have two such requests running at once; a third is refused with `rate_limited`.
+A link alone, to a page with readable recipe data, is read without AI and does not count towards the limit.
+
+`POST /api/v1/ai/chat` talks about recipes. It takes `multipart/form-data` with `chat` as JSON and any number of `files`
+for the last message, with the same limits. `chat` has the `messages` so far, oldest first and at most 30, each with a
+`role` (`user` or `assistant`) and a `text`; the last one is the user's. Its optional `recipe` is what the talk is about, in
+the format of `POST /api/v1/recipes`. The server keeps nothing of a chat, so every request brings all of it. The answer has:
+
+- `text`: what the AI says
+- `recipe`: null, or a `content` to save yourself. With `isNew: false` it is your `recipe` with changes, and what stayed
+  keeps its ids
+- `found`: recipes of your library that match what you asked for
+
+You can have two requests to AI running at once; a third is refused with `rate_limited`.
 
 | Error | Status | Cause |
 |---|---|---|

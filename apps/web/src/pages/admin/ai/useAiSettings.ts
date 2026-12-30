@@ -4,6 +4,7 @@ import { toast } from "@heroui/react";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { saveAdminAi } from "@/api/ai";
+import { refreshAi } from "@/hooks/useAi";
 import { apiErrorMessage } from "@/utils/apiErrorMessage";
 import { draftOf, fieldOfError, settingsInput, withProvider } from "./aiDraft";
 
@@ -30,6 +31,7 @@ export function useAiSettings(saved: AdminAi, onSaved: (settings: AdminAi) => vo
     setIsPending(true);
     try {
       onSaved(await saveAdminAi(input));
+      refreshAi();
       toast.success(t(saved.setup ? "admin.saved" : "admin.turnedOn"));
     } catch (error) {
       console.error(error);

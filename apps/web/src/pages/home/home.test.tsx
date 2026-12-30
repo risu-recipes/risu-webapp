@@ -5,16 +5,19 @@ import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testi
 import userEvent from "@testing-library/user-event";
 import { MemoryRouter } from "react-router";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { refreshAi } from "@/hooks/useAi";
 import { i18n } from "@/i18n/i18n";
 import { makeCategory, makeOverview } from "@/test/recipeFixtures";
 import { Home } from "./home";
 
 const mocks = vi.hoisted(() => ({
+  getAi: vi.fn(async () => ({ available: false })),
   user: null as Partial<PublicUser> | null,
   useLibrary: vi.fn(),
 }));
 
 vi.mock("@/contexts/authContext", () => ({ useAuth: () => ({ user: mocks.user }) }));
+vi.mock("@/api/ai", () => ({ getAi: mocks.getAi }));
 vi.mock("@/hooks/useLibrary", () => ({ useLibrary: mocks.useLibrary }));
 vi.mock("@/hooks/useCategories", () => ({ useCategories: () => [makeCategory({ id: "c1", name: "Dinner" })] }));
 vi.mock("@/hooks/useLabels", () => ({
@@ -121,6 +124,17 @@ describe("home", () => {
     renderHome();
     expect(screen.queryByRole("link", { name: "Open Discover" })).toBeNull();
     expect(screen.queryByRole("link", { name: "What can I cook?" })).toBeNull();
+  });
+
+  it("offers the AI chat only where the server has AI, and never to a visitor", async () => {
+    refreshAi();
+    mocks.getAi.mockResolvedValue({ available: true });
+    renderHome();
+    expect((await screen.findByRole("link", { name: "AI chat" })).getAttribute("href")).toBe("/ai-chat");
+    cleanup();
+    mocks.user = null;
+    renderHome();
+    expect(screen.queryByRole("link", { name: "AI chat" })).toBeNull();
   });
 
   it("does not narrow a visitor's list by labels and visibility from a shared address", () => {

@@ -5,7 +5,7 @@ import { isWriting } from "@/api/client";
 import { isServerReachable } from "@/utils/loadPageCode";
 import { isAppOutdated } from "@/utils/serverVersion";
 
-const isEditor = (pathname: string) => pathname === "/add-recipe" || pathname === "/add-recipe/ai" || pathname.startsWith("/edit/");
+const isEditor = (pathname: string) => pathname === "/add-recipe" || pathname === "/add-recipe/ai" || pathname.startsWith("/ai-chat") || pathname.startsWith("/edit/");
 
 /**
  * Loads an updated app on the next page change, but not when a draft, toast, upload or user action could be
