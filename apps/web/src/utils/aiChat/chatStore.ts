@@ -158,6 +158,9 @@ export const swapInPlan = (messageId: string, meal: SuggestedMeal) => changeAnsw
 
 export const markPlanAdded = (messageId: string, isAdded: boolean) => changeAnswer(messageId, (message) => (message.plan ? { ...message, plan: { ...message.plan, isAdded } } : message));
 
+export const markActionDone = (messageId: string, actionId: string) =>
+  changeAnswer(messageId, (message) => ({ ...message, actions: message.actions?.map((action) => (action.id === actionId ? { ...action, isDone: true } : action)) }));
+
 /** For a suggestion that was saved elsewhere, such as in the editor */
 export async function markSavedAs(messageId: string, recipeId: string, viewerId: string | undefined) {
   markSaved(messageId, attachedRecipe(await getRecipe(recipeId), viewerId));

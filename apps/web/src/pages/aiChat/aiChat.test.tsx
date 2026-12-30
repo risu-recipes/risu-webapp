@@ -1,4 +1,5 @@
 import type { AiAvailability, AiChatAnswer } from "@risu/shared/ai";
+import type { AiAction } from "@risu/shared/aiActions";
 import type { RecipeDraft } from "@/models/recipe";
 import { act, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
@@ -14,6 +15,7 @@ import { ChatRecipe } from "./chatRecipe";
 const mocks = vi.hoisted(() => ({
   getAi: vi.fn(),
   chatWithAi: vi.fn(),
+  runAiAction: vi.fn(),
   createRecipe: vi.fn(),
   updateRecipe: vi.fn(),
   getRecipe: vi.fn(),
@@ -23,7 +25,7 @@ const mocks = vi.hoisted(() => ({
 }));
 
 vi.mock("@/contexts/authContext", () => ({ useAuth: () => ({ user: { id: "u1", units: "original" }, userLoggedIn: true, isLoading: false }) }));
-vi.mock("@/api/ai", () => ({ getAi: mocks.getAi, chatWithAi: mocks.chatWithAi }));
+vi.mock("@/api/ai", () => ({ getAi: mocks.getAi, chatWithAi: mocks.chatWithAi, runAiAction: mocks.runAiAction }));
 vi.mock("@/api/recipes", () => ({ createRecipe: mocks.createRecipe, updateRecipe: mocks.updateRecipe, getRecipe: mocks.getRecipe }));
 vi.mock("@/api/saved", () => ({ copyRecipe: mocks.copyRecipe }));
 vi.mock("@/api/categories", () => ({ listCategories: vi.fn(async () => []) }));
@@ -45,10 +47,10 @@ const stored = makeRecipe({ ...content, id: "r1", updatedAt: "2026-01-02T00:00:0
 const mine = attachedRecipe(stored, "u1");
 const leos = attachedRecipe(makeRecipe({ ...stored, owner: { id: "u2", username: "leo", displayName: "Leo" }, visibility: "public" }), "u1");
 const changed: RecipeDraft = { ...mine.content, ingredientCategories: [{ name: "", ingredients: [{ id: "i1", name: "onions", amount: 3, unit: "" }] }] };
-const answer = (patch: Partial<AiChatAnswer> = {}): AiChatAnswer => ({ text: "Here you go.", recipe: null, found: [], ...patch });
+const answer = (patch: Partial<AiChatAnswer> = {}): AiChatAnswer => ({ text: "Here you go.", recipe: null, found: [], actions: [], ...patch });
 
 const renderChat = async () => {
-  const page = renderWithProviders(<AiChat />, { route: "/ai-chat", path: "/ai-chat", otherRoutes: { "/edit/:id": "Editor", "/recipe/:id": "Recipe page", "/ai-chat/recipe/:messageId": "Editor" } });
+  const page = renderWithProviders(<AiChat />, { route: "/ai-chat", path: "/ai-chat", otherRoutes: { "/edit/:id": "Editor", "/recipe/:id": "Recipe page", "/shopping-list": "Shopping list page", "/ai-chat/recipe/:messageId": "Editor" } });
   await screen.findByRole("heading", { name: "AI chat" });
   return page;
 };
@@ -86,6 +88,27 @@ describe("aI chat", () => {
     expect(await screen.findByText("Here you go.")).toBeTruthy();
     expect(mocks.chatWithAi.mock.calls[0]![0].messages).toEqual([{ role: "user", text: "Invent something with leek" }]);
     expect(screen.queryByRole("heading", { name: "What are you cooking?" })).toBeNull();
+  });
+
+  it("makes a suggested change only after a tap, once, and shows where it went", async () => {
+    const milk: AiAction = { input: { items: [{ name: "Milk", amount: 2, unit: "l" }] }, facts: { tool: "add_shopping_items", items: [{ name: "Milk", amount: 2, unit: "l" }, { name: "Salt", amount: null, unit: "" }] } };
+    const cooked: AiAction = { input: { id: "r1" }, facts: { tool: "mark_cooked", title: "Stew", cookedAt: null } };
+    mocks.chatWithAi.mockResolvedValueOnce(answer({ text: "Two things.", actions: [milk, cooked] }));
+    await renderChat();
+    await say("Add milk and salt");
+    const card = await screen.findByRole("group", { name: "Add to shopping list" });
+    expect(card.textContent).toContain("2 l Milk\nSalt");
+    expect(mocks.runAiAction).not.toHaveBeenCalled();
+    mocks.runAiAction.mockRejectedValueOnce(new ApiRequestError(409, "ai_action_outdated", "changed"));
+    await userEvent.click(within(card).getByRole("button", { name: "Add" }));
+    await waitFor(() => expect(mocks.toast.danger).toHaveBeenCalledWith("Something has changed in the meantime. Ask again."));
+    await userEvent.click(within(card).getByRole("button", { name: "Add" }));
+    expect((await within(card).findByRole("status")).textContent).toBe("On your shopping list");
+    expect(mocks.runAiAction).toHaveBeenLastCalledWith(milk);
+    expect(within(card).queryByRole("button")).toBeNull();
+    expect(within(screen.getByRole("group", { name: "Mark as cooked" })).getByRole("button", { name: "Mark as cooked" })).toBeTruthy();
+    await userEvent.click(within(card).getByRole("link", { name: "Open shopping list" }));
+    expect(await screen.findByText("Shopping list page")).toBeTruthy();
   });
 
   it("hides photos when the model cannot read them", async () => {

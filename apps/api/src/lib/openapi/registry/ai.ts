@@ -1,5 +1,6 @@
 import type { AdminAi, AiAvailability, AiChatAnswer, AiModel, AiPlanAnswer } from "@risu/shared/ai";
 import { aiAccessModes, aiChatMessages, aiConnectionSchema, aiEstimates, aiImportLimits, aiPlanSchema, aiProviders, aiSettingsSchema } from "@risu/shared/ai";
+import { aiActionSchema } from "@risu/shared/aiActions";
 import { importedRecipeSchema, recipeInputSchema } from "@risu/shared/recipe";
 import { z } from "zod";
 import { discoverRecipeSchema } from "../communitySchemas";
@@ -62,6 +63,7 @@ const chatAnswer = answer<AiChatAnswer>()(
       .object({ content: recipeInputSchema, isNew: z.boolean().describe("False: the `recipe` of the request with changes, its ids kept") })
       .nullable(),
     found: z.array(recipeSummarySchema).describe("Of your library"),
+    actions: z.array(aiActionSchema).describe("Suggested changes to your shopping list, meal plan or cooking history. Send one to `POST /ai/actions` to make it"),
   })
 );
 
@@ -87,11 +89,15 @@ export const aiRoutes = [
     response: importResult,
     rateLimited: true,
   }),
-  ai.post("/api/v1/ai/chat", "Talk about recipes, have one written, found or changed", "session", {
-    description: `The body is \`multipart/form-data\` with \`chat\` as JSON and up to ${aiImportLimits.files} \`files\` for the last message (${aiImportLimits.totalMb} MB together). \`chat\` has the \`messages\` so far (at most ${aiChatMessages}, each with \`role\` and \`text\`) and optionally the \`recipe\` it is about. Nothing is saved, not even the chat. Counts as one request, unless it fails, and fails like \`POST /ai/import\`. Limited per user.`,
+  ai.post("/api/v1/ai/chat", "Talk about recipes, shopping and the meal plan", "session", {
+    description: `The body is \`multipart/form-data\` with \`chat\` as JSON and up to ${aiImportLimits.files} \`files\` for the last message (${aiImportLimits.totalMb} MB together). \`chat\` has the \`messages\` so far (at most ${aiChatMessages}, each with \`role\` and \`text\`) and optionally the \`recipe\` it is about, its \`recipeId\`, the \`shownRecipeIds\` and the \`actions\` that came up. Nothing is saved or changed, not even the chat. Counts as one request, unless it fails, and fails like \`POST /ai/import\`. Limited per user.`,
     body: "form",
     response: chatAnswer,
     rateLimited: true,
+  }),
+  ai.post("/api/v1/ai/actions", "Make a change the AI suggested", "session", {
+    description: "Takes one of the `actions` of `POST /ai/chat` as it came. Fails with `ai_action_outdated` when it would do something else than `facts` says by now, and like the MCP tool that `facts` names. Asks no AI and does not count as a request.",
+    body: aiActionSchema,
   }),
   ai.post("/api/v1/ai/plan", "Suggest recipes for the meal plan", "session", {
     description: "Picks only from recipes everyone in the plan can see and that suit everyone. Nothing is planned: send the picks to `POST /meal-plan/meals`. Counts as one request, unless it fails, and fails like `POST /ai/import`, with `plan_nothing_to_fill` when all chosen meals are planned and with `plan_no_recipes` when no recipe suits them, or `plan_without_recipes` when there are none at all. Limited per user.",

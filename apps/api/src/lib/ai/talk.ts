@@ -9,6 +9,8 @@ export const textPart = (text: string): AiPart => ({ type: "text", text });
 /** Titles and steps others wrote must not be able to end the tag */
 export const taggedJson = (tag: string, data: unknown): string => `<${tag}>\n${JSON.stringify(data).replaceAll("</", "<\\/")}\n</${tag}>`;
 
+export const dataPart = (tag: string, data: unknown, after = ""): AiPart => textPart(taggedJson(tag, data) + after);
+
 /** Some models take only turns that start with the person and alternate, so one without words stays */
 export function turnsBefore(messages: AiChatInput["messages"], withoutWords: Record<"user" | "assistant", string>): AiMessage[] {
   let length = 0;

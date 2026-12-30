@@ -39,8 +39,12 @@ function servingsToAdd(planned: PlannedRecipe, wanted: number | undefined): numb
   return Math.max(0, Math.round((wanted - planned.countedServings) * 1e6) / 1e6);
 }
 
-/** One scaled group per recipe; groups remember counted entries, so overlaps add only new ones and keep ticks */
-export function addRangeToShoppingList(ctx: ServiceCtx, userId: string, input: PlanToListInput): PlanToListResult {
+interface RangeForList extends Pick<PlanToListResult, "added" | "skipped"> {
+  items: { recipe: ListedRecipe; amountMultiplier: number; planEntryIds: string[] }[];
+}
+
+/** One scaled group per recipe. Changes nothing yet */
+export function rangeForShoppingList(ctx: ServiceCtx, userId: string, input: PlanToListInput): RangeForList {
   const plan = planFor(ctx, userId);
   const rows = entryRowsIn(ctx.db, plan, input.from, input.to);
   const found = recipeRowsById(ctx.db, rows.map((row) => row.recipeId));
@@ -93,7 +97,6 @@ export function addRangeToShoppingList(ctx: ServiceCtx, userId: string, input: P
     }
   }
 
-  const list = items.length > 0 ? addRecipes(ctx, userId, items, { merge: true }) : getShoppingList(ctx, userId);
   const added: AddedRecipe[] = items
     .filter((item) => item.amountMultiplier > 0)
     .map(({ id, recipe, servings, amountMultiplier }) => ({
@@ -103,5 +106,12 @@ export function addRangeToShoppingList(ctx: ServiceCtx, userId: string, input: P
       amountMultiplier,
       ingredientCount: buyableIngredients(recipe).length,
     }));
+  return { items, added, skipped };
+}
+
+/** Groups remember counted entries, so overlaps add only new ones and keep ticks */
+export function addRangeToShoppingList(ctx: ServiceCtx, userId: string, input: PlanToListInput): PlanToListResult {
+  const { items, added, skipped } = rangeForShoppingList(ctx, userId, input);
+  const list = items.length > 0 ? addRecipes(ctx, userId, items, { merge: true }) : getShoppingList(ctx, userId);
   return { list, added, skipped };
 }

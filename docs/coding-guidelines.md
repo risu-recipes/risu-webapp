@@ -18,6 +18,7 @@ Paths of the web app start at `apps/web/src`, those of the API at `apps/api/src`
 | A mail | `lib/email/templates.ts` | Which notification sends it: `mailParts` in `lib/notifications/notify.ts`. The words of the calendar feed: `lib/mealPlan/feedText.ts` |
 | A route of the API | `routes`, `controllers` | `lib/apiKeys/access.ts` (a new path below a known prefix is open to its scope at once), `lib/openapi/registry`, `docs/api.md`; two tests name what is missing |
 | Who may see something | `lib/permissions/reader.ts` | The same rule for lists: `readerScopes.ts` and `recipeList.ts` in `lib/recipes`, `collections.ts` and `collectionView.ts` in `lib/collections`; pictures: `lib/images/imageAccess.ts` |
+| What the AI chat can do | `lib/ai/actions/chatTools.ts` (which MCP tools it has) | A change: `aiActions.ts` (`packages/shared/src`) and `actionFacts.ts` there for what the card says, `actionText.ts` (`pages/aiChat/cards`) for its words. Something it reads: `readViews.ts` there |
 | When a webhook is sent | `lib/webhooks/events.ts` | Sending: `service.ts`, `attempt.ts` and `outcome.ts` there; `docs/webhooks.md` |
 
 `pnpm typecheck` finds most places you forgot. It misses the following, and whatever is missing there is lost without an
@@ -157,7 +158,7 @@ more than a few rules, imported last.
   in `permissions/reader.ts`; `recipes/readerScopes.ts` is the same rule for lists, as SQL.
 - Where to look: `<domain>Rows.ts` or `...View.ts` read and shape the data, `...Events.ts` tell devices and webhooks,
   the rest is named after what it does. Transports (`mcp/`, `controllers/`, `openapi/`) use the domains, never the other
-  way around. `lib/auth/` has the guards and the session at the top, and `account/`, `password/`, `oidc/`, `setup/` and
+  way around, except `lib/ai/actions`, which offers some MCP tools in the AI chat. `lib/auth/` has the guards and the session at the top, and `account/`, `password/`, `oidc/`, `setup/` and
   `hooks/` (what runs around Better Auth) below. `lib/imports/` has `fromLink/` (a web page) and `fromFile/` (exports of
   Risu and other apps, one module per format); how both read ingredients, times and schema.org data is in `parsing/`.
 - Look for a helper before writing one: `users/owners.ts` (what people are called), `households/membership.ts` and

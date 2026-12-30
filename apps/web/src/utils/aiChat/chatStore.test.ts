@@ -1,19 +1,20 @@
 import type { AiChatAnswer } from "@risu/shared/ai";
+import type { AiAction } from "@risu/shared/aiActions";
 import type { RecipeDraft } from "@/models/recipe";
 import { act, renderHook } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { ApiRequestError } from "@/api/client";
 import { getDefaultRecipe } from "@/models/recipe";
-import { makeRecipe } from "@/test/recipeFixtures";
+import { makeOverview, makeRecipe } from "@/test/recipeFixtures";
 import { attachedRecipe, isOutdated } from "./aiChat";
-import { attachToChat, clearChat, markSaved, markSavedAs, sendToAi, setChatText, startNewChat, stopAi, useChat } from "./chatStore";
+import { attachToChat, clearChat, markActionDone, markSaved, markSavedAs, sendToAi, setChatText, startNewChat, stopAi, useChat } from "./chatStore";
 
 const mocks = vi.hoisted(() => ({ chatWithAi: vi.fn(), getRecipe: vi.fn() }));
 vi.mock("@/api/recipes", () => ({ getRecipe: mocks.getRecipe }));
 vi.mock("@/api/ai", () => ({ chatWithAi: mocks.chatWithAi }));
 
 const draft = (title: string): RecipeDraft => ({ ...getDefaultRecipe(), title });
-const answer = (patch: Partial<AiChatAnswer> = {}): AiChatAnswer => ({ text: "Sure", recipe: null, found: [], ...patch });
+const answer = (patch: Partial<AiChatAnswer> = {}): AiChatAnswer => ({ text: "Sure", recipe: null, found: [], actions: [], ...patch });
 const stew = attachedRecipe(makeRecipe({ id: "r1", title: "Stew" }), "u1");
 const sent = (index: number) => mocks.chatWithAi.mock.calls[index]![0];
 
@@ -31,7 +32,7 @@ describe("the AI chat", () => {
     const state = chat();
     await act(() => sendToAi(" Hi "));
     await act(() => sendToAi("And now?"));
-    expect(sent(1)).toEqual({ messages: [{ role: "user", text: "Hi" }, { role: "assistant", text: "Sure" }, { role: "user", text: "And now?" }] });
+    expect(sent(1)).toEqual({ messages: [{ role: "user", text: "Hi" }, { role: "assistant", text: "Sure" }, { role: "user", text: "And now?" }], shownRecipeIds: [], actions: [] });
     expect(state.current.messages).toHaveLength(4);
     expect(JSON.parse(localStorage.getItem("risu.aiChat")!).messages).toHaveLength(4);
     act(() => clearChat());
@@ -47,6 +48,20 @@ describe("the AI chat", () => {
     act(() => markSaved(state.current.messages[1]!.id, stew));
     await act(() => sendToAi("Hotter"));
     expect(sent(2).recipe.title).toBe("Stew");
+  });
+
+  it("remembers suggested changes, what became of them, and the recipes it showed", async () => {
+    const state = chat();
+    const milk: AiAction = { input: { items: [{ name: "Milk" }] }, facts: { tool: "add_shopping_items", items: [{ name: "Milk", amount: null, unit: "" }] } };
+    mocks.chatWithAi.mockResolvedValueOnce(answer({ actions: [milk, milk], found: [makeOverview({ id: "r7" }), makeOverview({ id: "r8" })] }));
+    await act(() => sendToAi("Add milk"));
+    const said = state.current.messages[1]!;
+    act(() => markActionDone(said.id, said.role === "assistant" ? said.actions![1]!.id : ""));
+    await act(() => sendToAi("Thanks"));
+    expect(sent(1)).toMatchObject({ shownRecipeIds: ["r7", "r8"], actions: [{ facts: milk.facts, isDone: false }, { facts: milk.facts, isDone: true }] });
+    act(() => attachToChat(stew));
+    await act(() => sendToAi("Milder"));
+    expect(sent(2)).toMatchObject({ recipeId: "r1", shownRecipeIds: [], actions: [] });
   });
 
   it("starts over with an attached recipe and compares its changes with the stored one", async () => {
@@ -186,7 +201,7 @@ describe("the AI chat", () => {
 
     it("leaves out what it cannot read", async () => {
       const hi = { id: "m1", role: "user", text: "Hi", files: 0 };
-      const messages = [hi, null, { id: "m2", role: "assistant", text: "No list" }, { id: "m3", role: "assistant", text: "", found: [], recipe: { content: { title: "Half" } } }];
+      const messages = [hi, null, { id: "m2", role: "assistant", text: "No list" }, { id: "m3", role: "assistant", text: "", found: [], recipe: { content: { title: "Half" } } }, { id: "m4", role: "assistant", text: "", found: [], actions: [{ id: "a", isDone: false, input: {}, facts: { tool: "gone" } }] }];
       expect(await reloaded({ messages, attached: { id: "r1" }, waiting: 3 })).toMatchObject({ messages: [hi], attached: null, text: "" });
       expect(await reloaded({ messages: "none" })).toMatchObject({ messages: [], attached: null });
     });

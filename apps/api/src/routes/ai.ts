@@ -2,7 +2,7 @@ import type { AppContext } from "../context";
 import type { AppEnv } from "../lib/auth/types";
 import { aiImportLimits } from "@risu/shared/ai";
 import { Hono } from "hono";
-import { getAi, postAiChat, postAiImport, postAiPlan } from "../controllers/aiController";
+import { getAi, postAiAction, postAiChat, postAiImport, postAiPlan } from "../controllers/aiController";
 import { requireUser } from "../lib/auth/permissions";
 import { jsonBodyLimit } from "../lib/http/jsonBodyLimit";
 import { limitAtOnce } from "../lib/http/limitAtOnce";
@@ -19,5 +19,7 @@ export function aiRoutes(ctx: AppContext) {
     .get("/", getAi(ctx))
     .post("/import", ...asks, postAiImport(ctx))
     .post("/chat", ...asks, postAiChat(ctx))
-    .post("/plan", ...asks, postAiPlan(ctx));
+    .post("/plan", ...asks, postAiPlan(ctx))
+    // Asks no AI, so it works after the last request of the month too
+    .post("/actions", postAiAction(ctx));
 }

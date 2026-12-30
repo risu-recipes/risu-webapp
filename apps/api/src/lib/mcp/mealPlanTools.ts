@@ -1,5 +1,4 @@
-import type { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
-import type { McpCaller } from "./defineTool";
+import type { McpCaller, ToolServer } from "./defineTool";
 import { entryInputSchema, entryPatchSchema, fillSchema, matchesQuerySchema, planSettingsSchema, planToListSchema, rangeQuerySchema, ruleInputSchema, rulePreviewSchema, slotsSchema } from "@risu/shared/mealPlan";
 import { z } from "zod";
 import { addEntry, clearEntry, getPlanView, patchEntry, rerollEntry } from "../mealPlan/entries";
@@ -59,14 +58,14 @@ const planToListInput = z.strictObject({
   ),
 });
 
-export function registerMealPlanTools(server: McpServer, caller: McpCaller): void {
+export function registerMealPlanTools(server: ToolServer, caller: McpCaller): void {
   registerPlanReads(server, caller);
   registerEntryTools(server, caller);
   registerPlanSettingsTools(server, caller);
   registerRuleTools(server, caller);
 }
 
-function registerPlanReads(server: McpServer, caller: McpCaller): void {
+function registerPlanReads(server: ToolServer, caller: McpCaller): void {
   const { ctx, user } = caller;
 
   defineTool(
@@ -110,7 +109,7 @@ function registerPlanReads(server: McpServer, caller: McpCaller): void {
   );
 }
 
-function registerEntryTools(server: McpServer, caller: McpCaller): void {
+function registerEntryTools(server: ToolServer, caller: McpCaller): void {
   const { ctx, user } = caller;
 
   defineTool(
@@ -245,7 +244,7 @@ function registerEntryTools(server: McpServer, caller: McpCaller): void {
   );
 }
 
-function registerPlanSettingsTools(server: McpServer, caller: McpCaller): void {
+function registerPlanSettingsTools(server: ToolServer, caller: McpCaller): void {
   const { ctx, user } = caller;
 
   defineTool(
@@ -292,7 +291,7 @@ function registerPlanSettingsTools(server: McpServer, caller: McpCaller): void {
   );
 }
 
-function registerRuleTools(server: McpServer, caller: McpCaller): void {
+function registerRuleTools(server: ToolServer, caller: McpCaller): void {
   const { ctx, user } = caller;
 
   defineTool(

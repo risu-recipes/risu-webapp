@@ -416,16 +416,24 @@ is like that of `import-url`, plus `estimated`: what the source did not say (`ti
 finds no recipe it is `{ "recipe": null, "reason": "..." }`. It can take minutes, so give your client and proxy time.
 A link alone, to a page with readable recipe data, is read without AI and does not count towards the limit.
 
-`POST /api/v1/ai/chat` talks about recipes. It takes `multipart/form-data` with `chat` as JSON and any number of `files`
+`POST /api/v1/ai/chat` talks about recipes, the shopping list, the meal plan and cooking. It takes `multipart/form-data` with `chat` as JSON and any number of `files`
 for the last message, with the same limits. `chat` has the `messages` so far, oldest first and at most 30, each with a
 `role` (`user` or `assistant`) and a `text`; the last one is the user's. Of a very
 long talk, the oldest messages are left out, and more than a million characters are refused. Its optional `recipe` is what the talk is about, in
-the format of `POST /api/v1/recipes`. The server keeps nothing of a chat, so every request brings all of it. The answer has:
+the format of `POST /api/v1/recipes`, and `recipeId` the stored recipe that is. `shownRecipeIds` and `actions` (each with
+its `facts` and `isDone`), at most 20 of each, are what came up earlier in the talk. The server keeps nothing of a chat, so
+every request brings all of it. The answer has:
 
 - `text`: what the AI says
 - `recipe`: null, or a `content` to save yourself. With `isNew: false` it is your `recipe` with changes, and what stayed
   keeps its ids
-- `found`: recipes of your library that match what you asked for
+- `found`: recipes that match what you asked for
+- `actions`: changes the AI suggests, such as putting milk on the shopping list. `facts` says what each does: its `tool`
+  is the [MCP tool](mcp.md) that does it, and the rest is worked out by the server, not by the AI
+
+Nothing is changed yet. `POST /api/v1/ai/actions` with one of these `actions`, as it came, makes the change and answers 204.
+It fails with `ai_action_outdated` when the change would do something else by now than `facts` says, for example because
+somebody planned another meal there. It asks no AI and does not count as a request.
 
 `POST /api/v1/ai/plan` suggests recipes for the meal plan and plans nothing itself. It takes JSON:
 
@@ -457,6 +465,7 @@ You can have two requests to AI running at once; a third is refused with `rate_l
 | `ai_unreachable` | 422 | No connection, or no answer within 5 minutes |
 | `ai_model_refused` | 422 | The model does not exist or does not take this request |
 | `ai_failed` | 422 | The answer could not be used |
+| `ai_action_outdated` | 409 | What a suggested change is about has changed; ask again |
 | `unsupported_image` | 415 | A file is no picture or PDF, or the model cannot read it |
 | `image_too_large` | 413 | A photo has too many pixels |
 

@@ -1,5 +1,4 @@
-import type { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
-import type { McpCaller } from "./defineTool";
+import type { McpCaller, ToolServer } from "./defineTool";
 import { acceptHouseholdInviteSchema, createHouseholdInviteSchema, createHouseholdSchema, handOverSchema, householdInviteeSearchSchema, updateHouseholdSchema } from "@risu/shared/household";
 import { z } from "zod";
 import { createHouseholdInvite, listHouseholdInvites, revokeHouseholdInvite } from "../households/householdInvites";
@@ -39,13 +38,13 @@ const acceptInput = acceptHouseholdInviteSchema.extend({
   confirm: acceptHouseholdInviteSchema.shape.confirm.describe("Must be true: send it only after the user agreed to join, share their shopping list and meal plan, and show the members their diet and allergies"),
 });
 
-export function registerHouseholdTools(server: McpServer, caller: McpCaller): void {
+export function registerHouseholdTools(server: ToolServer, caller: McpCaller): void {
   registerHouseholdReads(server, caller);
   registerHouseholdChanges(server, caller);
   registerInviteTools(server, caller);
 }
 
-function registerHouseholdReads(server: McpServer, caller: McpCaller): void {
+function registerHouseholdReads(server: ToolServer, caller: McpCaller): void {
   const { ctx, user } = caller;
 
   defineTool(
@@ -112,7 +111,7 @@ function registerHouseholdReads(server: McpServer, caller: McpCaller): void {
   );
 }
 
-function registerHouseholdChanges(server: McpServer, caller: McpCaller): void {
+function registerHouseholdChanges(server: ToolServer, caller: McpCaller): void {
   const { ctx, user } = caller;
 
   defineTool(
@@ -199,7 +198,7 @@ function registerHouseholdChanges(server: McpServer, caller: McpCaller): void {
   );
 }
 
-function registerInviteTools(server: McpServer, caller: McpCaller): void {
+function registerInviteTools(server: ToolServer, caller: McpCaller): void {
   const { ctx, user } = caller;
 
   defineTool(

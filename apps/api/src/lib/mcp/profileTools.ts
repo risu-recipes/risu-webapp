@@ -1,5 +1,4 @@
-import type { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
-import type { McpCaller } from "./defineTool";
+import type { McpCaller, ToolServer } from "./defineTool";
 import { dietaryNeedsSchema } from "@risu/shared/foods/dietaryNeeds";
 import { notificationListQuerySchema, notificationPreferencesPatchSchema } from "@risu/shared/notification";
 import { dailyNeeds } from "@risu/shared/nutrition/dailyNeeds";
@@ -61,7 +60,7 @@ const notificationPreferencesInput = notificationPreferencesPatchSchema.extend({
   ),
 });
 
-export function registerProfileTools(server: McpServer, caller: McpCaller): void {
+export function registerProfileTools(server: ToolServer, caller: McpCaller): void {
   registerAccountTools(server, caller);
   registerNotificationTools(server, caller);
   registerNotificationPreferenceTools(server, caller);
@@ -69,7 +68,7 @@ export function registerProfileTools(server: McpServer, caller: McpCaller): void
   registerDietaryNeedsTools(server, caller);
 }
 
-function registerAccountTools(server: McpServer, caller: McpCaller): void {
+function registerAccountTools(server: ToolServer, caller: McpCaller): void {
   const { ctx, user } = caller;
 
   defineTool(
@@ -112,7 +111,7 @@ function registerAccountTools(server: McpServer, caller: McpCaller): void {
   );
 }
 
-function registerNotificationTools(server: McpServer, caller: McpCaller): void {
+function registerNotificationTools(server: ToolServer, caller: McpCaller): void {
   const { ctx, user } = caller;
 
   defineTool(
@@ -185,7 +184,7 @@ function registerNotificationTools(server: McpServer, caller: McpCaller): void {
   );
 }
 
-function registerNotificationPreferenceTools(server: McpServer, caller: McpCaller): void {
+function registerNotificationPreferenceTools(server: ToolServer, caller: McpCaller): void {
   const { ctx, user } = caller;
 
   defineTool(
@@ -217,7 +216,7 @@ function registerNotificationPreferenceTools(server: McpServer, caller: McpCalle
   );
 }
 
-function registerDietaryNeedsTools(server: McpServer, caller: McpCaller): void {
+function registerDietaryNeedsTools(server: ToolServer, caller: McpCaller): void {
   const { ctx, user } = caller;
 
   defineTool(
@@ -254,7 +253,7 @@ function registerDietaryNeedsTools(server: McpServer, caller: McpCaller): void {
 /** The day worked out from a profile, so a model does not repeat the formula */
 const withNeeds = (profile: ReturnType<typeof getNutritionProfile>) => ({ profile, dailyNeeds: profile && dailyNeeds(profile, new Date().getFullYear()) });
 
-function registerNutritionProfileTools(server: McpServer, caller: McpCaller): void {
+function registerNutritionProfileTools(server: ToolServer, caller: McpCaller): void {
   const { ctx, user } = caller;
 
   defineTool(

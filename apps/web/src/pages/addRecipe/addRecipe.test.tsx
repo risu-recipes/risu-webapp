@@ -209,7 +209,7 @@ describe("recipe editor", () => {
 
   it("goes on with the changes of the AI chat, which then knows that they are saved", async () => {
     act(() => clearChat());
-    mocks.chatWithAi.mockResolvedValue({ text: "", found: [], recipe: { content: { ...curry, title: "Mild curry" }, isNew: true } });
+    mocks.chatWithAi.mockResolvedValue({ text: "", found: [], actions: [], recipe: { content: { ...curry, title: "Mild curry" }, isNew: true } });
     await act(() => sendToAi("Milder"));
     const chat = renderHook(() => useChat()).result;
     loaded(curry);

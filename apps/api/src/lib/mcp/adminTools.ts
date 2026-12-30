@@ -1,5 +1,4 @@
-import type { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
-import type { McpCaller } from "./defineTool";
+import type { McpCaller, ToolServer } from "./defineTool";
 import { reportActionSchema, reportListQuerySchema } from "@risu/shared/report";
 import { z } from "zod";
 import { adminOverview } from "../admin/overview";
@@ -16,13 +15,13 @@ const listReportsInput = reportListQuerySchema.extend({
 const reportActionInput = reportActionSchema.extend({ id: reportId, note: reportActionSchema.shape.note.describe("A note for the other admins about what was done") });
 
 /** Only dashboard, reports and unmatched foods; other settings and hard-to-undo actions stay in the web app */
-export function registerAdminTools(server: McpServer, caller: McpCaller): void {
+export function registerAdminTools(server: ToolServer, caller: McpCaller): void {
   registerOverviewTool(server, caller);
   registerReportTools(server, caller);
   registerAdminFoodTools(server, caller);
 }
 
-function registerOverviewTool(server: McpServer, caller: McpCaller): void {
+function registerOverviewTool(server: ToolServer, caller: McpCaller): void {
   const { ctx } = caller;
 
   defineTool(
@@ -44,7 +43,7 @@ function registerOverviewTool(server: McpServer, caller: McpCaller): void {
   );
 }
 
-function registerReportTools(server: McpServer, caller: McpCaller): void {
+function registerReportTools(server: ToolServer, caller: McpCaller): void {
   const { ctx, user } = caller;
 
   defineTool(

@@ -48,6 +48,10 @@ These choices were made on purpose. Each one comes with its reason. If one chang
   names up to three recipes per meal, so swapping one needs no further request.
 - **Only an overloaded AI provider is asked again,** at most twice. After a reached limit another try would only use up
   more of it, which hurts most on a free account.
+- **The AI chat uses the MCP tools, but not over MCP.** It calls the same tools directly and offers only those in
+  `chatTools.ts`, so a new tool never reaches the chat by itself. Reading happens at once. A change is only suggested, and
+  the person agrees to what the server says it does, not to the words of the AI: a text in a recipe or on a shared list
+  could talk the AI into something.
 - **AI texts go into the normal checks.** Nothing an AI answers is saved without the person seeing it first.
 - **Pictures are uploaded, never linked.** A picture on another site tells that site who looks at the recipe, and it
   bypasses the permission check.

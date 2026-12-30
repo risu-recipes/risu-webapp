@@ -1,10 +1,17 @@
-import { addDays, clockInZone, dateInZone, datesBetween, daysBetween, daysFrom, instantInZone, isCalendarDate, isoWeekday } from "./calendarDate";
+import { addDays, clockInZone, dateInZone, datesBetween, daysBetween, daysFrom, instantInZone, isCalendarDate, isoInZone, isoWeekday } from "./calendarDate";
 
 describe("calendar dates", () => {
   it("counts days from a moment, also back", () => {
     const now = new Date("2026-12-31T10:00:00Z");
     expect(daysFrom(now, 7).toISOString()).toBe("2027-01-07T10:00:00.000Z");
     expect(daysFrom(now, -1).toISOString()).toBe("2026-12-30T10:00:00.000Z");
+  });
+
+  it("writes a moment as a zone's clock shows it", () => {
+    const instant = new Date("2026-12-31T23:30:20Z");
+    expect(isoInZone(instant, "Europe/Berlin")).toBe("2027-01-01T00:30+01:00");
+    expect(isoInZone(instant, "America/St_Johns")).toBe("2026-12-31T20:00-03:30");
+    expect(isoInZone(instant, "UTC")).toBe("2026-12-31T23:30+00:00");
   });
 
   it("validates real dates only", () => {
