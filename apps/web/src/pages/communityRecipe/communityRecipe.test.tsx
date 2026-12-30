@@ -46,6 +46,12 @@ describe("a recipe of another server", () => {
     expect(screen.queryByRole("button", { name: /shopping list/i })).toBeNull();
   });
 
+  it("warns of what does not suit the viewer", async () => {
+    mocks.getCommunityRecipe.mockResolvedValue(makeCommunityRecipe({ unsuitable: ["egg", "gluten"] }));
+    renderPage();
+    expect((await screen.findByText("Egg, gluten")).parentElement!.textContent).toBe("Does not suit you:Egg, gluten");
+  });
+
   it("saves one copy and leads to it", async () => {
     renderPage();
     await userEvent.click(await screen.findByRole("button", { name: "Save a copy of Miso ramen" }));

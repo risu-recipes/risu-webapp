@@ -1,4 +1,4 @@
-import { render, screen } from "@testing-library/react";
+import { render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { MemoryRouter } from "react-router";
 import { beforeEach, describe, expect, it, vi } from "vitest";
@@ -22,6 +22,14 @@ describe("entry sheet", () => {
     renderSheet();
     expect(await screen.findByText("Wed 16 Dec · Dinner")).toBeTruthy();
     expect(screen.getByText("30 min · Easy")).toBeTruthy();
+  });
+
+  it("says whom the meal does not suit and why", async () => {
+    renderSheet(makeEntry({ unsuitableFor: [{ userId: "u1", displayName: "Anna", contents: ["meat", "fish"] }, { userId: "u2", displayName: "Leo", contents: ["peanuts"] }] }));
+    const notice = within(await screen.findByRole("alert"));
+    expect(notice.getByText("Does not suit everyone")).toBeTruthy();
+    expect(notice.getByText("Anna: meat, fish")).toBeTruthy();
+    expect(notice.getByText("Leo: peanuts")).toBeTruthy();
   });
 
   it("offers swap, move and clear, and no re-roll for a meal somebody picked", async () => {

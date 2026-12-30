@@ -1,8 +1,10 @@
 import type { MealPlanEntry } from "@risu/shared/mealPlan";
 import type { FC } from "react";
 import { Button } from "@heroui/react";
+import { sortContents } from "@risu/shared/foods/contents";
 import { useTranslation } from "react-i18next";
 import { Link } from "react-router";
+import { UnsuitableMark } from "@/components/badges/unsuitableMark/unsuitableMark";
 import { EntryPicture } from "./entryPicture";
 import { EntryText } from "./entryText";
 
@@ -23,7 +25,9 @@ export const EntryTile: FC<EntryTileProps> = ({ entry, onOpen }) => {
         <EntryPicture entry={entry} />
       )}
       <Button variant="ghost" className="h-auto min-w-0 flex-1 justify-start px-2 py-1 text-start" onPress={onOpen}>
-        <EntryText entry={entry} />
+        <EntryText entry={entry}>
+          <UnsuitableMark isOneLine contents={sortContents(entry.unsuitableFor.flatMap(({ contents }) => contents))} label={t("entry.unsuitable")} />
+        </EntryText>
       </Button>
     </div>
   );

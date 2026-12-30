@@ -3,6 +3,7 @@ import type { Label } from "@risu/shared/label";
 import type { MealPlanRule, MealPlanSlot } from "@risu/shared/mealPlan";
 import { i18n } from "@/i18n/i18n";
 import { weekdayName } from "@/utils/dates/dayLabels";
+import { contentsInText, dietName } from "@/utils/foods/contentText";
 import { slotLabel } from "./planEntries";
 import { difficultyCapId } from "./ruleForm";
 
@@ -40,6 +41,9 @@ export function filterChips(rule: MealPlanRule, { categories, labels, householdN
   const chips: { id: string; text: string }[] = [];
   const names = rule.categoryIds.map((id) => categories.find((category) => category.id === id)?.name).filter((name): name is string => name !== undefined);
   if (names.length > 0) chips.push({ id: "categories", text: i18n.t("mealPlan:rules.chip.categories", { count: names.length, names: names.join(", ") }) });
+  if (rule.diet) chips.push({ id: "diet", text: dietName(rule.diet) });
+  if (rule.avoids.length > 0) chips.push({ id: "avoids", text: i18n.t("common:without", { contents: contentsInText(rule.avoids) }) });
+  if (rule.ignoreDietaryNeeds) chips.push({ id: "ignoresNeeds", text: i18n.t("mealPlan:rules.chip.ignoresNeeds") });
   const label = labels.find((candidate) => candidate.id === rule.labelId);
   if (label) {
     chips.push({ id: "label", text: i18n.t("mealPlan:rules.chip.label", { name: label.text }) });

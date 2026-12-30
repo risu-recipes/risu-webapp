@@ -17,6 +17,7 @@ export function communityToRecipe(recipe: CommunityRecipe, categories: Category[
     ...sharedToRecipe(shared),
     visibility: "public" as const,
     categoryIds: recipe.categoryIds,
+    unsuitable: recipe.unsuitable,
     community: { ...stars, mine: null },
   });
 }

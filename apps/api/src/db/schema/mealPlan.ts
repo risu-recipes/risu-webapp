@@ -1,5 +1,7 @@
 import type { MealSlot } from "@risu/shared/category";
+import type { FoodContent } from "@risu/shared/foods/contents";
 import type { EntrySourceType, RuleLabelScope } from "@risu/shared/mealPlan";
+import { diets } from "@risu/shared/foods/contents";
 import { defaultFillDays, entrySourceTypes, ruleLabelScopes } from "@risu/shared/mealPlan";
 import { sql } from "drizzle-orm";
 import { index, integer, real, sqliteTable, text, uniqueIndex } from "drizzle-orm/sqlite-core";
@@ -65,6 +67,9 @@ export const mealPlanRules = sqliteTable(
     maxDifficulty: integer("max_difficulty"),
     noRepeatDays: integer("no_repeat_days"),
     notCookedDays: integer("not_cooked_days"),
+    diet: text("diet", { enum: diets }),
+    avoids: text("avoids", { mode: "json" }).$type<FoodContent[]>().notNull().default([]),
+    ignoreDietaryNeeds: integer("ignore_dietary_needs", { mode: "boolean" }).notNull().default(false),
     /** No FK: the rule outlives its creator (their labels then match nothing) */
     createdBy: text("created_by"),
     position: integer("position").notNull(),

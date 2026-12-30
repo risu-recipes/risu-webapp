@@ -1,5 +1,6 @@
 import type { NutritionProfile } from "@risu/shared/nutrition/profile";
 import { apiKeyInputSchema } from "@risu/shared/apiKey";
+import { dietaryNeedsSchema } from "@risu/shared/foods/dietaryNeeds";
 import { importRunSchema } from "@risu/shared/import";
 import { setupSchema } from "@risu/shared/instance";
 import { consentInputSchema, grantUpdateSchema } from "@risu/shared/mcpAccess";
@@ -9,7 +10,7 @@ import { deleteAccountSchema, preferencesSchema, profileSchema, setPasswordSchem
 import { webhookInputSchema, webhookPatchSchema } from "@risu/shared/webhook";
 import { z } from "zod";
 import { tagged } from "../routeDoc";
-import { answer, anyObject, apiKeyListSchema, createdApiKeySchema, healthSchema, importInfoSchema, importJobSchema, importPreviewSchema, itemsOf, meSchema, myShareLinkSchema, named, publicInstanceSchema, publicUserSchema } from "../schemas";
+import { answer, anyObject, apiKeyListSchema, createdApiKeySchema, dietaryNeedsAnswer, healthSchema, importInfoSchema, importJobSchema, importPreviewSchema, itemsOf, meSchema, myShareLinkSchema, named, publicInstanceSchema, publicUserSchema } from "../schemas";
 
 const system = tagged("System");
 const account = tagged("Account");
@@ -103,6 +104,15 @@ export const accountRoutes = [
     response: nutritionProfileAnswer,
   }),
   account.delete("/api/v1/me/nutrition-profile", "Remove your daily needs", "session"),
+  account.get("/api/v1/me/dietary-needs", "Your diet and allergies", "session", {
+    description: "You and your household can read them (`dietaryNeeds` of `GET /api/v1/household`); they are never part of public or admin data.",
+    response: z.object({ dietaryNeeds: dietaryNeedsAnswer }),
+  }),
+  account.put("/api/v1/me/dietary-needs", "Set your diet and allergies", "session", {
+    description: "Replaces them; a field left out goes back to its default, which leaves nothing out. The meal plan's rules skip what somebody in the plan can't eat.",
+    body: named("DietaryNeedsInput", dietaryNeedsSchema),
+    response: z.object({ dietaryNeeds: dietaryNeedsAnswer }),
+  }),
   account.get("/api/v1/me/share-links", "All your share links", "session", { description: "Links that are not revoked, newest first, with the recipe's title and the `url` to copy the link again.", response: itemsOf("MyShareLinks", myShareLinkSchema) }),
   account.put("/api/v1/me/avatar", "Upload your avatar", "session", { rateLimited: true, body: "image", response: z.object({ image: z.string() }) }),
   account.delete("/api/v1/me/avatar", "Remove your avatar", "session"),

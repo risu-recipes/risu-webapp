@@ -128,6 +128,7 @@ const recipe: Translation<typeof en> = {
   sources: {
     label: "Quelle:",
   },
+  unsuitable: "Passt nicht zu dir:",
   stats: {
     time: "Zeit",
     prep: "Vorbereitung",

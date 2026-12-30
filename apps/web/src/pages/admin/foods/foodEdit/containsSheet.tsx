@@ -1,11 +1,12 @@
 import type { FoodContent } from "@risu/shared/foods/contents";
 import type { FC } from "react";
 import { Button } from "@heroui/react";
-import { allergenContents, animalContents, sortContents, strictestDiet } from "@risu/shared/foods/contents";
+import { strictestDiet } from "@risu/shared/foods/contents";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { ResponsiveDialog } from "@/components/dialogs/responsiveDialog/responsiveDialog";
 import { ChipGroup } from "@/components/fields/chipGroup/chipGroup";
+import { ContentChips } from "@/components/fields/contentChips/contentChips";
 
 const NONE = "none";
 
@@ -23,27 +24,10 @@ export const ContainsSheet: FC<ContainsSheetProps> = ({ foodName, contents, onDo
   const { t } = useTranslation(["foods", "common"]);
   const [draft, setDraft] = useState(contents);
 
-  const choose = (group: readonly FoodContent[], ids: string[]) => {
-    const others = (draft ?? []).filter((content) => !group.includes(content));
-    const next = sortContents([...others, ...group.filter((content) => ids.includes(content))]);
-    setDraft(next.length > 0 ? next : null);
-  };
-
-  const chips = (label: string, group: readonly FoodContent[]) => (
-    <ChipGroup
-      label={label}
-      heading="section"
-      value={draft ?? []}
-      onChange={(ids) => choose(group, ids)}
-      options={group.map((id) => ({ id, label: t(`common:foodContents.${id}`) }))}
-    />
-  );
-
   return (
     <ResponsiveDialog isOpen onOpenChange={(isOpen) => !isOpen && onClose()} title={foodName ? t("edit.contains.sheetTitle", { name: foodName }) : t("edit.contains.title")}>
       <ResponsiveDialog.Body className="flex flex-col gap-5">
-        {chips(t("edit.contains.allergens"), allergenContents)}
-        {chips(t("edit.contains.animals"), animalContents)}
+        <ContentChips value={draft ?? []} onChange={(next) => setDraft(next.length > 0 ? next : null)} />
         <ChipGroup
           label={t("edit.contains.or")}
           heading="section"
@@ -64,7 +48,7 @@ export const ContainsSheet: FC<ContainsSheetProps> = ({ foodName, contents, onDo
             onClose();
           }}
         >
-          {t("edit.contains.done")}
+          {t("common:actions.done")}
         </Button>
       </ResponsiveDialog.Footer>
     </ResponsiveDialog>

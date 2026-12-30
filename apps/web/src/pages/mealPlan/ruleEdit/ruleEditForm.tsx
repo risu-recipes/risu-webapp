@@ -19,6 +19,7 @@ import { categoryOption } from "@/utils/recipeUtils/categoryOption";
 import { slotLabel } from "../utils/planEntries";
 import { allWeekdays, filterDefaults, hasErrors, isSameRuleForm, previewFilters, validateRuleForm } from "../utils/ruleForm";
 import { DaysFilter } from "./daysFilter";
+import { DietaryNeedsFilter } from "./dietaryNeeds/dietaryNeedsFilter";
 import { DifficultyFilter } from "./difficultyFilter";
 import { LabelFilter } from "./labelFilter";
 import { RulePreview } from "./rulePreview";
@@ -108,6 +109,7 @@ export const RuleEditForm: FC<RuleEditFormProps> = ({ ruleId, initial, plan, cat
             onChange={(categoryIds) => update({ categoryIds })}
             note={form.categoryIds.length === 0 && <p className="hint">{t("rules.form.allCategories")}</p>}
           />
+          <DietaryNeedsFilter rule={form} isShared={plan.household !== null} onChange={update} />
           <LabelFilter labels={labels} labelId={form.labelId} labelScope={form.labelScope} householdName={plan.household?.name ?? null} creator={creator} onChange={update} />
           <TimeFilter value={form.maxTotalMinutes} onChange={(maxTotalMinutes) => update({ maxTotalMinutes })} />
           <DifficultyFilter value={form.maxDifficulty} onChange={(maxDifficulty) => update({ maxDifficulty })} />

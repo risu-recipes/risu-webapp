@@ -2,7 +2,7 @@ import type { CommunityRecipe, CommunityRecipeSummary } from "@risu/shared/commu
 import { picturePositionSchema } from "@risu/shared/image";
 import { recipeFieldsSchema } from "@risu/shared/recipe";
 import { z } from "zod";
-import { answer, ingredientFoodsSchema, myCopyIdSchema, pageOf, recipeNutritionSchema, recipeSummarySchema } from "./schemas";
+import { answer, ingredientFoodsSchema, myCopyIdSchema, pageOf, recipeNutritionSchema, recipeSummarySchema, unsuitableSchema } from "./schemas";
 
 export const communityServerSchema = z.object({ key: z.string().describe("The server's public key, which stays when its name or address changes"), name: z.string() });
 
@@ -42,5 +42,6 @@ export const communityRecipeSchema = answer<CommunityRecipe>()(
     stepPictureUrls: z.record(z.string(), z.string()).describe("By step id, only for steps that have a picture"),
     ingredientFoods: ingredientFoodsSchema,
     nutrition: recipeNutritionSchema,
+    unsuitable: unsuitableSchema,
   })
 );

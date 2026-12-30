@@ -90,7 +90,8 @@ Recipes and collections have one of three visibilities. New ones are private.
 ## Households
 
 - A person is in one household at most. Members share one meal plan, one shopping list and the pantry basics, see each
-  other's Household recipes and collections, and see how often the others cooked a recipe. Private stays private.
+  other's Household recipes and collections, how often the others cooked a recipe, and each other's diet and allergies.
+  Private stays private.
 - The meal plan, shopping list and pantry basics a person had before are kept, hidden, and come back when they leave.
   The household keeps its own.
 - Whoever creates the household manages it: they rename it, invite and remove people, and can hand this over. A manager
@@ -183,6 +184,8 @@ Recipes and collections have one of three visibilities. New ones are private.
   limit for it.
 - Rules pick from what the members share: own recipes (in a household only the Household and public ones) and saved
   ones.
+- Rules leave out what somebody in the plan can't eat (see [Diets and allergies](#diets-and-allergies)). A rule can ask
+  for a diet or leave out contents on top of that. It can also ignore what people can't eat, for its own picks only.
 - A new plan gets one rule for each slot that has a category of the same name.
 - The server fills the coming days once a day, after midnight in the plan's time zone, as far as "Plan ahead" says (7
   days at first). "Fill" does it at once. What a person planned is never replaced. A slot somebody cleared stays empty
@@ -218,6 +221,19 @@ Recipes and collections have one of three visibilities. New ones are private.
 - Nutrition is an estimate. It shows only when at least 80% of the ingredients can be counted, by number and by weight.
 - Nobody else can see the personal details used for daily needs, not even admins in the app.
 - Pantry basics are foods that always count as in stock. A household shares them.
+
+### Diets and allergies
+
+- Each person can set a diet (vegetarian, vegan or pescetarian) and what their food must not contain, for allergies or
+  things they never eat. Only their household sees this. Somebody who sets nothing eats everything.
+- What a recipe contains comes from the names of its ingredients: every food a name mentions counts ("walnut bread" has
+  nuts and gluten), and words such as "gluten-free" and "vegan" are taken at their word. "Gluten-free if needed" or
+  "dairy or plant-based" promise nothing, and "milk alternative" is not milk.
+- An ingredient the food list does not know, or whose food nobody has checked, counts as suitable for everyone.
+- A recipe page shows the person who looks at it what in the recipe does not suit them.
+- Rules and suggestions leave out recipes that do not suit everybody in the household. Anybody can still plan one by
+  hand; the plan then shows what does not suit, and the sheet of the meal says for whom. After somebody changes their
+  diet, planned meals stay and are marked the same way.
 
 [api.md](api.md#foods) explains matching, the estimate and the search in detail.
 
@@ -309,6 +325,9 @@ and the migrations in `apps/api/drizzle` run at every start. Useful to know befo
 - **Accounts** (`auth.ts`): `user` holds the profile and the preferences. Sessions, linked logins and two-factor data
   are Better Auth's tables. One reserved account, "Deleted user", owns the public recipes of deleted accounts and is
   left out of every list.
+- **Diets and allergies** (`dietaryNeeds.ts`) have a row only for people who set something.
+- **What recipes contain** and which foods they use (`foods.ts`) is worked out from the ingredients when a recipe is
+  saved and again after the food list changes.
 - **Recipes** (`recipes.ts`): ingredients and steps are JSON inside the recipe row. Categories, labels per person,
   ratings, cooked entries and pictures have tables of their own. Triggers in the migrations keep the full-text index
   (`recipe_search`) up to date, also when the categories of a recipe or the name of a category change.

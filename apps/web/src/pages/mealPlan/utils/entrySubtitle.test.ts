@@ -3,6 +3,7 @@ import { describe, expect, it } from "vitest";
 import { entryAddedBy, entrySubtitle } from "./entrySubtitle";
 
 const entry = (patch: Partial<MealPlanEntry>): MealPlanEntry => ({
+  unsuitableFor: [],
   id: "e1",
   date: "2026-12-16",
   slotId: "s",

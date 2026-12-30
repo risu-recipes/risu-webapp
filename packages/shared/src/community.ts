@@ -1,5 +1,5 @@
 import type { PicturePosition } from "./image";
-import type { RecipeSummary } from "./recipe";
+import type { Recipe, RecipeSummary } from "./recipe";
 import type { SharedRecipe } from "./share";
 import { z } from "zod";
 import { communityNameMaxLength } from "./peer";
@@ -47,7 +47,7 @@ export interface CommunityRecipeSummary extends CommunityRecipeMeta {
 }
 
 /** `GET /api/v1/communities/servers/:key/recipes/:id`, fetched live from its server */
-export type CommunityRecipe = SharedRecipe & CommunityRecipeMeta;
+export type CommunityRecipe = SharedRecipe & CommunityRecipeMeta & Pick<Recipe, "unsuitable">;
 
 /** `GET /api/v1/discover`; other servers' only when `from` asks */
 export type DiscoverRecipe = RecipeSummary | CommunityRecipeSummary;

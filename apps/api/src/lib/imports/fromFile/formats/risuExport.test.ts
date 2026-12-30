@@ -117,6 +117,14 @@ describe("Risu export", () => {
     expect(bundle!.mealPlan!.entries.map((kept) => [kept.date, kept.servings, kept.note.length])).toEqual([["2026-12-03", null, 300]]);
   });
 
+  it("reads the dietary needs of rules, which older exports do not have", async () => {
+    const [rule] = exportJson.mealPlan.rules;
+    const rules = [rule, { ...rule, diet: "vegan", avoids: ["nuts", "celery"], ignoreDietaryNeeds: true }, { ...rule, diet: "breatharian", avoids: "all", ignoreDietaryNeeds: "yes" }];
+    const { bundle } = await readImport("export.zip", await zipOf({ "export.json": { ...exportJson, mealPlan: { ...exportJson.mealPlan, rules } } }));
+    const none = { diet: null, avoids: [], ignoreDietaryNeeds: false };
+    expect(bundle!.mealPlan!.rules).toMatchObject([none, { diet: "vegan", avoids: ["nuts", "celery"], ignoreDietaryNeeds: true }, none]);
+  });
+
   it("reads exports with daily needs", async () => {
     // The daily needs are not imported; the rest of the file is
     const nutritionProfile = { formula: "male", birthYear: 1990, heightCm: 180, weightKg: 78, activity: "light", goalPercent: -10, ownKcal: null, updatedAt: "2026-12-01T08:00:00.000Z" };

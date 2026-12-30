@@ -309,7 +309,7 @@ describe("food page", () => {
   it("says and changes what the food contains", async () => {
     mocks.getAdminFood.mockResolvedValue(adminFood({ food: { ...onion, contains: ["gluten", "soy"] } }));
     renderEdit();
-    fireEvent.click(await screen.findByRole("button", { name: "Contains Gluten, Soy" }));
+    fireEvent.click(await screen.findByRole("button", { name: "Contains Gluten, soy" }));
     const sheet = await screen.findByRole("dialog", { name: "onion contains" });
     expect(within(sheet).getByRole("button", { name: "Soy" }).getAttribute("aria-pressed")).toBe("true");
     expect(within(sheet).getByText("Fits vegan, vegetarian and pescetarian.")).toBeTruthy();
@@ -317,7 +317,7 @@ describe("food page", () => {
     fireEvent.click(within(sheet).getByRole("button", { name: "Fish" }));
     expect(within(sheet).getByText("Fits pescetarian.")).toBeTruthy();
     fireEvent.click(within(sheet).getByRole("button", { name: "Done" }));
-    expect(await screen.findByRole("button", { name: "Contains Gluten, Fish" })).toBeTruthy();
+    expect(await screen.findByRole("button", { name: "Contains Fish, gluten" })).toBeTruthy();
     fireEvent.click(screen.getByRole("button", { name: "Save" }));
     await waitFor(() => expect(mocks.updateFood).toHaveBeenCalledWith("onion", expect.objectContaining({ contains: ["gluten", "fish"] })));
   });

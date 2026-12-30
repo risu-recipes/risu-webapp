@@ -1,3 +1,4 @@
+import type { FoodContent } from "@risu/shared/foods/contents";
 import type { UseUpFoods } from "./useUpScore";
 import { createHash } from "node:crypto";
 import { daysBetween, isoWeekday } from "@risu/shared/calendarDate";
@@ -12,6 +13,7 @@ export interface Candidate {
   labelsByUser: Map<string, Set<string>>;
   /** Plan-local date the household last cooked it, null if never */
   lastCookedOn: string | null;
+  contents: ReadonlySet<FoodContent>;
 }
 
 export interface FillRule {
@@ -28,6 +30,8 @@ export interface FillRule {
   maxDifficulty: number | null;
   noRepeatDays: number | null;
   notCookedDays: number | null;
+  /** By the needs of everyone in the plan, unless the rule ignores them, and by its own */
+  leavesOut: readonly FoodContent[];
   /** True when the rule lost all its categories or its label: it must match nothing instead of everything */
   matchNothing: boolean;
 }
@@ -61,6 +65,9 @@ export function plannedDatesOf(planned: readonly PlannedRecipe[]): PlannedDates 
 /** `planned` is what the plan holds around `date`, for the no-repeat check */
 export function matchesRule(rule: FillRule, candidate: Candidate, date: string, planned: PlannedDates = new Map()): boolean {
   if (rule.matchNothing) {
+    return false;
+  }
+  if (rule.leavesOut.some((content) => candidate.contents.has(content))) {
     return false;
   }
   if (rule.categoryIds.length > 0 && !rule.categoryIds.some((id) => candidate.categoryIds.has(id))) {

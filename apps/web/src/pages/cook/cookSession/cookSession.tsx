@@ -85,7 +85,6 @@ export const CookSession: FC<{ recipe: Recipe; options?: CookOptions }> = ({ rec
           {isDone
             ? (
                 <CookDone
-                  lastStepText={step.text}
                   cookedCount={session.stats.count}
                   lastCookedAt={session.stats.lastCookedAt}
                   canLogCooked={session.canLogCooked}

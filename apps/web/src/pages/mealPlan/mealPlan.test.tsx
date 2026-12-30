@@ -110,6 +110,15 @@ describe("meal plan page", () => {
     expect(screen.getByRole("group", { name: "Sun 27" }).getAttribute("data-today")).toBe("false");
   });
 
+  it("marks a meal that does not suit everyone with what it contains, each once and without names", () => {
+    const people = [{ userId: "u1", displayName: "Jan", contents: ["fish" as const, "sesame" as const] }, { userId: "u2", displayName: "Anna", contents: ["meat" as const, "fish" as const] }];
+    mocks.plan.view = makeView([makeEntry({ unsuitableFor: people }), makeEntry({ id: "e2", date: "2026-12-17", title: "Lentil salad" })]);
+    renderPage();
+    expect(screen.getByText("Meat, fish, sesame")).toBeTruthy();
+    expect(screen.getAllByText("Does not suit everyone")).toHaveLength(1);
+    expect(screen.queryByText(/Anna/)).toBeNull();
+  });
+
   it("asks for the days to the end of next week, and for two weeks more each time the end comes near", () => {
     renderPage();
     expect(mocks.range[0]).toEqual({ from: "2026-12-16", to: "2026-12-27" });
@@ -219,7 +228,7 @@ describe("meal plan page", () => {
     });
 
     it("only shows what was planned on a past day: its meals lead to their recipes and nothing can be changed", async () => {
-      mocks.plan.view = makeView([makeEntry({ date: "2026-12-10" }), makeEntry({ id: "e4", date: "2026-12-10", slotId: "lunch", title: "Leftovers", recipeId: null, recipe: null })]);
+      mocks.plan.view = makeView([makeEntry({ date: "2026-12-10", unsuitableFor: [{ userId: "u1", displayName: "Jan", contents: ["fish"] }] }), makeEntry({ id: "e4", date: "2026-12-10", slotId: "lunch", title: "Leftovers", recipeId: null, recipe: null })]);
       renderPage();
       await userEvent.click(calendarDay(/December 10, 2026, 2 meals planned$/));
       const day = within(screen.getByRole("group", { name: "Thu 10 Dec" }));
@@ -227,6 +236,7 @@ describe("meal plan page", () => {
       expect(day.getByText("Leftovers")).toBeTruthy();
       expect(day.getByText("Nothing planned")).toBeTruthy();
       expect(day.queryByRole("button")).toBeNull();
+      expect(day.queryByText("Fish")).toBeNull();
     });
 
     it("keeps the calendar while a month loads, with a placeholder for the picked day", () => {

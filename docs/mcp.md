@@ -250,14 +250,14 @@ While you are in a household, this is the household's plan.
 | `add_meal_plan_entry`, `move_meal_plan_entry`, `update_meal_plan_entry`, `delete_meal_plan_entry`, `reroll_meal_plan_entry` | Entries: a recipe or a free text in a slot, with optional servings (what the shopping list starts at) and a note; `update_meal_plan_entry` changes those two. In a household a private recipe is refused; the description tells the AI to ask whether to share it and then change its visibility (needs `recipes:write`), not to plan its name as text |
 | `fill_meal_plan` | Fills the free slots of a range from the plan's rules |
 | `set_meal_plan_slots`, `update_meal_plan_settings` | Slots and settings |
-| `list_meal_plan_rules`, `create_meal_plan_rule`, `update_meal_plan_rule`, `delete_meal_plan_rule` | The rules the fill uses |
+| `list_meal_plan_rules`, `create_meal_plan_rule`, `update_meal_plan_rule`, `delete_meal_plan_rule` | The rules the fill uses. They follow everyone's diet and allergies unless a rule has `ignoreDietaryNeeds` |
 | `preview_meal_plan_rule` | Counts the recipes a rule would match (a read) |
 
 ### Household (`household:read`, `household:write`)
 
 | Tool | What it does |
 |---|---|
-| `get_household`, `list_household_invites`, `list_received_household_invites` | The household and its invites |
+| `get_household`, `list_household_invites`, `list_received_household_invites` | The household (with its members' diets and allergies) and its invites |
 | `search_household_invitees` | Up to 8 people by the start of their username or part of their name, and whether each can be invited (manager only) |
 | `create_household`, `update_household`, `leave_household` | Your household |
 | `remove_household_member`, `transfer_household_manager` | For the manager |
@@ -272,6 +272,8 @@ While you are in a household, this is the household's plan.
 | `update_profile`, `update_preferences` | `profile:write` | Change them |
 | `get_nutrition_profile` | `profile:read` | Your daily needs for nutrition and the day worked out from them |
 | `set_nutrition_profile`, `remove_nutrition_profile` | `profile:write` | Replace or remove them (`goalPercent` -20 to 20 in steps of 10: negative to lose, positive to gain, 0 to keep the weight; none with an own number) |
+| `get_dietary_needs` | `profile:read` | Your diet and allergies |
+| `set_dietary_needs` | `profile:write` | Replaces them; the household sees them, and the meal plan's rules follow them |
 | `list_notifications`, `get_unread_notification_count`, `get_notification_preferences` | `notifications:read` | Your notifications |
 | `mark_notification_read`, `mark_all_notifications_read`, `delete_notification`, `update_notification_preferences` | `notifications:write` | Change them |
 

@@ -4,7 +4,6 @@ import { useTranslation } from "react-i18next";
 import { formatCookedDate } from "./cooked";
 
 interface CookDoneProps {
-  lastStepText: string;
   cookedCount: number;
   lastCookedAt: string | null;
   /** Without an account there is nothing to log. */
@@ -12,7 +11,6 @@ interface CookDoneProps {
 }
 
 export const CookDone: FC<CookDoneProps> = ({
-  lastStepText,
   cookedCount,
   lastCookedAt,
   canLogCooked,
@@ -24,7 +22,6 @@ export const CookDone: FC<CookDoneProps> = ({
         <Check className="size-8" />
       </span>
       <h2 className="hero-title">{t("cook.doneTitle")}</h2>
-      <p className="text-xl">{lastStepText}</p>
       {canLogCooked && (
         <p className="hint">
           {cookedCount > 0 && lastCookedAt

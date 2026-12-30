@@ -1,4 +1,5 @@
 import type { ApiKey, CreatedApiKey } from "@risu/shared/apiKey";
+import type { DietaryNeeds } from "@risu/shared/foods/dietaryNeeds";
 import type { ImportInfo, ImportJob, ImportPreview } from "@risu/shared/import";
 import type { PublicInstance } from "@risu/shared/instance";
 import type { CookedEvent, CookingHistory, LinkedFood, Recipe, RecipeNutrition, RecipeStub, RecipeSummary, SavedRecipe } from "@risu/shared/recipe";
@@ -6,6 +7,7 @@ import type { CreatedShareLink, MyShareLink, ShareLink } from "@risu/shared/shar
 import type { PublicUser, UserProfile } from "@risu/shared/user";
 import type { UsernameAvailability } from "@risu/shared/username";
 import { apiKeyInputSchema, apiKeyScopeSchema } from "@risu/shared/apiKey";
+import { diets, foodContents } from "@risu/shared/foods/contents";
 import { foodAisles, nutrientKeys } from "@risu/shared/foods/foodData";
 import { picturePositionSchema } from "@risu/shared/image";
 import { importStates, importWarningCodes } from "@risu/shared/import";
@@ -107,7 +109,17 @@ export const cookedEventSchema = answer<CookedEvent>()(
 
 export const myCopyIdSchema = z.string().nullable().describe("Your own copy of this recipe, the newest one; null when you have none");
 
-export const recipeSchema = answer<Recipe>()("Recipe", recipeFieldsSchema.extend({ ...recipeMeta, ingredientFoods: ingredientFoodsSchema, nutrition: recipeNutritionSchema, myCopyId: myCopyIdSchema }));
+export const dietaryNeedsAnswer = answer<DietaryNeeds>()(
+  "DietaryNeeds",
+  z.object({
+    diet: z.enum(diets).nullable().describe("Null is no special diet"),
+    avoids: z.array(z.enum(foodContents)).describe("Allergies, and what the person never eats"),
+  })
+);
+
+export const unsuitableSchema = z.array(z.enum(foodContents)).describe("What in the recipe does not suit your diet and allergies. Ingredients the food list does not know, or has not been told the contents of, count as suitable");
+
+export const recipeSchema = answer<Recipe>()("Recipe", recipeFieldsSchema.extend({ ...recipeMeta, ingredientFoods: ingredientFoodsSchema, nutrition: recipeNutritionSchema, unsuitable: unsuitableSchema, myCopyId: myCopyIdSchema }));
 
 export const recipeSummarySchema = answer<RecipeSummary>()(
   "RecipeSummary",

@@ -1,3 +1,4 @@
+import type { DietaryNeeds } from "@risu/shared/foods/dietaryNeeds";
 import type { MealPlanRule, RuleFilters, RuleInput } from "@risu/shared/mealPlan";
 import type { ServiceCtx } from "../../context";
 import type { Writer } from "../../db/connection";
@@ -15,11 +16,11 @@ import { ownersById } from "../users/owners";
 import { markPlanChanged } from "./planEvents";
 import { matchesRule } from "./planFill";
 import { planFor, slotsOf, timezoneOf } from "./plans";
-import { existingIds, healthOf, loadCandidates, rulesOf, toFillRule } from "./pool";
+import { existingIds, healthOf, loadCandidates, needsInPlan, rulesOf, toFillRule } from "./pool";
 
-function toRule(row: MealPlanRuleRow, existing: ReturnType<typeof existingIds>, candidates: Candidate[], today: string, creators: Map<string, OwnerRow>): MealPlanRule {
+function toRule(row: MealPlanRuleRow, existing: ReturnType<typeof existingIds>, needs: DietaryNeeds[], candidates: Candidate[], today: string, creators: Map<string, OwnerRow>): MealPlanRule {
   const health = healthOf(row, existing);
-  const fill = toFillRule(row, existing);
+  const fill = toFillRule(row, existing, needs);
   const creator = row.createdBy ? creators.get(row.createdBy) : undefined;
   const { planId: _planId, position: _position, createdAt: _createdAt, ...fields } = row;
   return { ...fields, createdByName: creator ? shownName(creator) : null, matchCount: candidates.filter((candidate) => matchesRule({ ...fill, noRepeatDays: null }, candidate, today)).length, broken: health.broken };
@@ -30,7 +31,8 @@ function view(ctx: ServiceCtx, plan: MealPlanRow, rows: MealPlanRuleRow[]): Meal
   const candidates = loadCandidates(ctx, plan);
   const today = dateInZone(new Date(), timezoneOf(ctx, plan));
   const creators = ownersById(ctx.db, rows.map((row) => row.createdBy));
-  return rows.map((row) => toRule(row, existing, candidates, today, creators));
+  const needs = needsInPlan(ctx.db, plan);
+  return rows.map((row) => toRule(row, existing, needs, candidates, today, creators));
 }
 
 export function listRules(ctx: ServiceCtx, userId: string): MealPlanRule[] {
@@ -96,7 +98,7 @@ export function previewRule(ctx: ServiceCtx, userId: string, input: RuleFilters)
   assertValid(ctx, plan, input);
   const { ruleId, ...filters } = input;
   const createdBy = ruleId ? findRule(ctx, plan, ruleId).createdBy : userId;
-  const fill = toFillRule({ ...filters, id: "preview", planId: plan.id, createdBy, position: 0, createdAt: new Date() }, existingIds(ctx.db));
+  const fill = toFillRule({ ...filters, id: "preview", planId: plan.id, createdBy, position: 0, createdAt: new Date() }, existingIds(ctx.db), needsInPlan(ctx.db, plan));
   const today = dateInZone(new Date(), timezoneOf(ctx, plan));
   return { matchCount: loadCandidates(ctx, plan).filter((candidate) => matchesRule({ ...fill, noRepeatDays: null }, candidate, today)).length };
 }

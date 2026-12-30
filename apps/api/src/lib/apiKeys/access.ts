@@ -75,6 +75,7 @@ const rules: Rule[] = [
   { prefix: "/api/v1/me/preferences", requirement: "profile" },
   { prefix: "/api/v1/me/profile", requirement: "profile" },
   { prefix: "/api/v1/me/nutrition-profile", requirement: "profile" },
+  { prefix: "/api/v1/me/dietary-needs", requirement: "profile" },
   { prefix: "/api/v1/me/avatar", requirement: "profile" },
   { prefix: "/api/v1/reports", requirement: "recipes" },
   // A key that could make admins or sign-up links could take over the instance

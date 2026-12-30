@@ -28,6 +28,11 @@ These choices were made on purpose. Each one comes with its reason. If one chang
   its pictures, because its terms do not allow collecting them.
 - **A food contains what the usual product is made of,** not what one kind of it might. Filled pasta and stock can be
   bought with or without meat, so they suit vegetarians. The app does not remind anybody to read the packaging.
+- **An ingredient nobody knows suits everyone,** whatever the diet or allergy. Most recipes have one, and it is rarely
+  the problem; leaving them all out would leave the meal plan empty.
+- **"Gluten-free", "vegan" and the like in an ingredient's name are taken at their word.**
+- **Diets and allergies belong to an account.** There are none for people without one, and no choice of who eats a meal:
+  the whole household always counts. Whoever cooks for a guest adds it to their own.
 - **Every open tab keeps a connection for live updates.** Without HTTPS a browser allows six per server, so the seventh
   tab does not load. HTTP/2 has no such limit (see the reverse proxy section in [self-hosting.md](self-hosting.md)).
 - **Pictures are uploaded, never linked.** A picture on another site tells that site who looks at the recipe, and it
