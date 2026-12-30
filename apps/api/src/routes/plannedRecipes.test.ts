@@ -12,8 +12,10 @@ import { theMealDbKey } from "@risu/shared/source";
 import { afterEach, beforeEach, describe, expect, it } from "bun:test";
 import { eq } from "drizzle-orm";
 import { createApp } from "../app";
-import { categories, plannedRecipes, user } from "../db/schema";
+import { categories, householdMembers, plannedRecipes, user } from "../db/schema";
+import { activeOwnerOf } from "../lib/households/activeOwner";
 import { buildUserExport } from "../lib/me/userExport";
+import { deleteMealPlansOf } from "../lib/mealPlan/plans";
 import { call, createPublicRecipe, createRecipe, updateRecipe } from "../test/apiHelpers";
 import { createTestUser, jsonOf } from "../test/authHelpers";
 import { createTestContext } from "../test/createTestContext";
@@ -112,6 +114,15 @@ describe("planning a recipe of a source", () => {
     expect((await call(app, admin, `/meal-plan/recipes/${copy!.id}/copy`, { method: "POST" })).status).toBe(404);
     expect((await call(app, admin, `/meal-plan/recipes/${copy!.id}/images/cover`)).status).toBe(404);
     expect((await call(app, undefined, `/meal-plan/recipes/${copy!.id}`)).status).toBe(401);
+  });
+
+  it("is no longer readable for who left the household, and goes with the plan", async () => {
+    const { copy } = await plan(anna);
+    test.ctx.db.delete(householdMembers).where(eq(householdMembers.userId, ben.id)).run();
+    expect((await call(app, ben, `/meal-plan/recipes/${copy!.id}`)).status).toBe(404);
+    expect((await call(app, ben, `/meal-plan/recipes/${copy!.id}/copy`, { method: "POST" })).status).toBe(404);
+    deleteMealPlansOf(test.ctx.db, activeOwnerOf(test.ctx.db, anna.id));
+    expect(copiesIn()).toEqual([]);
   });
 
   it("can be planned again when its source is gone, but only in that plan", async () => {
@@ -258,6 +269,17 @@ describe("rules with recipes from Discover", () => {
     expect(await ok(anna, `/meal-plan/entries/${entry.id}/reroll`, "POST")).toMatchObject({ id: entry.id, title: "Corned beef", copy: { recipeId: "2" } });
     expect(copiesIn()).toEqual(["2"]);
     await plan(anna, { date: tuesday });
+    expect((await call(app, anna, `/meal-plan/entries/${entry.id}/reroll`, { method: "POST" })).status).toBe(409);
+  });
+
+  it("take the saved copy of what a slot holds for the same recipe", async () => {
+    await addRule();
+    const entry = await plan(anna);
+    const copy = await ok<Recipe>(anna, `${source}/1/copy`, "POST");
+    await updateRecipe(app, anna, copy, { visibility: "household" });
+    const matches = await ok<MealPlanMatches>(anna, `/meal-plan/matches?date=${monday}&slotId=${dinner}`);
+    expect(matches.matches.map(({ recipe }) => recipe.title)).toEqual(["Corned beef"]);
+    await removeSource();
     expect((await call(app, anna, `/meal-plan/entries/${entry.id}/reroll`, { method: "POST" })).status).toBe(409);
   });
 

@@ -3,9 +3,11 @@ import type { MealPlanEntry, MealPlanFillResult, MealPlanView, PlannedRecipeView
 import type { TestUser } from "../test/authHelpers";
 import type { TestNetwork, TestServer } from "../test/communityHelpers";
 import { afterEach, beforeEach, describe, expect, it } from "bun:test";
+import { households, plannedRecipes } from "../db/schema";
 import { createPublicRecipe, updateRecipe } from "../test/apiHelpers";
 import { createTestUser, jsonOf } from "../test/authHelpers";
 import { callAt, connect, createNetwork, discover } from "../test/communityHelpers";
+import { createHousehold } from "../test/householdHelpers";
 
 const monday = "2027-01-04";
 const wednesday = "2027-01-06";
@@ -68,9 +70,58 @@ describe("planning a recipe of another server", () => {
     expect([response.status, (await jsonOf(response)).error]).toEqual([502, "server_unreachable"]);
     expect(titlesOf(await jsonOf(await at(`?from=${monday}&to=${wednesday}`)))).toEqual(["Leftovers"]);
   });
+
+  it("asks the server only for pictures the recipe has", async () => {
+    await createPublicRecipe(mia.app, tom, "Miso ramen");
+    const { copy }: MealPlanEntry = await jsonOf(await plan(await listed()));
+    const asked = network.requests.length;
+    for (const picture of ["cover", "steps/nothing", `steps/${encodeURIComponent("../../../../info")}`]) {
+      expect((await at(`/recipes/${copy!.id}/images/${picture}`)).status).toBe(404);
+    }
+    expect(network.requests.slice(asked)).toEqual([]);
+  });
+
+  it("plans nothing when the slot went away or the person joined a household while the server was asked", async () => {
+    await createPublicRecipe(mia.app, tom, "Miso ramen");
+    const recipe = await listed();
+    const { plan: before }: MealPlanView = await jsonOf(await at(`?from=${monday}&to=${wednesday}`));
+    const meanwhile = (act: () => unknown) => network.answerWith(async ({ pathname }, pass) => {
+      if (pathname.endsWith(`/recipes/${recipe.id}`)) await act();
+      return pass();
+    });
+    meanwhile(() => createHousehold(jan.ctx, [anna]));
+    expect((await plan(recipe)).status).toBe(409);
+    expect(jan.ctx.db.select().from(plannedRecipes).all()).toEqual([]);
+    jan.ctx.db.delete(households).run();
+    meanwhile(() => at("/slots", { method: "PUT", body: { slots: before.slots.filter(({ id }) => id !== dinner).map(({ id, name }) => ({ id, name })) } }));
+    expect((await plan(recipe)).status).toBe(400);
+  });
 });
 
 describe("filling from other servers", () => {
+  it("asks for a few recipes at a time, and not again a server that did not answer", async () => {
+    for (let index = 0; index < 20; index++) await createPublicRecipe(mia.app, tom, `Soup ${index}`);
+    await network.settle();
+    await addRule();
+    const twentyDays = () => at("/fill", { body: { from: monday, to: "2027-01-23" } });
+    let [open, most] = [0, 0];
+    network.answerWith(async (_url, pass) => {
+      most = Math.max(most, ++open);
+      await Bun.sleep(1);
+      const answer = await pass();
+      open--;
+      return answer;
+    });
+    const { entries }: MealPlanFillResult = await jsonOf(await twentyDays());
+    expect(entries).toHaveLength(20);
+    expect(most).toBeLessThanOrEqual(8);
+    for (const { id } of entries) await at(`/entries/${id}`, { method: "DELETE" });
+    network.setOffline(mia);
+    const asked = network.requests.length;
+    expect(((await jsonOf(await twentyDays())) as MealPlanFillResult).filled).toBe(0);
+    expect(network.requests.length - asked).toBeLessThanOrEqual(8);
+  });
+
   it("picks something else when a recipe is gone or its server does not answer", async () => {
     const gone = await createPublicRecipe(mia.app, tom, "Miso ramen");
     await createPublicRecipe(mia.app, tom, "Curry");

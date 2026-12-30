@@ -59,6 +59,16 @@ function findEntry(db: Reader, plan: MealPlanRow, id: string): MealPlanEntryRow 
   return row;
 }
 
+/** Another server may have been asked since `plan` was read: the person may use another household's plan now, or the slot be gone */
+function assertSamePlan(ctx: ServiceCtx, plan: MealPlanRow, userId: string, slotId?: string): void {
+  if (planFor(ctx, userId).id !== plan.id) {
+    throw new CodedHttpException(409, "plan_changed", "You use another meal plan now; load it again");
+  }
+  if (slotId !== undefined) {
+    assertSlot(ctx.db, plan.id, slotId);
+  }
+}
+
 type EntryContent = { outside: OutsideRecipe } | { outside: null; recipeId: string | null; title: string };
 
 /** What the plan keeps already can be planned again when its server or source is gone or does not answer */
@@ -93,6 +103,7 @@ export async function addEntry(ctx: ServiceCtx, userId: string, input: EntryInpu
   const plan = planFor(ctx, userId);
   assertSlot(ctx.db, plan.id, input.slotId);
   const content = await contentOf(ctx, plan, userId, input);
+  assertSamePlan(ctx, plan, userId, input.slotId);
   const row = ctx.db.transaction((tx) => {
     tx.delete(mealPlanEntries).where(and(eq(mealPlanEntries.planId, plan.id), eq(mealPlanEntries.date, input.date), eq(mealPlanEntries.slotId, input.slotId))).run();
     return tx
@@ -130,6 +141,7 @@ export async function patchEntry(ctx: ServiceCtx, userId: string, id: string, pa
     assertSlot(ctx.db, plan.id, patch.slotId);
   }
   const content = patch.recipeId !== undefined || patch.title !== undefined ? await contentOf(ctx, plan, userId, patch) : undefined;
+  assertSamePlan(ctx, plan, userId, patch.slotId);
   ctx.db.transaction((tx) => {
     // It may have changed while another server was asked
     const entry = findEntry(tx, plan, id);
@@ -175,8 +187,9 @@ export async function rerollEntry(ctx: ServiceCtx, userId: string, id: string, r
     planned: entries.filter((row) => row.entryId !== id),
     candidates: loadCandidates(ctx, plan, { withDiscover: wantsDiscover(rules) }),
     random,
-    exclude: entries.find((row) => row.entryId === id)?.recipeId,
+    exclude: entries.find((row) => row.entryId === id)?.original,
   });
+  assertSamePlan(ctx, plan, userId);
   ctx.db.transaction((tx) => {
     findEntry(tx, plan, id);
     const [content] = entryValuesOf(tx, plan.id, chosen);

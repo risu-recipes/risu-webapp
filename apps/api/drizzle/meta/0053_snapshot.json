@@ -1,7 +1,7 @@
 {
   "version": "6",
   "dialect": "sqlite",
-  "id": "a7909ab0-c340-4bf4-9871-f15e1d96ad42",
+  "id": "ef35fc4b-b396-4f89-b70e-e55c4f4bb688",
   "prevId": "30b314aa-40d8-4c4b-9952-d23e025afffb",
   "tables": {
     "api_keys": {
@@ -2876,6 +2876,13 @@
           "name": "meal_plan_entries_recipe_idx",
           "columns": [
             "recipe_id"
+          ],
+          "isUnique": false
+        },
+        "meal_plan_entries_planned_recipe_idx": {
+          "name": "meal_plan_entries_planned_recipe_idx",
+          "columns": [
+            "planned_recipe_id"
           ],
           "isUnique": false
         }

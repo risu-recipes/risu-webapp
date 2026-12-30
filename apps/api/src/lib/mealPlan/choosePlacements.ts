@@ -4,6 +4,7 @@ import type { mealPlanEntries } from "../../db/schema";
 import type { OutsideRecipe } from "../recipes/outsideRecipe";
 import type { Placement, planFill } from "./planFill";
 import { inArray } from "drizzle-orm";
+import { chunksOf } from "../../db/chunksOf";
 import { recipes } from "../../db/schema";
 import { PeerError } from "../communities/peerError";
 import { getCatalog } from "../foods/catalog";
@@ -16,6 +17,9 @@ import { keepCopy } from "./plannedCopies";
 
 /** Each round leaves out what could not be read, so this only ends a long row of failures */
 const maxRounds = 10;
+
+/** Recipes asked for at once: a fill of two months may need hundreds from one server */
+const maxAtOnce = 8;
 
 export interface ChosenRecipe extends Placement {
   /** Null for a recipe stored here */
@@ -47,12 +51,14 @@ export async function choosePlacements(ctx: ServiceCtx, args: Parameters<typeof 
     const goneRecipes = new Set<string>();
     const goneServers = new Set<string | null>();
     const unread = [...new Set(placements.map(({ recipeId }) => recipeId))].filter((ref) => isOutsideRef(ref) && !read.has(ref));
-    await Promise.all(unread.map(async (ref) => {
-      const found = await tryToRead(ctx, ref);
-      if (found === "recipe gone") goneRecipes.add(ref);
-      else if (found === "server gone") goneServers.add(splitRef(ref).peerKey);
-      else read.set(ref, found);
-    }));
+    for (const refs of chunksOf(unread, maxAtOnce)) {
+      await Promise.all(refs.filter((ref) => !goneServers.has(splitRef(ref).peerKey)).map(async (ref) => {
+        const found = await tryToRead(ctx, ref);
+        if (found === "recipe gone") goneRecipes.add(ref);
+        else if (found === "server gone") goneServers.add(splitRef(ref).peerKey);
+        else read.set(ref, found);
+      }));
+    }
     for (const placement of placements) {
       const outside = read.get(placement.recipeId) ?? null;
       const leavesOut = args.rules.find(({ id }) => id === placement.ruleId)!.leavesOut;

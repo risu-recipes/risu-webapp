@@ -2,7 +2,7 @@ import type { FoodContent } from "@risu/shared/foods/contents";
 import type { UseUpFoods } from "./useUpScore";
 import { createHash } from "node:crypto";
 import { daysBetween, isoWeekday } from "@risu/shared/calendarDate";
-import { compareScores, plannedWindow, shareScore, slotUseUp, toBuyOf } from "./useUpScore";
+import { compareScores, plannedWindow, shareScoreAlone, slotUseUp, toBuyOf } from "./useUpScore";
 
 export interface Candidate {
   /** See `refOf` */
@@ -125,7 +125,7 @@ export function preferUsingUp<T extends { recipeId: string; original?: string }>
   const slot = slotUseUp(window, date, useUp.foods);
   if (slot.fresh.length === 0) return pool;
   const already = new Set(planned.filter((entry) => entry.date >= useUp.today && entry.date <= date).map((entry) => entry.original ?? entry.recipeId));
-  const scored = pool.filter((entry) => !already.has(entry.original ?? entry.recipeId)).map((entry) => ({ entry, score: shareScore(useUp.foodsOf(entry.recipeId), slot).score }));
+  const scored = pool.filter((entry) => !already.has(entry.original ?? entry.recipeId)).map((entry) => ({ entry, score: shareScoreAlone(useUp.foodsOf(entry.recipeId), slot) }));
   const top = scored.reduce((best, next) => Math.max(best, next.score), 0);
   if (top === 0) return pool;
   // Computed only for ties
@@ -142,7 +142,7 @@ interface SlotPoolArgs {
   date: string;
   candidates: readonly Candidate[];
   planned: readonly PlannedRecipe[];
-  /** A recipe to leave out: the one the slot holds */
+  /** The `original` of a recipe to leave out: the one the slot holds */
   exclude?: string;
 }
 
@@ -151,7 +151,7 @@ export function slotPool(args: SlotPoolArgs): { recipeId: string; original?: str
   const applying = rulesFor(args.rules, args.slotId, args.date);
   const planned = plannedDatesOf(args.planned);
   return args.candidates.flatMap((candidate) => {
-    const rule = candidate.id === args.exclude ? undefined : applying.find((entry) => matchesRule(entry, candidate, args.date, planned));
+    const rule = originalOf(candidate) === args.exclude ? undefined : applying.find((entry) => matchesRule(entry, candidate, args.date, planned));
     return rule ? [{ recipeId: candidate.id, original: candidate.original, candidate, rule }] : [];
   });
 }

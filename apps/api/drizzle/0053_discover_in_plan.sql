@@ -23,5 +23,6 @@ CREATE TABLE `planned_recipes` (
 --> statement-breakpoint
 CREATE UNIQUE INDEX `planned_recipes_plan_recipe_unique` ON `planned_recipes` (`plan_id`,`peer_key`,`recipe_id`);--> statement-breakpoint
 ALTER TABLE `meal_plan_entries` ADD `planned_recipe_id` text REFERENCES planned_recipes(id);--> statement-breakpoint
+CREATE INDEX `meal_plan_entries_planned_recipe_idx` ON `meal_plan_entries` (`planned_recipe_id`);--> statement-breakpoint
 ALTER TABLE `meal_plan_rules` ADD `include_discover` integer DEFAULT false NOT NULL;--> statement-breakpoint
 ALTER TABLE `shopping_list_recipes` ADD `outside_ref` text;

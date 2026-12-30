@@ -23,6 +23,8 @@ import { planFor } from "./plans";
 
 /** Copies of recipes from elsewhere in a plan, see `plannedRecipes` in the schema */
 
+const notFound = () => new CodedHttpException(404, "not_found", "Recipe not found");
+
 /** Planned again, the copy becomes the recipe of today. Returns its id */
 export function keepCopy(tx: Writer, planId: string, { server, recipe, pictures, originalUrl }: OutsideRecipe): string {
   const content = { peerName: server.name, recipe, pictures, originalUrl };
@@ -57,7 +59,7 @@ export const titleOfPlannedCopy = (ctx: ServiceCtx, viewer: { id: string }, peer
 /** Of the viewer's current plan, else 404 */
 function copyInPlan(ctx: ServiceCtx, viewer: { id: string }, id: string): PlannedRecipeRow {
   const row = ctx.db.select().from(plannedRecipes).where(and(eq(plannedRecipes.id, id), eq(plannedRecipes.planId, planFor(ctx, viewer.id).id))).get();
-  if (!row) throw new CodedHttpException(404, "not_found", "Recipe not found");
+  if (!row) throw notFound();
   return row;
 }
 
@@ -71,9 +73,12 @@ export function openPlannedCopy(ctx: ServiceCtx, viewer: { id: string }, id: str
   return { ...toCommunityRecipe(ctx, viewer, { key: peerKey, name: peerName }, recipe, { originalUrl, images: imagesOf(id) }), isInDiscover: summariesByRef(ctx, viewer, [ref]).has(ref) };
 }
 
-/** `cover`, `cover-thumb` or `steps/<id>` */
-const pictureOf = (ctx: ServiceCtx, { peerKey, recipeId, pictures }: PlannedRecipeRow, picture: string) =>
-  isSourceKey(peerKey) ? passSourcePicture(ctx, pictures, picture) : communityPicture(ctx, peerKey, recipeId, picture);
+/** `cover`, `cover-thumb` or `steps/<id>`. Only those of the copy, so nobody can make this server ask for another path */
+async function pictureOf(ctx: ServiceCtx, { peerKey, recipeId, recipe, pictures }: PlannedRecipeRow, picture: string) {
+  const isOfCopy = picture.startsWith("steps/") ? recipe.stepPictureIds.includes(picture.slice("steps/".length)) : recipe.hasCover;
+  if (!isOfCopy) throw notFound();
+  return isSourceKey(peerKey) ? passSourcePicture(ctx, pictures, picture) : communityPicture(ctx, peerKey, recipeId, picture);
+}
 
 export const plannedPicture = async (ctx: ServiceCtx, viewer: { id: string }, id: string, picture: string) => pictureOf(ctx, copyInPlan(ctx, viewer, id), picture);
 

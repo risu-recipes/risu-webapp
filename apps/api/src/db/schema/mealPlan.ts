@@ -150,7 +150,7 @@ export const mealPlanEntries = sqliteTable(
       .$defaultFn(() => new Date())
       .$onUpdate(() => new Date()),
   },
-  (table) => [uniqueIndex("meal_plan_entries_slot_unique").on(table.planId, table.date, table.slotId), index("meal_plan_entries_recipe_idx").on(table.recipeId)]
+  (table) => [uniqueIndex("meal_plan_entries_slot_unique").on(table.planId, table.date, table.slotId), index("meal_plan_entries_recipe_idx").on(table.recipeId), index("meal_plan_entries_planned_recipe_idx").on(table.plannedRecipeId)]
 );
 
 export type MealPlanRow = typeof mealPlans.$inferSelect;

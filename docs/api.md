@@ -658,7 +658,8 @@ With `includeDiscover: true` a rule also picks recipes from Discover that nobody
 
 To plan a recipe of another server or a source, send its `server.key` as `serverKey` beside the `recipeId`. The plan then
 keeps a copy of it, which stays when the server or source is gone, until no meal uses it. Such an entry has
-`recipeId: null` and a `copy`: `{ "id", "server", "recipeId", "myCopyId" }`.
+`recipeId: null` and a `copy`: `{ "id", "server", "recipeId", "myCopyId" }`. That server is
+asked first; when you joined or left a household in the meantime, the answer is `409 plan_changed` and nothing is planned.
 
 - `GET /api/v1/meal-plan/recipes/:id` (`meal_plan:read` and `recipes:read`) with the id of the `copy` is the whole recipe. `isInDiscover` is
   false when its server or source is gone or no longer has it.

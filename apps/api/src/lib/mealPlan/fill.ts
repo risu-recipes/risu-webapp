@@ -55,7 +55,8 @@ export async function fillRange(ctx: ServiceCtx, plan: MealPlanRow, from: string
     const values = entryValuesOf(tx, plan.id, chosen).filter(({ slotId }) => slotIds.has(slotId));
     return values.length === 0 ? 0 : tx.insert(mealPlanEntries).values(values).onConflictDoNothing().returning({ id: mealPlanEntries.id }).all().length;
   });
-  if (created > 0 || freed.length > 0) {
+  // Also when somebody took the slots meanwhile: that leaves copies no meal uses
+  if (chosen.length > 0 || freed.length > 0) {
     markPlanChanged(ctx, plan);
   }
   return created;

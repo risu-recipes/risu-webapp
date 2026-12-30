@@ -7,6 +7,7 @@ import { originalRefOf, refOf } from "../recipes/recipeRef";
 export interface PlannedEntry extends PlannedRecipe {
   entryId: string;
   slotId: string;
+  original: string;
 }
 
 /** `range` is inclusive; texts and emptied slots are skipped */

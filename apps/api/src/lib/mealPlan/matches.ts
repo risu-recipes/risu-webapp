@@ -20,7 +20,7 @@ export function matchesFor(ctx: ServiceCtx, viewer: { id: string }, { date, slot
   const entries = plannedRecipesOf(ctx.db, plan.id);
   const isSlot = (entry: { date: string; slotId: string }) => entry.date === date && entry.slotId === slotId;
   const planned = entries.filter((entry) => !isSlot(entry));
-  const allowed = slotPool({ rules, slotId, date, candidates: loadCandidates(ctx, plan, { withDiscover: wantsDiscover(rulesFor(rules, slotId, date)) }), planned, exclude: entries.find(isSlot)?.recipeId }).map((entry) => entry.candidate);
+  const allowed = slotPool({ rules, slotId, date, candidates: loadCandidates(ctx, plan, { withDiscover: wantsDiscover(rulesFor(rules, slotId, date)) }), planned, exclude: entries.find(isSlot)?.original }).map((entry) => entry.candidate);
   const readable = new Set(readableIds(ctx, allowed.map((candidate) => candidate.id), memberIdsOfOwner(ctx.db, plan).map((id) => readerFor(ctx, { id }))));
   const pool = allowed.filter((candidate) => readable.has(candidate.id));
   // Only recipes sharing something, best first
