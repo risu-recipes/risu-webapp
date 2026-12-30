@@ -24,6 +24,11 @@ describe("checkedPlan", () => {
     expect(ids(checkedPlan([{ slot: monday, wanted: [soup] }, { slot: tuesday, wanted: [soup] }], []))).toEqual([["soup"], ["soup"]]);
   });
 
+  it("keeps what stays before it changes other meals, in the order of the slots", () => {
+    const [monday, tuesday] = [slot("2027-01-04", [weekly]), slot("2027-01-05", [weekly])];
+    expect(ids(checkedPlan([{ slot: monday, wanted: [soup, pasta] }, { slot: tuesday, wanted: [soup], isKept: true }], []))).toEqual([["pasta"], ["soup"]]);
+  });
+
   it("heeds the no-repeat days of a rule, for what is planned and for its own picks", () => {
     const [monday, tuesday] = [slot("2027-01-04", [weekly]), slot("2027-01-05", [weekly])];
     expect(ids(checkedPlan([{ slot: monday, wanted: [soup, pasta] }, { slot: tuesday, wanted: [pasta] }], [{ date: "2027-01-01", recipeId: "soup" }]))).toEqual([["pasta"]]);

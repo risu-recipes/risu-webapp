@@ -189,12 +189,23 @@ describe("POST /api/v1/ai/plan", () => {
     const numberOf = (title: string) => sent().recipes.find((recipe) => recipe.title === title)!.number;
     expect(sent().suggestion).toEqual([{ slot: 1, recipe: numberOf("Soup") }, { slot: 2, recipe: numberOf("Pasta") }]);
   });
+
+  it("goes on without a slot that was removed since", async () => {
+    await shared("Soup");
+    const { slots } = (await week(anna)).plan;
+    await ok(ben, "/meal-plan/slots", "PUT", { slots: slots.filter(({ id }) => id !== lunch).map(({ id, name }) => ({ id, name })) });
+    willSuggest({ 1: ["Soup"] });
+    expect((await suggest({ days: 1, slotIds: [lunch, dinner] })).meals).toMatchObject([{ slotId: dinner }]);
+    expect(sent().slots).toHaveLength(1);
+    expect(await errorOf(await ask(anna, { slotIds: [lunch] }))).toEqual([400, "validation_failed"]);
+  });
 });
 
 describe("POST /api/v1/meal-plan/meals", () => {
   const add = (user: TestUser, meals: object[]) => ok<AddMealsResult>(user, "/meal-plan/meals", "POST", { meals });
   const undo = (user: TestUser, undoId: string | null) => call(app, user, "/meal-plan/meals/undo", { body: { undoId } });
   const meal = (recipeId: string, day = 0, more: object = {}) => ({ date: addDays(today, day), slotId: dinner, recipeId, replaces: null, ...more });
+  const heldBy = ({ id, title }: MealPlanEntry) => ({ entryId: id, title });
   const rows = () => test.ctx.db.select().from(mealPlanEntries).all().map(({ updatedAt: _updatedAt, ...row }) => row);
 
   it("adds them for everyone in the plan and takes them out again", async () => {

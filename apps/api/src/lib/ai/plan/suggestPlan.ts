@@ -18,7 +18,7 @@ import { getPlanView } from "../../mealPlan/entries";
 import { repeatWindowDays } from "../../mealPlan/fill";
 import { takenKey } from "../../mealPlan/planFill";
 import { plannedRecipesOf } from "../../mealPlan/plannedRecipes";
-import { assertSlot, planFor, toPlanInfo } from "../../mealPlan/plans";
+import { planFor, toPlanInfo } from "../../mealPlan/plans";
 import { fillRulesOf, loadCandidates, needsInPlan, readableIds } from "../../mealPlan/pool";
 import { readerFor } from "../../permissions/reader";
 import { refOf } from "../../recipes/recipeRef";
@@ -41,8 +41,11 @@ function toMessages(messages: AiPlanInput["messages"], part: string): AiMessage[
 /** Everything the AI may choose from, and what it is told about it */
 function preparePlan(ctx: AppContext, user: Pick<AuthUser, "id">, input: AiPlanInput) {
   const plan = planFor(ctx, user.id);
-  input.slotIds.forEach((slotId) => assertSlot(ctx.db, plan.id, slotId));
   const info = toPlanInfo(ctx, plan);
+  // Some may be gone since the talk began
+  if (!info.slots.some(({ id }) => input.slotIds.includes(id))) {
+    throw new CodedHttpException(400, "validation_failed", "Unknown slots");
+  }
   const { from, to } = planRange(info, input.days);
   const { entries } = getPlanView(ctx, user.id, from, to);
   const [rules, leftOut] = [fillRulesOf(ctx, plan), contentsLeftOut(needsInPlan(ctx.db, plan))];
@@ -90,8 +93,9 @@ function preparePlan(ctx: AppContext, user: Pick<AuthUser, "id">, input: AiPlanI
 function choicesOf({ slots, offered, current }: ReturnType<typeof preparePlan>, meals: z.output<typeof planAnswerSchema>["meals"]): SlotChoice[] {
   const named = new Map(meals.map(({ slot, recipes }) => [slot, recipes]));
   return slots.map((slot, index) => {
+    const wanted = named.get(index + 1)?.flatMap((number) => offered[number - 1] ?? []);
     const kept = current.get(slot);
-    return { slot, wanted: named.get(index + 1)?.flatMap((number) => offered[number - 1] ?? []) ?? (kept ? [kept] : []) };
+    return wanted ? { slot, wanted } : { slot, wanted: kept ? [kept] : [], isKept: true };
   });
 }
 
