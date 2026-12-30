@@ -9,8 +9,7 @@ import { useAdminListPaging, useAdminListParams } from "../pagedList/useAdminLis
 
 export const FOODS_PAGE_SIZE = 50;
 
-/** Foods that are not checked yet have a page of their own */
-export const foodListFilters = ["all", "own", "changed", "deleted"] as const satisfies AdminFoodFilter[];
+export const foodListFilters = ["all", "unchecked", "own", "changed", "deleted"] as const satisfies AdminFoodFilter[];
 
 export function useAdminFoods() {
   const { i18n } = useTranslation();

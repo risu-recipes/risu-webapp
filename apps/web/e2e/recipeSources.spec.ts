@@ -34,12 +34,12 @@ test.describe("recipe sources", () => {
     await test.step("the admin sees what the address offers before adding it", async () => {
       await page.goto("/admin");
       await page.getByRole("option", { name: /Recipe sources/ }).click();
-      await page.getByRole("link", { name: "Add source" }).click();
+      await page.getByRole("button", { name: "Add source" }).click();
       await page.getByRole("radio", { name: "Other address" }).click();
       await page.getByLabel("Address").fill(address);
       await page.getByRole("button", { name: "Check address" }).click();
       await expect(page.getByText("1 recipe · English")).toBeVisible();
-      await page.getByRole("button", { name: "Add source" }).click();
+      await page.getByRole("dialog").getByRole("button", { name: "Add source" }).click();
       await expect(page.getByRole("heading", { name: "Test Kitchen" })).toBeVisible();
     });
 

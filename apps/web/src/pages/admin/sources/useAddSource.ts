@@ -2,7 +2,6 @@ import type { CreateSourceInput, SourceKind, SourcePreview } from "@risu/shared/
 import type { FormEvent } from "react";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
-import { useNavigate } from "react-router";
 import { createSource, previewSource } from "@/api/sources";
 import { useToastAction } from "@/hooks/useToastAction";
 import { parseHttpUrl } from "@/utils/recipeUtils/normalizeSources";
@@ -10,9 +9,8 @@ import { parseHttpUrl } from "@/utils/recipeUtils/normalizeSources";
 const noErrors = { address: "", apiKey: "" };
 
 /** An address is checked first and added with the second press */
-export function useAddSource() {
+export function useAddSource(onAdded: (key: string) => void) {
   const { t } = useTranslation("sources");
-  const navigate = useNavigate();
   const { isPending, run } = useToastAction();
   const [kind, setKind] = useState<SourceKind>("themealdb");
   const [address, setAddress] = useState("");
@@ -32,10 +30,7 @@ export function useAddSource() {
 
   const add = (source: CreateSourceInput) =>
     run(
-      async () => {
-        const { key } = await createSource(source);
-        await navigate(`/admin/sources/${key}`, { replace: true });
-      },
+      async () => onAdded((await createSource(source)).key),
       { success: t("add.added", { name: preview?.name ?? t("add.theMealDb") }), failure: t("add.failed") }
     );
 

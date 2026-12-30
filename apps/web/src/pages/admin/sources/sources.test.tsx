@@ -1,10 +1,9 @@
-import { screen, within } from "@testing-library/react";
+import { screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { ApiRequestError } from "@/api/client";
 import { renderWithProviders } from "@/test/renderWithProviders";
 import { makeSource } from "@/test/sourceFixtures";
-import { AddSource } from "./addSource";
 import { Sources } from "./sources";
 
 const mocks = vi.hoisted(() => ({
@@ -21,7 +20,7 @@ beforeEach(() => {
 });
 
 describe("recipe sources", () => {
-  const renderPage = () => renderWithProviders(<Sources />, { route: "/admin/sources", path: "/admin/sources", otherRoutes: { "/admin/sources/new": "Add page" } });
+  const renderPage = () => renderWithProviders(<Sources />, { route: "/admin/sources", path: "/admin/sources" });
 
   it("lists them with their recipes and languages, or that they are off", async () => {
     mocks.api.listAdminSources.mockResolvedValue([makeSource(), makeSource({ key: "source.a", name: "Risu Kitchen", isShown: false })]);
@@ -29,23 +28,22 @@ describe("recipe sources", () => {
     const list = await screen.findByRole("listbox", { name: "Recipe sources" });
     expect((await within(list).findAllByRole("option")).map((row) => row.textContent)).toEqual(["TheMealDB669 recipes · English", "Risu KitchenOff"]);
   });
-
-  it("leads to adding one", async () => {
-    mocks.api.listAdminSources.mockResolvedValue([]);
-    renderPage();
-    await userEvent.click(await screen.findByRole("link", { name: "Add source" }));
-    expect(await screen.findByText("Add page")).toBeTruthy();
-  });
 });
 
 describe("adding a source", () => {
-  const renderPage = () => renderWithProviders(<AddSource />, { route: "/admin/sources/new", path: "/admin/sources/new", otherRoutes: { "/admin/sources/:key": "Source page" } });
-  const type = (name: string, text: string) => userEvent.type(screen.getByRole("textbox", { name }), text);
-  const press = (name: string) => userEvent.click(screen.getByRole("button", { name }));
+  const openSheet = async () => {
+    mocks.api.listAdminSources.mockResolvedValue([]);
+    renderWithProviders(<Sources />, { route: "/admin/sources", path: "/admin/sources", otherRoutes: { "/admin/sources/:key": "Source page" } });
+    await userEvent.click(await screen.findByRole("button", { name: "Add source" }));
+    return within(await screen.findByRole("dialog", { name: "Add source" }));
+  };
+  let sheet: Awaited<ReturnType<typeof openSheet>>;
+  const type = (name: string, text: string) => userEvent.type(sheet.getByRole("textbox", { name }), text);
+  const press = (name: string) => userEvent.click(sheet.getByRole("button", { name }));
 
   it("adds TheMealDB with a key and opens its page", async () => {
     mocks.api.createSource.mockResolvedValue(makeSource());
-    renderPage();
+    sheet = await openSheet();
     await press("Add source");
     expect(screen.getByText("Enter the API key.")).toBeTruthy();
     await type("API key", " 12345 ");
@@ -57,7 +55,7 @@ describe("adding a source", () => {
   it("shows what an address offers first, and adds only what was shown", async () => {
     mocks.api.previewSource.mockResolvedValue({ name: "Risu Kitchen", recipeCount: 240, languages: ["de", "en"], hasTimes: true, hasServings: true });
     mocks.api.createSource.mockResolvedValue(makeSource());
-    renderPage();
+    sheet = await openSheet();
     await userEvent.click(screen.getByRole("radio", { name: "Other address" }));
     await press("Check address");
     expect(screen.getByText(/Enter an address that starts with/)).toBeTruthy();
@@ -75,9 +73,16 @@ describe("adding a source", () => {
 
   it("says why it did not work", async () => {
     mocks.api.createSource.mockRejectedValue(new ApiRequestError(409, "source_key_refused", "x"));
-    renderPage();
+    sheet = await openSheet();
     await type("API key", "wrong");
     await press("Add source");
     expect(mocks.toast.danger).toHaveBeenCalledWith("The source does not accept the API key.");
+  });
+
+  it("can be called off", async () => {
+    sheet = await openSheet();
+    await press("Cancel");
+    await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+    expect(mocks.api.createSource).not.toHaveBeenCalled();
   });
 });
