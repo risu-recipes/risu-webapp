@@ -1,4 +1,4 @@
-import type { AiAction } from "./aiActions";
+import type { AiSuggestedAction } from "./aiActions";
 import type { DiscoverRecipe } from "./community";
 import type { ImportedRecipeResult, RecipeInput, RecipeSummary } from "./recipe";
 import { z } from "zod";
@@ -135,7 +135,7 @@ export interface AiChatAnswer {
   /** Of the person's library */
   found: RecipeSummary[];
   /** Suggested changes, each for `POST /api/v1/ai/actions` once the person agrees */
-  actions: AiAction[];
+  actions: AiSuggestedAction[];
 }
 
 /** From the plan's today on */

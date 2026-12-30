@@ -1,6 +1,8 @@
+import type { FoodContent } from "@risu/shared/foods/contents";
 import type { UnsuitableFor } from "@risu/shared/mealPlan";
 import type { DbCtx } from "../../context";
 import type { MealPlanEntryRow, MealPlanRow, PlannedRecipeRow } from "../../db/schema";
+import { sortContents } from "@risu/shared/foods/contents";
 import { unsuitableContents } from "@risu/shared/foods/dietaryNeeds";
 import { shownName } from "@risu/shared/user";
 import { getCatalog } from "../foods/catalog";
@@ -28,4 +30,10 @@ export function unsuitableInPlan(ctx: DbCtx, plan: MealPlanRow, recipeIds: reado
       return unsuitable.length === 0 ? [] : [{ userId, displayName: shownName(people.get(userId)!), contents: unsuitable }];
     });
   };
+}
+
+/** What a recipe that is not planned yet contains that does not suit everyone */
+export function unsuitableWhenPlanned(ctx: DbCtx, plan: MealPlanRow, recipeId: string): FoodContent[] {
+  const people = unsuitableInPlan(ctx, plan, [recipeId], new Map())({ recipeId, plannedRecipeId: null, ruleId: null });
+  return sortContents(people.flatMap(({ contents }) => contents));
 }

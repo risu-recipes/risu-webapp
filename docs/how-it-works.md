@@ -141,7 +141,8 @@ Recipes and collections have one of three visibilities. New ones are private.
   cooked, and suggest changes: add, change, check off or remove items, put the ingredients of a recipe or of the planned
   meals on the list, plan, move or remove a single meal, and mark a recipe as cooked. Each change is a card that says what
   it does, as the server worked it out, and happens only after a tap. If the list or the plan changed in a way that
-  matters since, nothing happens and the card says to ask again. The chat uses the tools of the MCP server, with the rights
+  matters since, nothing happens and the card says to ask again. When a meal to plan does not suit everyone in the
+  household, its card says which ingredients are the reason; the AI does not learn this. The chat uses the tools of the MCP server, with the rights
   of the person, and has no others: it cannot delete recipes or touch the household, diets, settings or plan rules. The
   provider gets the lists, planned meals and history the question needs, but no names of household members and nothing
   about their diets and allergies.

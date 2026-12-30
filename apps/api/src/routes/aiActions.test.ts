@@ -44,7 +44,7 @@ async function ask(text: string, chat: object = {}): Promise<AiChatAnswer> {
   return jsonOf(response);
 }
 
-const run = (action: AiAction, as = user) => call(app, as, "/ai/actions", { method: "POST", body: action });
+const run = ({ input, facts }: AiAction, as = user) => call(app, as, "/ai/actions", { method: "POST", body: { input, facts } });
 const errorOf = async (response: Response) => [response.status, (await jsonOf(response)).error];
 const shoppingList = async (as = user): Promise<ShoppingList> => jsonOf(await call(app, as, "/shopping-list"));
 const mealPlan = async (): Promise<MealPlanView> => jsonOf(await call(app, user, `/meal-plan?from=${addDays(day, -7)}&to=${addDays(day, 7)}`));
@@ -228,9 +228,13 @@ describe("changes suggested in the AI chat", () => {
     answers(uses("get_meal_plan", { from: day, to: day }), uses("get_shopping_list", {}), uses("list_cooking_history", { from: "2026-01-15T00:00:00Z", to: "2026-02-15T00:00:00Z", scope: "household" }));
     ai.willAnswer(chatAnswer);
     await ask("What's for dinner?");
-    const sent = JSON.stringify(ai.calls);
     expect(sentIn(1)).toContain("Steak");
     expect(sentIn(1)).toContain("somebody else");
+    answers(uses("add_meal_plan_entry", { date: day, slotId: "slot2", recipeId: "current" }), uses("add_meal_plan_entry", { date: day, slotId: "slot2", title: "Steak" }));
+    const { actions } = await ask("Plan it for lunch", { recipeId: steak.id });
+    expect(actions.map(({ unsuitable }) => unsuitable)).toEqual([["meat"], []]);
+    expect(JSON.stringify(actions[0]!.facts)).not.toContain("meat");
+    const sent = JSON.stringify(ai.calls);
     for (const secret of ["doe", "vegan", steak.id, user.id, other.id]) expect(sent).not.toContain(secret);
   });
 

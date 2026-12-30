@@ -429,9 +429,10 @@ every request brings all of it. The answer has:
   keeps its ids
 - `found`: recipes that match what you asked for
 - `actions`: changes the AI suggests, such as putting milk on the shopping list. `facts` says what each does: its `tool`
-  is the [MCP tool](mcp.md) that does it, and the rest is worked out by the server, not by the AI
+  is the [MCP tool](mcp.md) that does it, and the rest is worked out by the server, not by the AI. `unsuitable` is what a
+  recipe to plan contains that somebody in the household does not eat
 
-Nothing is changed yet. `POST /api/v1/ai/actions` with one of these `actions`, as it came, makes the change and answers 204.
+Nothing is changed yet. `POST /api/v1/ai/actions` with the `input` and `facts` of one of these `actions`, as they came, makes the change and answers 204.
 It fails with `ai_action_outdated` when the change would do something else by now than `facts` says, for example because
 somebody planned another meal there, and with `not_found` or `conflict` when what it is about is gone or there already. It
 asks no AI and does not count as a request.

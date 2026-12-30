@@ -1,5 +1,5 @@
 import type { AiChatAnswer } from "@risu/shared/ai";
-import type { AiAction } from "@risu/shared/aiActions";
+import type { AiSuggestedAction } from "@risu/shared/aiActions";
 import type { RecipeInput } from "@risu/shared/recipe";
 import type { AppContext } from "../../../context";
 import type { AuthUser } from "../../auth/types";
@@ -70,7 +70,7 @@ export async function answerChat(ctx: AppContext, user: AuthUser, input: ChatInp
       return answer.text.trim() !== "" || toolbox.suggestsSomething(answer) || toolbox.recipes(answer.found).length > 0 || (mayLook && (answer.search !== null || answer.calls.length > 0));
     });
 
-  const { answer, actions } = await countedAsOne(ctx, user.id, signal, async (ask): Promise<{ answer: ChatAnswer; actions: AiAction[] }> => {
+  const { answer, actions } = await countedAsOne(ctx, user.id, signal, async (ask): Promise<{ answer: ChatAnswer; actions: AiSuggestedAction[] }> => {
     for (let looks = 0; ; looks++) {
       const isLast = looks === maxLooks;
       const answer = await ask({ system, messages: [...before, { role: "user", parts: isLast ? [...parts, answerNow] : parts }] }, schemaFor(!isLast));

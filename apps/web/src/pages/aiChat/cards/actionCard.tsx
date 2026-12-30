@@ -7,6 +7,7 @@ import { useId } from "react";
 import { useTranslation } from "react-i18next";
 import { Link } from "react-router";
 import { runAiAction } from "@/api/ai";
+import { UnsuitableMark } from "@/components/badges/unsuitableMark/unsuitableMark";
 import { useToastAction } from "@/hooks/useToastAction";
 import { markActionDone } from "@/utils/aiChat/chatStore";
 import { apiErrorMessage } from "@/utils/apiErrorMessage";
@@ -23,10 +24,10 @@ interface ActionCardProps {
 
 /** One suggested change. Nothing happens before its button is tapped */
 export const ActionCard: FC<ActionCardProps> = ({ messageId, action, isLast }) => {
-  const { t } = useTranslation("ai");
+  const { t } = useTranslation(["ai", "mealPlan"]);
   const titleId = useId();
   const { isPending, run } = useToastAction();
-  const { id, input, facts, isDone } = action;
+  const { id, input, facts, unsuitable, isDone } = action;
   const { title, lines, details, warning, confirm, done } = actionText(facts);
   const { path, label } = actionTarget(action);
 
@@ -43,6 +44,7 @@ export const ActionCard: FC<ActionCardProps> = ({ messageId, action, isLast }) =
         <p className="row-title whitespace-pre-line">{lines.join("\n")}</p>
         {details && <p className="hint">{details}</p>}
         {warning && <p className="hint chat-plan-replaces">{warning}</p>}
+        <UnsuitableMark contents={unsuitable} label={t("mealPlan:entry.unsuitable")} />
       </div>
       {isDone
         ? (

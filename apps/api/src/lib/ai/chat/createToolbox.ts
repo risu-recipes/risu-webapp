@@ -1,4 +1,5 @@
-import type { AiAction, AiActionTool } from "@risu/shared/aiActions";
+import type { AiActionTool, AiSuggestedAction } from "@risu/shared/aiActions";
+import type { EntryInput } from "@risu/shared/mealPlan";
 import type { RecipeSummary } from "@risu/shared/recipe";
 import type { AppContext } from "../../../context";
 import type { AuthUser } from "../../auth/types";
@@ -9,6 +10,8 @@ import type { ChatInput } from "./readChatForm";
 import { dateInZone } from "@risu/shared/calendarDate";
 import { CodedHttpException } from "../../http/errors";
 import { describeFailure } from "../../mcp/defineTool";
+import { planFor } from "../../mealPlan/plans";
+import { unsuitableWhenPlanned } from "../../mealPlan/unsuitable";
 import { summariesFor } from "../../recipes/recipeView";
 import { actionFacts } from "../actions/actionFacts";
 import { readView } from "../actions/readViews";
@@ -60,9 +63,12 @@ export function createToolbox(ctx: AppContext, user: AuthUser, { tools, timezone
     return readView(tool, structuredContent, { ids, timezone });
   }
 
-  function suggest(tool: AiActionTool, call: Call): AiAction {
+  function suggest(tool: AiActionTool, call: Call): AiSuggestedAction {
     const input = inputOf(call);
-    return { input, facts: actionFacts(ctx, user.id, tool, toolInput(tools, tool, input)) };
+    const checked = toolInput(tools, tool, input);
+    const facts = actionFacts(ctx, user.id, tool, checked);
+    const plannedRecipe = tool === "add_meal_plan_entry" ? (checked as EntryInput).recipeId : undefined;
+    return { input, facts, unsuitable: plannedRecipe ? unsuitableWhenPlanned(ctx, planFor(ctx, user.id), plannedRecipe) : [] };
   }
 
   /** The AI reads what went wrong, and can put it right or tell the person */
@@ -97,7 +103,7 @@ export function createToolbox(ctx: AppContext, user: AuthUser, { tools, timezone
     suggestsSomething: ({ calls }: ChatAnswer) => calls.some(({ tool }) => !isRead(tool)),
 
     /** `more` is what the AI asked for, or what it has to put right before anything is suggested */
-    async use({ search, calls, recipe }: ChatAnswer, mayLook: boolean): Promise<{ actions: AiAction[]; more: AiPart[] }> {
+    async use({ search, calls, recipe }: ChatAnswer, mayLook: boolean): Promise<{ actions: AiSuggestedAction[]; more: AiPart[] }> {
       if (calls.length > maxCalls) {
         return { actions: [], more: [dataPart("problems", [`At most ${maxCalls} calls at once`])] };
       }

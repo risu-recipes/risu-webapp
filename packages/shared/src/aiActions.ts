@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { mealSlots } from "./category";
+import { foodContents } from "./foods/contents";
 import { calendarDateSchema } from "./mealPlan";
 
 /** A line of the shopping list; an amount of null is "to taste", or nothing for an own item */
@@ -49,3 +50,10 @@ export type AiActionTool = AiActionFacts["tool"];
 /** `POST /api/v1/ai/actions`: a suggested change as it came with the answer. Refused when it would do something else by now */
 export const aiActionSchema = z.strictObject({ input: z.record(z.string(), z.unknown()), facts: aiActionFactsSchema });
 export type AiAction = z.output<typeof aiActionSchema>;
+
+/** As it comes with the answer of the chat */
+export const aiSuggestedActionSchema = aiActionSchema.extend({
+  /** What a planned recipe contains that somebody in the household does not eat. Not in `facts`, as those go to the AI provider */
+  unsuitable: z.array(z.enum(foodContents)),
+});
+export type AiSuggestedAction = z.output<typeof aiSuggestedActionSchema>;

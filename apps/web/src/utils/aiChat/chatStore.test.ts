@@ -1,5 +1,5 @@
 import type { AiChatAnswer } from "@risu/shared/ai";
-import type { AiAction } from "@risu/shared/aiActions";
+import type { AiSuggestedAction } from "@risu/shared/aiActions";
 import type { RecipeDraft } from "@/models/recipe";
 import { act, renderHook } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
@@ -52,13 +52,14 @@ describe("the AI chat", () => {
 
   it("remembers suggested changes, what became of them, and the recipes it showed", async () => {
     const state = chat();
-    const milk: AiAction = { input: { items: [{ name: "Milk" }] }, facts: { tool: "add_shopping_items", items: [{ name: "Milk", amount: null, unit: "" }] } };
+    const milk: AiSuggestedAction = { input: { items: [{ name: "Milk" }] }, facts: { tool: "add_shopping_items", items: [{ name: "Milk", amount: null, unit: "" }] }, unsuitable: ["milk"] };
     mocks.chatWithAi.mockResolvedValueOnce(answer({ actions: [milk, milk], found: [makeOverview({ id: "r7" }), makeOverview({ id: "r8" })] }));
     await act(() => sendToAi("Add milk"));
     const said = state.current.messages[1]!;
     act(() => markActionDone(said.id, said.role === "assistant" ? said.actions![1]!.id : ""));
     await act(() => sendToAi("Thanks"));
-    expect(sent(1)).toMatchObject({ shownRecipeIds: ["r7", "r8"], actions: [{ facts: milk.facts, isDone: false }, { facts: milk.facts, isDone: true }] });
+    expect(sent(1)).toMatchObject({ shownRecipeIds: ["r7", "r8"] });
+    expect(sent(1).actions).toEqual([{ facts: milk.facts, isDone: false }, { facts: milk.facts, isDone: true }]);
     act(() => attachToChat(stew));
     await act(() => sendToAi("Milder"));
     expect(sent(2)).toMatchObject({ recipeId: "r1", shownRecipeIds: [], actions: [] });

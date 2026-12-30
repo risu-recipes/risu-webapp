@@ -1,6 +1,6 @@
 import type { AdminAi, AiAvailability, AiChatAnswer, AiModel, AiPlanAnswer } from "@risu/shared/ai";
 import { aiAccessModes, aiChatMessages, aiConnectionSchema, aiEstimates, aiImportLimits, aiPlanSchema, aiProviders, aiSettingsSchema } from "@risu/shared/ai";
-import { aiActionSchema } from "@risu/shared/aiActions";
+import { aiActionSchema, aiSuggestedActionSchema } from "@risu/shared/aiActions";
 import { importedRecipeSchema, recipeInputSchema } from "@risu/shared/recipe";
 import { z } from "zod";
 import { discoverRecipeSchema } from "../communitySchemas";
@@ -63,7 +63,7 @@ const chatAnswer = answer<AiChatAnswer>()(
       .object({ content: recipeInputSchema, isNew: z.boolean().describe("False: the `recipe` of the request with changes, its ids kept") })
       .nullable(),
     found: z.array(recipeSummarySchema).describe("Of your library"),
-    actions: z.array(aiActionSchema).describe("Suggested changes to your shopping list, meal plan or cooking history. Send one to `POST /ai/actions` to make it"),
+    actions: z.array(aiSuggestedActionSchema).describe("Suggested changes to your shopping list, meal plan or cooking history. Send the `input` and `facts` of one to `POST /ai/actions` to make it"),
   })
 );
 

@@ -1,5 +1,5 @@
 import type { AiAvailability, AiChatAnswer } from "@risu/shared/ai";
-import type { AiAction } from "@risu/shared/aiActions";
+import type { AiAction, AiSuggestedAction } from "@risu/shared/aiActions";
 import type { RecipeDraft } from "@/models/recipe";
 import { act, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
@@ -93,7 +93,7 @@ describe("aI chat", () => {
   it("makes a suggested change only after a tap, once, and shows where it went", async () => {
     const milk: AiAction = { input: { items: [{ name: "Milk", amount: 2, unit: "l" }] }, facts: { tool: "add_shopping_items", items: [{ name: "Milk", amount: 2, unit: "l" }, { name: "Salt", amount: null, unit: "" }] } };
     const cooked: AiAction = { input: { id: "r1" }, facts: { tool: "mark_cooked", title: "Stew", cookedAt: null } };
-    mocks.chatWithAi.mockResolvedValueOnce(answer({ text: "Two things.", actions: [milk, cooked] }));
+    mocks.chatWithAi.mockResolvedValueOnce(answer({ text: "Two things.", actions: [{ ...milk, unsuitable: [] }, { ...cooked, unsuitable: [] }] }));
     await renderChat();
     await say("Add milk and salt");
     const card = await screen.findByRole("group", { name: "Add to shopping list" });
@@ -113,6 +113,21 @@ describe("aI chat", () => {
     expect(within(screen.getByRole("group", { name: "Mark as cooked" })).getByRole("button", { name: "Mark as cooked" })).toBeTruthy();
     await userEvent.click(within(card).getByRole("link", { name: "Open shopping list" }));
     expect(await screen.findByText("Shopping list page")).toBeTruthy();
+  });
+
+  it("warns when a meal to plan does not suit everyone", async () => {
+    const steak: AiSuggestedAction = {
+      input: {},
+      facts: { tool: "add_meal_plan_entry", title: "Steak", servings: null, to: { date: "2027-03-05", slot: { name: "Dinner", key: null } }, replaces: null },
+      unsuitable: ["meat"],
+    };
+    mocks.chatWithAi.mockResolvedValueOnce(answer({ actions: [steak, { ...steak, unsuitable: [] }] }));
+    await renderChat();
+    await say("Plan steak");
+    const [first, second] = await screen.findAllByRole("group", { name: "Add to meal plan" });
+    expect(within(first!).getByText("Does not suit everyone")).toBeTruthy();
+    expect(within(first!).getByText("Meat")).toBeTruthy();
+    expect(within(second!).queryByText("Does not suit everyone")).toBeNull();
   });
 
   it("hides photos when the model cannot read them", async () => {
