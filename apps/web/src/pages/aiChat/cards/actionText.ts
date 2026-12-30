@@ -6,6 +6,7 @@ import { groupServingsText } from "@/pages/shoppingList/utils/amountText";
 import { manualItemText } from "@/pages/shoppingList/utils/manualItemText";
 import { fullDayLabel, rangeLabel } from "@/utils/dates/dayLabels";
 import { localDay } from "@/utils/dates/localDay";
+import { formatNumber } from "@/utils/numberUtils";
 
 export interface ActionText {
   title: string;
@@ -21,8 +22,10 @@ export interface ActionText {
 }
 
 const t = (key: keyof (typeof ai)["chat"]["actions"], options: Record<string, unknown> = {}) => i18n.t(`ai:chat.actions.${key}`, options);
-const servingsText = (count: number) => i18n.t("ai:chat.servings", { count });
-const placeText = ({ date, slot }: AiActionPlace) => `${fullDayLabel(date)}, ${slotLabel(slot)}`;
+const servingsText = (count: number) => i18n.t("recipe:print.servings", { count, value: formatNumber(count) });
+/** With the year unless it is this one, as the AI may have meant another */
+const dayText = (date: string) => fullDayLabel(date, localDay());
+const placeText = ({ date, slot }: AiActionPlace) => `${dayText(date)}, ${slotLabel(slot)}`;
 const itemText = (item: AiActionItem) => manualItemText(item);
 
 /** From what the server says the change does, never from the words of the AI */
@@ -52,8 +55,8 @@ export function actionText(facts: AiActionFacts): ActionText {
     case "add_meal_plan_to_shopping_list":
       return {
         title: t("ingredientsToList"),
-        lines: facts.recipes.map(({ title, servings }) => `${title} · ${servingsText(servings)}`),
-        details: facts.from === facts.to ? fullDayLabel(facts.from) : rangeLabel(facts.from, facts.to),
+        lines: facts.recipes.map(({ title, makes, amountMultiplier }) => `${title} · ${groupServingsText({ amountsTo: makes, amountMultiplier })}`),
+        details: facts.from === facts.to ? dayText(facts.from) : rangeLabel(facts.from, facts.to, localDay()),
         confirm: t("add"),
         done: t("onList"),
       };
@@ -78,7 +81,7 @@ export function actionText(facts: AiActionFacts): ActionText {
     case "delete_meal_plan_entry":
       return { title: t("offPlan"), lines: [facts.title], details: placeText(facts.from), confirm: t("remove"), done: t("removedFromPlan") };
     case "mark_cooked":
-      return { title: t("markCooked"), lines: [facts.title], details: facts.cookedAt === null ? t("now") : fullDayLabel(localDay(new Date(facts.cookedAt))), confirm: t("markCooked"), done: t("cooked") };
+      return { title: t("markCooked"), lines: [facts.title], details: facts.cookedAt === null ? t("now") : dayText(localDay(new Date(facts.cookedAt))), confirm: t("markCooked"), done: t("cooked") };
   }
 }
 

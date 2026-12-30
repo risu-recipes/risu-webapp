@@ -95,7 +95,7 @@ describe("changes suggested in the AI chat", () => {
     const { actions } = await ask("Shop for it", { recipeId: soup.id });
     expect(actions.map(({ facts }) => facts)).toEqual([
       { tool: "add_recipe_to_shopping_list", title: "Leek soup", makes: { amount: 2, unit: "servings" }, amountMultiplier: 2, isOnList: false },
-      { tool: "add_meal_plan_to_shopping_list", from: day, to: day, recipes: [{ title: "Leek soup", servings: 6 }] },
+      { tool: "add_meal_plan_to_shopping_list", from: day, to: day, recipes: [{ title: "Leek soup", makes: { amount: 2, unit: "servings" }, amountMultiplier: 3 }] },
     ]);
     expect((await run(actions[1]!)).status).toBe(204);
     expect((await shoppingList()).recipes).toMatchObject([{ recipeId: soup.id, amountMultiplier: 3 }]);
@@ -108,6 +108,16 @@ describe("changes suggested in the AI chat", () => {
     expect(removal.facts).toEqual({ tool: "remove_recipe_from_shopping_list", title: "Leek soup" });
     expect((await run(removal)).status).toBe(204);
     expect((await shoppingList()).recipes).toEqual([]);
+  });
+
+  it("speaks of the amounts that the list shows", async () => {
+    const soup = await add(user, "Leek soup");
+    await call(app, user, "/shopping-list/recipes", { method: "POST", body: { recipeId: soup.id, amountMultiplier: 3 } });
+    answers(uses("get_shopping_list", {}));
+    answers(uses("delete_shopping_item", { id: "item1" }));
+    const { actions } = await ask("We have leek");
+    expect(sentIn(1)).toContain("\\\"name\\\":\\\"Leek\\\",\\\"amount\\\":6");
+    expect(actions[0]!.facts).toEqual({ tool: "delete_shopping_item", item: { name: "Leek", amount: 6, unit: "" } });
   });
 
   it("tells what is planned, and moves a meal", async () => {

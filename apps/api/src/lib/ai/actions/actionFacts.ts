@@ -1,9 +1,11 @@
 import type { AiActionFacts, AiActionItem, AiActionPlace, AiActionTool } from "@risu/shared/aiActions";
 import type { EntryInput, EntryPatch, MealPlanView, PlanToListInput } from "@risu/shared/mealPlan";
+import type { RecipeInput } from "@risu/shared/recipe";
 import type { addRecipeSchema, checkItemsSchema, manualItemPatchSchema, manualItemSchema, ShoppingItem } from "@risu/shared/shopping";
 import type { z } from "zod";
 import type { ServiceCtx } from "../../../context";
 import { manualItemPatchSchema as patchSchema } from "@risu/shared/shopping";
+import { scaledAmount } from "@risu/shared/shoppingMerge";
 import { CodedHttpException } from "../../http/errors";
 import { getPlanView, recipeForPlan, viewEntry } from "../../mealPlan/entries";
 import { assertSlot, planFor } from "../../mealPlan/plans";
@@ -37,9 +39,12 @@ const notFound = (what: string) => new CodedHttpException(404, "not_found", `${w
 
 const toItem = ({ name, amount, unit }: Pick<ShoppingItem, "name" | "amount" | "unit">): AiActionItem => ({ name, amount, unit });
 
+const toMakes = ({ amount, unit }: RecipeInput["amountsTo"]) => ({ amount, unit });
+
+/** With the amounts the list shows */
 function itemsById(ctx: ServiceCtx, userId: string, ids: string[]): ShoppingItem[] {
   const { recipes, manual } = getShoppingList(ctx, userId);
-  const items = new Map([...manual, ...recipes.flatMap((group) => group.items)].map((item) => [item.id, item]));
+  const items = new Map([...manual, ...recipes.flatMap(({ items, amountMultiplier }) => items.map((item) => ({ ...item, amount: scaledAmount(item, amountMultiplier) })))].map((item) => [item.id, item]));
   return ids.map((id) => {
     const item = items.get(id);
     if (!item) throw notFound("Item");
@@ -74,10 +79,10 @@ const factsOf: FactsOf = {
   },
   add_recipe_to_shopping_list: (ctx, userId, { recipeId, amountMultiplier }) => {
     const { title, amountsTo } = readableRow(ctx, { id: userId }, recipeId);
-    return { title, makes: { amount: amountsTo.amount, unit: amountsTo.unit }, amountMultiplier, isOnList: getShoppingList(ctx, userId).recipes.some((group) => group.recipeId === recipeId) };
+    return { title, makes: toMakes(amountsTo), amountMultiplier, isOnList: getShoppingList(ctx, userId).recipes.some((group) => group.recipeId === recipeId) };
   },
   add_meal_plan_to_shopping_list: (ctx, userId, input) => {
-    const recipes = rangeForShoppingList(ctx, userId, input).added.map(({ title, servings }) => ({ title, servings }));
+    const recipes = rangeForShoppingList(ctx, userId, input).items.map(({ recipe: { title, amountsTo }, amountMultiplier }) => ({ title, makes: toMakes(amountsTo), amountMultiplier }));
     if (recipes.length === 0) {
       throw new CodedHttpException(409, "conflict", "No recipe is planned on these days that is not on the list already");
     }
