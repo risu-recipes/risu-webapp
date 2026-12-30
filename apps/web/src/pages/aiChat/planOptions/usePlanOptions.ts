@@ -9,10 +9,10 @@ import { useAsync } from "@/hooks/useAsync";
 import { storedPlanChoice, storePlanChoice, toPlanRequest } from "@/utils/aiChat/planChoice";
 import { localDay } from "@/utils/dates/localDay";
 
-/** A day more, as it may be tomorrow already where the plan is */
+/** A day more on both sides, as it may be another day where the plan is */
 async function loadPlan(): Promise<{ view: MealPlanView; rules: MealPlanRule[] }> {
   const today = localDay();
-  const [view, rules] = await Promise.all([getMealPlan(today, addDays(today, aiPlanDays)), listRules()]);
+  const [view, rules] = await Promise.all([getMealPlan(addDays(today, -1), addDays(today, aiPlanDays)), listRules()]);
   return { view, rules };
 }
 
