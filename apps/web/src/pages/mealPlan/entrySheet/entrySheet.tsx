@@ -1,4 +1,5 @@
 import type { MealPlanEntry, MealPlanSlot } from "@risu/shared/mealPlan";
+import type { Recipe } from "@risu/shared/recipe";
 import type { FC } from "react";
 import { Button, Card, Label, ListBox, TextArea, TextField } from "@heroui/react";
 import { maxEntryNoteLength } from "@risu/shared/mealPlan";
@@ -6,7 +7,6 @@ import { ArrowRight, BookCheck, BookCopy, Dices, ExternalLink, Search, Trash2 } 
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useNavigate } from "react-router";
-import { copyPlannedRecipe } from "@/api/mealPlan";
 import { ResponsiveDialog } from "@/components/dialogs/responsiveDialog/responsiveDialog";
 import { SettingsRow } from "@/components/lists/settingsRow/settingsRow";
 import { useCommunityCopy } from "@/hooks/useCommunityCopy";
@@ -26,6 +26,8 @@ interface EntrySheetProps {
   onSwap: () => void;
   onMove: () => void;
   onClear: () => void;
+  /** Makes the plan's copy a recipe of the viewer */
+  onSaveCopy: (copyId: string) => Promise<Pick<Recipe, "id">>;
   /** Saves the servings to shop for (null: the recipe's own) and the note */
   onSaveDetails: (details: { servings: number | null; note: string }) => void;
   isPending: boolean;
@@ -33,11 +35,11 @@ interface EntrySheetProps {
 }
 
 /** Re-roll is for entries a rule filled; the servings are what the shopping list starts at */
-export const EntrySheet: FC<EntrySheetProps> = ({ entry, slot, isShared, onReroll, onSwap, onMove, onClear, onSaveDetails, isPending, onClose }) => {
+export const EntrySheet: FC<EntrySheetProps> = ({ entry, slot, isShared, onReroll, onSwap, onMove, onClear, onSaveCopy, onSaveDetails, isPending, onClose }) => {
   const { t } = useTranslation(["mealPlan", "communities"]);
   const navigate = useNavigate();
   const shown = entryRecipeOf(entry);
-  const copy = useCommunityCopy(entry.copy?.myCopyId ?? null, () => copyPlannedRecipe(entry.copy!.id));
+  const copy = useCommunityCopy(entry.copy?.myCopyId ?? null, () => onSaveCopy(entry.copy!.id));
   const title = `${fullDayLabel(entry.date)}${slot ? ` · ${slotLabel(slot)}` : ""}`;
   const recipeServings = entry.recipe?.servings ?? 0;
   const ownServings = scalingOf({ amount: recipeServings }).base;

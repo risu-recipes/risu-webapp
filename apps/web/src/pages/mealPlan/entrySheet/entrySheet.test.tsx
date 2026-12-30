@@ -5,12 +5,8 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { makeEntry, makePlan, plannedCopy } from "@/test/mealPlanFixtures";
 import { EntrySheet } from "./entrySheet";
 
-const mocks = vi.hoisted(() => ({ copyPlannedRecipe: vi.fn() }));
-
-vi.mock("@/api/mealPlan", () => mocks);
-
 const slot = makePlan().slots[2];
-const handlers = { onReroll: vi.fn(), onSwap: vi.fn(), onMove: vi.fn(), onClear: vi.fn(), onSaveDetails: vi.fn(), onClose: vi.fn() };
+const handlers = { onReroll: vi.fn(), onSwap: vi.fn(), onMove: vi.fn(), onClear: vi.fn(), onSaveCopy: vi.fn(), onSaveDetails: vi.fn(), onClose: vi.fn() };
 
 const renderSheet = (entry = makeEntry(), isShared = false) =>
   render(
@@ -116,11 +112,11 @@ describe("entry sheet", () => {
     const planned = (myCopyId: string | null = null) => makeEntry({ recipeId: null, copy: { ...plannedCopy, myCopyId } });
 
     it("names the source and saves a copy, which can be opened from then on", async () => {
-      mocks.copyPlannedRecipe.mockResolvedValue({ id: "mine" });
+      handlers.onSaveCopy.mockResolvedValue({ id: "mine" });
       renderSheet(planned());
       expect((await screen.findByText("TheMealDB")).closest("p")!.textContent).toBe("TheMealDB· not saved");
       await userEvent.click(screen.getByRole("option", { name: /Save a copy/ }));
-      expect(mocks.copyPlannedRecipe).toHaveBeenCalledExactlyOnceWith("copy1");
+      expect(handlers.onSaveCopy).toHaveBeenCalledExactlyOnceWith("copy1");
       expect(await screen.findByRole("option", { name: "Open your copy" })).toBeTruthy();
       expect(screen.queryByText(/not saved/)).toBeNull();
     });
