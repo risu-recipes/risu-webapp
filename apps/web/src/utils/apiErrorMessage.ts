@@ -91,6 +91,8 @@ export const errorMessageKeys = {
   ai_key_refused: "ai:errors.keyRefused",
   ai_out_of_credit: "ai:errors.outOfCredit",
   ai_busy: "ai:errors.busy",
+  ai_rate_limited: "ai:errors.rateLimited",
+  ai_provider_error: "ai:errors.providerError",
   ai_unreachable: "ai:errors.unreachable",
   ai_model_refused: "ai:errors.modelRefused",
   ai_failed: "ai:errors.failed",

@@ -112,10 +112,31 @@ describe("/api/v1/admin/ai", () => {
 
   it("does not take a busy provider for a model without eyes", async () => {
     ai.willRespond(() => Response.json({}, { status: 429 }));
-    expect(await errorOf(await save(aiSettings()))).toEqual([422, "ai_busy"]);
+    expect(await errorOf(await save(aiSettings()))).toEqual([422, "ai_rate_limited"]);
     ai.willRespond(() => Response.json({}, { status: 500 }));
     ai.willRespond(chat("{\"color\":\"none\"}"));
     expect((await jsonOf(await save(custom))).setup.readsImages).toBe(false);
+  });
+
+  it("tries again when the provider is overloaded, but gives up after the third time", async () => {
+    // Google wraps some errors in a list
+    const overloaded = () => Response.json([{ error: { message: "High demand" } }], { status: 503 });
+    ai.willRespond(overloaded);
+    expect((await save(aiSettings())).status).toBe(200);
+    expect(ai.calls).toHaveLength(2);
+    Array.from({ length: 3 }, () => ai.willRespond(overloaded));
+    expect(await errorOf(await save(aiSettings({ model: "gpt-7" })))).toEqual([422, "ai_busy"]);
+    expect(ai.calls).toHaveLength(5);
+    expect(JSON.stringify(test.logs)).toContain("High demand");
+  });
+
+  it("does not try again after a limit or another fault", async () => {
+    for (const [status, code] of [[429, "ai_rate_limited"], [500, "ai_provider_error"]] as const) {
+      ai.calls.length = 0;
+      ai.willRespond(() => Response.json({}, { status }));
+      expect(await errorOf(await save(aiSettings()))).toEqual([422, code]);
+      expect(ai.calls).toHaveLength(1);
+    }
   });
 
   it("keeps the key out of the log when the server repeats it", async () => {

@@ -102,7 +102,7 @@ describe("aI chat", () => {
     await userEvent.upload(document.querySelector<HTMLInputElement>("input[type=file]")!, new File(["x"], "page.jpg", { type: "image/jpeg" }));
     mocks.chatWithAi.mockRejectedValueOnce(new ApiRequestError(422, "ai_busy", "busy"));
     await userEvent.click(button("Send"));
-    expect((await screen.findByRole("alert")).textContent).toContain("busy");
+    expect((await screen.findByRole("alert")).textContent).toContain("overloaded");
     expect(screen.getByRole("img", { name: "Page 1" })).toBeTruthy();
     await userEvent.click(button("Send"));
     expect(await screen.findByText("1 photo or file")).toBeTruthy();

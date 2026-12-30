@@ -82,7 +82,7 @@ const planAnswer = answer<AiPlanAnswer>()(
 export const aiRoutes = [
   ai.get("/api/v1/ai", "What you can do with AI here", "session", { response: availability }),
   ai.post("/api/v1/ai/import", "Turn photos, a PDF, a text, a link or an idea into a recipe", "session", {
-    description: `The body is \`multipart/form-data\` with \`text\` and up to ${aiImportLimits.files} \`files\` (${aiImportLimits.totalMb} MB together). Nothing is saved: \`recipe\` has the format of the editor's JSON import. A link to a page with a readable recipe needs no AI and does not count. Everything else counts as one request, unless it fails. Errors: \`ai_unavailable\`, \`ai_limit_reached\`, \`ai_key_refused\`, \`ai_out_of_credit\`, \`ai_busy\`, \`ai_unreachable\`, \`ai_model_refused\`, \`ai_failed\` and those of \`POST /recipes/import-url\`. Limited per user.`,
+    description: `The body is \`multipart/form-data\` with \`text\` and up to ${aiImportLimits.files} \`files\` (${aiImportLimits.totalMb} MB together). Nothing is saved: \`recipe\` has the format of the editor's JSON import. A link to a page with a readable recipe needs no AI and does not count. Everything else counts as one request, unless it fails. Errors: \`ai_unavailable\`, \`ai_limit_reached\`, \`ai_key_refused\`, \`ai_out_of_credit\`, \`ai_busy\`, \`ai_rate_limited\`, \`ai_provider_error\`, \`ai_unreachable\`, \`ai_model_refused\`, \`ai_failed\` and those of \`POST /recipes/import-url\`. Limited per user.`,
     body: "form",
     response: importResult,
     rateLimited: true,
