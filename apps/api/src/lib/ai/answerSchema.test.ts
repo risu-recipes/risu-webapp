@@ -1,6 +1,7 @@
 import { describe, expect, it } from "bun:test";
 import { z } from "zod";
 import { jsonSchemaOf, parseAnswer } from "./answerSchema";
+import { chatAnswerSchema } from "./chat/chatPrompt";
 import { importAnswerSchema } from "./import/importPrompt";
 
 /** What OpenAI, Anthropic and Gemini all take in a strict schema */
@@ -17,8 +18,8 @@ function check(schema: Record<string, unknown>): void {
 }
 
 describe("jsonSchemaOf", () => {
-  it("keeps the import answer within what every provider takes", () => {
-    check(jsonSchemaOf(importAnswerSchema));
+  it.each([["import", importAnswerSchema], ["chat", chatAnswerSchema]] as const)("keeps the %s answer within what every provider takes", (_name, schema) => {
+    check(jsonSchemaOf(schema));
   });
 });
 

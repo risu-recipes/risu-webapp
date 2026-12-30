@@ -19,25 +19,30 @@ import { searchLibrary } from "./searchLibrary";
 const maxSearches = 2;
 const maxFound = 5;
 const maxTextLength = 5000;
+/** Of the talk before the last message; older messages are left out */
+const maxTalkLength = 60_000;
 
 type Answer = z.output<typeof chatAnswerSchema>;
 
 const textPart = (text: string): AiPart => ({ type: "text", text });
 
+/** Titles and steps others wrote must not be able to end the tag */
+const dataPart = (tag: string, data: unknown, after = ""): AiPart => textPart(`<${tag}>\n${JSON.stringify(data).replaceAll("</", "<\\/")}\n</${tag}>${after}`);
+
 function toMessages({ messages, files }: ChatInput, shownRecipe: unknown): AiMessage[] {
-  const talk = messages.slice(messages.findIndex(({ role }) => role === "user"));
-  return talk.filter(({ text }, index) => text || index === talk.length - 1).map(({ role, text }, index, all) => ({
-    role,
-    parts: index < all.length - 1
-      ? [textPart(text)]
-      : [...files, ...(shownRecipe ? [textPart(`<current_recipe>\n${JSON.stringify(shownRecipe)}\n</current_recipe>`)] : []), ...(text ? [textPart(text)] : [])],
-  }));
+  const last = messages.at(-1)!;
+  let length = 0;
+  const recent = messages.slice(0, -1).toReversed().filter(({ text }) => (length += text.length) <= maxTalkLength).toReversed();
+  const start = recent.findIndex(({ role }) => role === "user");
+  // Some models take only turns that start with the person and alternate, so one without words stays
+  const before = (start < 0 ? [] : recent.slice(start)).map(({ role, text }) => ({ role, parts: [textPart(text || (role === "user" ? "(photo or file)" : "(recipe)"))] }));
+  return [...before, { role: last.role, parts: [...files, ...(shownRecipe ? [dataPart("current_recipe", shownRecipe)] : []), ...(last.text ? [textPart(last.text)] : [])] }];
 }
 
 /** By short ids; the AI learns nothing about who a recipe belongs to */
 function foundPart(found: Map<string, RecipeSummary>, categoryNames: Map<string, string>, isLast: boolean): AiPart {
   const list = [...found].map(([id, { title, totalTime, categoryIds }]) => ({ id, title, minutes: Math.round(totalTime / 60), categories: categoryIds.flatMap((category) => categoryNames.get(category) ?? []) }));
-  return textPart(`<found_recipes>\n${JSON.stringify(list)}\n</found_recipes>${isLast ? "\nAnswer now, without another search." : ""}`);
+  return dataPart("found_recipes", list, isLast ? "\nAnswer now, without another search." : "");
 }
 
 /** Nothing is saved, neither the talk nor a recipe */
@@ -59,11 +64,12 @@ export async function answerChat(ctx: AppContext, user: Pick<AuthUser, "id" | "l
     const recipe = fromAiRecipe(answer.recipe, categories);
     return recipe && recipeInputSchema.parse({ language: locale, ...recipe, rating: null });
   };
+  const found = new Map<string, RecipeSummary>();
+  const saysSomething = ({ text, found: ids }: Answer) => text.trim() !== "" || ids.some((id) => found.has(id));
   // Checked with the answer, so a recipe nobody could save does not count
   const schemaFor = (maySearch: boolean) =>
-    chatAnswerSchema.refine((answer) => (answer.recipe ? contentOf(answer) !== null : answer.text.trim() !== "" || (maySearch && answer.search !== null)));
+    chatAnswerSchema.refine((answer) => (answer.recipe ? contentOf(answer) !== null : saysSomething(answer) || (maySearch && answer.search !== null)));
 
-  const found = new Map<string, RecipeSummary>();
   const answer = await countedAsOne(ctx, user.id, signal, async (ask) => {
     const categoryNames = new Map(categories.map(({ id, name }) => [id, name]));
     let current = await ask({ system, messages }, schemaFor(true));
