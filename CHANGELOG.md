@@ -28,6 +28,7 @@ and versions follow [Semantic Versioning](https://semver.org/).
 - The AI chat also knows your shopping list, your meal plan and what you cooked: "Add milk", "What's for dinner tomorrow?",
   "Move Friday's pasta to Saturday" or "What haven't we cooked in a while?". Every change is shown first and needs a tap.
 - The + asks how to add a recipe: manually, from a link or with AI. So does "Add recipe" on the empty recipe list.
+- The squirrel in the logo at the top left looks up when you hover over it.
 
 ### Changed
 - Cooking mode's last screen no longer repeats the last step.
