@@ -19,6 +19,7 @@ export function replaceList(tx: Tx, userId: string, list: BundleShoppingList, lo
     const created = tx.insert(shoppingListRecipes).values({
       listId: row.id,
       recipeId: group.recipeKey ? (lookups.recipeIdOf(group.recipeKey) ?? null) : null,
+      outsideRef: group.outsideRef,
       recipeTitle: group.recipeTitle,
       amountMultiplier: Math.min(maxMultiplier, group.amountMultiplier),
       amountsTo: group.amountsTo,

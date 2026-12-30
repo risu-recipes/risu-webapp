@@ -3,6 +3,7 @@ import type { PicturePosition } from "@risu/shared/image";
 import type { ImportWarningCode } from "@risu/shared/import";
 import type { EntrySourceType, RuleLabelScope } from "@risu/shared/mealPlan";
 import type { RecipeInput } from "@risu/shared/recipe";
+import type { OutsideRecipe } from "../../recipes/outsideRecipe";
 
 /** Throws when unreadable */
 export type PictureSource = () => Promise<Uint8Array>;
@@ -44,6 +45,14 @@ export interface BundleCooked {
   cookedAt: Date;
 }
 
+/** A recipe of another server or a source, cooked without a copy */
+export interface BundleCookedElsewhere {
+  peerKey: string;
+  recipeId: string;
+  title: string;
+  cookedAt: Date;
+}
+
 export interface BundleMealPlan {
   fillDays: number;
   useUpIngredients: boolean;
@@ -64,7 +73,18 @@ export interface BundleMealPlan {
     ignoreDietaryNeeds: boolean;
     includeDiscover: boolean;
   }[];
-  entries: { date: string; slotKey: string; title: string; recipeKey: string | null; servings: number | null; note: string; sourceType: EntrySourceType; ruleName: string | null }[];
+  entries: {
+    date: string;
+    slotKey: string;
+    title: string;
+    recipeKey: string | null;
+    /** Without `pictures`, which a file does not have */
+    outside: OutsideRecipe | null;
+    servings: number | null;
+    note: string;
+    sourceType: EntrySourceType;
+    ruleName: string | null;
+  }[];
 }
 
 export interface BundleShoppingItem {
@@ -77,7 +97,7 @@ export interface BundleShoppingItem {
 }
 
 export interface BundleShoppingList {
-  recipes: { recipeKey: string | null; recipeTitle: string; amountMultiplier: number; amountsTo: { amount: number; unit: string }; partial: boolean; items: BundleShoppingItem[] }[];
+  recipes: { recipeKey: string | null; outsideRef: string | null; recipeTitle: string; amountMultiplier: number; amountsTo: { amount: number; unit: string }; partial: boolean; items: BundleShoppingItem[] }[];
   manual: BundleShoppingItem[];
 }
 
@@ -87,7 +107,8 @@ export interface ImportBundle {
   recipes: BundleRecipe[];
   collections: BundleCollection[];
   cooked: BundleCooked[];
-  /** Risu export only */
+  /** This and the next two: Risu export only */
+  cookedElsewhere: BundleCookedElsewhere[];
   mealPlan: BundleMealPlan | null;
   shoppingList: BundleShoppingList | null;
   /** Belongs to other people, so not imported */
@@ -117,7 +138,7 @@ export class BundleTooLargeError extends Error {
 }
 
 export function emptyBundle(source: ImportBundle["source"] = { name: null, exportedAt: null }): ImportBundle {
-  return { source, recipes: [], collections: [], cooked: [], mealPlan: null, shoppingList: null, references: { savedRecipes: 0, savedCollections: 0, otherEntries: 0 }, warnings: {}, tally: { keys: new Map(), characters: 0 } };
+  return { source, recipes: [], collections: [], cooked: [], cookedElsewhere: [], mealPlan: null, shoppingList: null, references: { savedRecipes: 0, savedCollections: 0, otherEntries: 0 }, warnings: {}, tally: { keys: new Map(), characters: 0 } };
 }
 
 export function warn(bundle: Pick<ImportBundle, "warnings">, code: ImportWarningCode, count = 1): void {

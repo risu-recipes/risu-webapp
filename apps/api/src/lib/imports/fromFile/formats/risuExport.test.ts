@@ -125,6 +125,26 @@ describe("Risu export", () => {
     expect(bundle!.mealPlan!.rules).toMatchObject([none, { diet: "vegan", avoids: ["nuts", "celery"], ignoreDietaryNeeds: true }, none]);
   });
 
+  it("leaves out what is wrong about recipes from elsewhere, and keeps the meal's title", async () => {
+    const peerKey = "k".repeat(43);
+    const pie = { id: "1", title: "Pie", description: "", language: "en", difficulty: 1, prepTime: 0, cookingTime: 0, ownerName: "Mia", categories: [], stars: { average: null, count: 0 }, hasCover: true, coverPosition: { x: 50, y: 50 }, imageVersion: 0, createdAt: "2026-12-01T08:00:00.000Z", updatedAt: "2026-12-01T08:00:00.000Z", amountsTo: { amount: 0, unit: "" }, ingredientCategories: [], stepCategories: [], note: "", sources: [], stepPictureIds: [] };
+    const copy = { server: { key: peerKey, name: "Mia's kitchen" }, originalUrl: null, recipe: pie };
+    const copies = [copy, { ...copy, originalUrl: "javascript:alert(1)" }, { ...copy, server: { key: "../admin", name: "x" } }, { ...copy, recipe: { ...pie, id: "../1" } }, { ...copy, recipe: { ...pie, title: 5 } }];
+    const [entry] = exportJson.mealPlan.entries;
+    const cooked = { id: "c1", serverKey: peerKey, recipeId: "1", title: "Pie", cookedAt: "2026-11-01T18:00:00.000Z" };
+    const data = {
+      ...exportJson,
+      cookedElsewhere: [cooked, { ...cooked, serverKey: "a/b" }, { ...cooked, recipeId: "../1" }, { ...cooked, cookedAt: "soon" }],
+      shoppingList: { manual: [], recipes: [`${peerKey}/1`, "a/b/c", "x"].map((outsideRef) => ({ ...exportJson.shoppingList.recipes[0], recipeId: null, outsideRef })) },
+      mealPlan: { ...exportJson.mealPlan, entries: copies.map((copy, index) => ({ ...entry, date: `2026-12-0${index + 1}`, title: "Pie", recipeId: null, copy })) },
+    };
+    const { bundle } = await readImport("export.zip", await zipOf({ "export.json": data }));
+    const read = { server: copy.server, originalUrl: null, pictures: null, recipe: { id: "1", title: "Pie" } };
+    expect(bundle!.mealPlan!.entries).toMatchObject([read, read, null, null, null].map((outside) => ({ title: "Pie", outside })));
+    expect(bundle!.cookedElsewhere).toEqual([{ peerKey, recipeId: "1", title: "Pie", cookedAt: new Date(cooked.cookedAt) }]);
+    expect(bundle!.shoppingList!.recipes.map(({ outsideRef }) => outsideRef)).toEqual([`${peerKey}/1`, null, null]);
+  });
+
   it("reads exports with daily needs", async () => {
     // The daily needs are not imported; the rest of the file is
     const nutritionProfile = { formula: "male", birthYear: 1990, heightCm: 180, weightKg: 78, activity: "light", goalPercent: -10, ownKcal: null, updatedAt: "2026-12-01T08:00:00.000Z" };

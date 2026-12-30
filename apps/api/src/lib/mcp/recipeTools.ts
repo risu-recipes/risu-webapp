@@ -304,7 +304,7 @@ function registerCookingHistoryTools(server: McpServer, caller: McpCaller): void
     "list_cooking_history",
     {
       title: "List what was cooked in a time range",
-      description: "Lists what you (scope me) or you and your household members (scope household) cooked from a start time up to, but not including, an end time (at most 62 days), latest first, with the recipe of each entry and the totals. Entries of recipes you cannot read are left out.",
+      description: "Lists what you (scope me) or you and your household members (scope household) cooked from a start time up to, but not including, an end time (at most 62 days), latest first, with the recipe of each entry and the totals. Entries of recipes you cannot read are left out. A recipe of another server or a source that is gone has only its title.",
       scope: "recipes:read",
       input: cookingHistoryInput,
       readOnly: true,
