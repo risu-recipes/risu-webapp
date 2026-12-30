@@ -22,8 +22,9 @@ import { plannedWindow, rankByUseUp } from "./useUpScore";
 export function useUpFor(ctx: ServiceCtx, plan: MealPlanRow, candidates: readonly Pick<Candidate, "id" | "foods">[], planned: readonly PlannedRecipe[], now = new Date()): FillUseUp {
   const today = dateInZone(now, timezoneOf(ctx, plan));
   const catalog = getCatalog(ctx);
-  const stored = countedFoodsOf(ctx, [...new Set([...candidates.map(({ id }) => id), ...planned.filter(({ date }) => date >= today).map(({ recipeId }) => recipeId)])].filter((ref) => !isOutsideRef(ref)));
-  const copies = foodsOfCopies(ctx, plan.id);
+  const upcoming = planned.filter(({ date }) => date >= today).map(({ recipeId }) => recipeId);
+  const stored = countedFoodsOf(ctx, [...new Set([...candidates.map(({ id }) => id), ...upcoming])].filter((ref) => !isOutsideRef(ref)));
+  const copies = foodsOfCopies(ctx, plan.id, upcoming);
   const outside = new Map(candidates.flatMap(({ id, foods }) => (foods ? [[id, foods] as const] : [])));
   return {
     today,

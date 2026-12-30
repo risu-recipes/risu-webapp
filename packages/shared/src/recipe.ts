@@ -393,13 +393,14 @@ export const cookingHistoryQuerySchema = z
   .refine((query) => (Date.parse(query.to) - Date.parse(query.from)) / dayMs <= maxCookingHistoryDays, `At most ${maxCookingHistoryDays} days`);
 export type CookingHistoryQuery = z.infer<typeof cookingHistoryQuerySchema>;
 
-/** Only recipes the viewer can still open */
 export interface CookingHistoryEntry {
   id: string;
   /** ISO */
   cookedAt: string;
   cook: { userId: string; name: string; username: string | null; own: boolean };
-  recipe: DiscoverRecipe;
+  title: string;
+  /** Null for a recipe from elsewhere whose server or source is gone or no longer has it */
+  recipe: DiscoverRecipe | null;
 }
 
 export type CookingHistory = {

@@ -72,6 +72,7 @@ export function previewOf(ctx: DbCtx, user: AuthUser, base: Pick<ImportPreview, 
   const known = bundle.recipes.filter((recipe) => own.has(titleKey(recipe.fields.title)));
   const duplicates = [...new Set(known.map((recipe) => recipe.fields.title))];
   const ratings = bundle.recipes.filter((recipe) => recipe.rating !== null).length;
+  const cooked = bundle.cooked.length + bundle.cookedElsewhere.length;
   const shoppingItems = bundle.shoppingList ? bundle.shoppingList.manual.length + bundle.shoppingList.recipes.reduce((sum, group) => sum + group.items.length, 0) : 0;
   return {
     ...base,
@@ -80,14 +81,14 @@ export function previewOf(ctx: DbCtx, user: AuthUser, base: Pick<ImportPreview, 
       recipes: bundle.recipes.length,
       pictures: bundle.recipes.reduce((sum, recipe) => sum + pictureCount(recipe), 0) + bundle.collections.filter((collection) => collection.cover).length,
       collections: bundle.collections.length,
-      cooked: bundle.cooked.length,
+      cooked,
       ratings,
       planEntries: bundle.mealPlan?.entries.length ?? 0,
       shoppingItems,
     },
     duplicates,
     duplicateCount: known.length,
-    offers: { collections: bundle.collections.length > 0, history: bundle.cooked.length > 0 || ratings > 0, planning: bundle.mealPlan !== null || bundle.shoppingList !== null },
+    offers: { collections: bundle.collections.length > 0, history: cooked > 0 || ratings > 0, planning: bundle.mealPlan !== null || bundle.shoppingList !== null },
     warnings: Object.entries(bundle.warnings).map(([code, count]) => ({ code: code as ImportPreview["warnings"][number]["code"], count: count ?? 0 })),
   };
 }
