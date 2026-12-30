@@ -43,7 +43,6 @@ const home = {
       description: "Add your first recipe to get started.",
       descriptionVisitor: "Nobody has shared a recipe yet.",
       add: "Add recipe",
-      import: "Import a recipe",
       discover: "Browse Discover",
       invite: "Invite your family",
     },
