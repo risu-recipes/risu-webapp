@@ -39,6 +39,12 @@ export function keepCopy(tx: Writer, planId: string, { server, recipe, pictures,
     .id;
 }
 
+/** Its id: another one when the plan keeps that recipe again by now */
+export function restoreCopy(tx: Writer, copy: PlannedRecipeRow): string {
+  tx.insert(plannedRecipes).values(copy).onConflictDoNothing().run();
+  return copyOf(tx, copy.planId, copy.peerKey, copy.recipeId)!.id;
+}
+
 export function copiesById(db: Reader, ids: (string | null)[]): Map<string, PlannedRecipeRow> {
   const rows = db.select().from(plannedRecipes).where(inArray(plannedRecipes.id, [...new Set(ids.filter((id) => id !== null))])).all();
   return new Map(rows.map((row) => [row.id, row]));

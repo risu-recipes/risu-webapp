@@ -113,6 +113,12 @@ export const errorCodes = [
   "ai_model_refused",
   /** The AI declined or gave no usable answer */
   "ai_failed",
+  /** Every chosen meal is planned already */
+  "plan_nothing_to_fill",
+  /** No recipe suits any of the chosen meals */
+  "plan_no_recipes",
+  /** There is no recipe at all, as on a new server */
+  "plan_without_recipes",
   /** `demo.enabled`: nothing can be saved */
   "demo_read_only",
 ] as const;

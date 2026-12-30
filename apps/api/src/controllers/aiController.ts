@@ -1,12 +1,13 @@
 import type { Context } from "hono";
 import type { AppContext } from "../context";
 import type { AppEnv } from "../lib/auth/types";
-import { aiConnectionSchema, aiSettingsSchema } from "@risu/shared/ai";
+import { aiConnectionSchema, aiPlanSchema, aiSettingsSchema } from "@risu/shared/ai";
 import { aiAvailability, requireAi } from "../lib/ai/access";
 import { answerChat } from "../lib/ai/chat/answerChat";
 import { readChatForm } from "../lib/ai/chat/readChatForm";
 import { importWithAi } from "../lib/ai/import/importWithAi";
 import { readImportForm } from "../lib/ai/import/readImportForm";
+import { suggestPlan } from "../lib/ai/plan/suggestPlan";
 import { adminAi, connectionFrom, readAiSetup, removeAi, saveAiSettings } from "../lib/ai/settings";
 import { currentUser } from "../lib/auth/permissions";
 import { parseJsonBody } from "../lib/http/parseBody";
@@ -62,5 +63,15 @@ export function postAiChat(ctx: AppContext) {
     const input = await readChatForm(c.req.raw, reads);
     c.env?.answersLate?.();
     return c.json(await answerChat(ctx, user, input, c.req.raw.signal));
+  };
+}
+
+export function postAiPlan(ctx: AppContext) {
+  return async (c: Context<AppEnv>) => {
+    const user = currentUser(c);
+    requireAi(ctx, user.id);
+    const input = aiPlanSchema.parse(await parseJsonBody(c));
+    c.env?.answersLate?.();
+    return c.json(await suggestPlan(ctx, user, input, c.req.raw.signal));
   };
 }

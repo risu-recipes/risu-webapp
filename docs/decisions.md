@@ -43,6 +43,9 @@ These choices were made on purpose. Each one comes with its reason. If one chang
   has. Failed ones do not count; an answer without a recipe and a cancelled request do, as the provider was asked.
 - **The AI chat is kept only on the device,** with one chat at a time. It holds private questions and recipes, and a
   history on the server would be one more thing to protect, back up and delete.
+- **The AI chooses planned meals from a list of at most 250 recipes.** What the wishes name comes first, then a random
+  choice in which every recipe has the same chance, saved or from Discover. More would cost more and take longer. It
+  names up to three recipes per meal, so swapping one needs no further request.
 - **Only an overloaded AI provider is asked again,** at most twice. After a reached limit another try would only use up
   more of it, which hurts most on a free account.
 - **AI texts go into the normal checks.** Nothing an AI answers is saved without the person seeing it first.

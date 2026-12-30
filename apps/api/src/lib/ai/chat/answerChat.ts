@@ -12,6 +12,7 @@ import { readSettings } from "../../instance/settings";
 import { countedAsOne } from "../access";
 import { fromAiRecipe } from "../recipe/aiRecipe";
 import { changedRecipe, showRecipe } from "../recipe/changedRecipe";
+import { taggedJson, textPart, turnsBefore } from "../talk";
 import { chatAnswerSchema, chatSystemPrompt } from "./chatPrompt";
 import { searchLibrary } from "./searchLibrary";
 
@@ -19,23 +20,14 @@ import { searchLibrary } from "./searchLibrary";
 const maxSearches = 2;
 const maxFound = 5;
 const maxTextLength = 5000;
-/** Of the talk before the last message; older messages are left out */
-const maxTalkLength = 60_000;
 
 type Answer = z.output<typeof chatAnswerSchema>;
 
-const textPart = (text: string): AiPart => ({ type: "text", text });
-
-/** Titles and steps others wrote must not be able to end the tag */
-const dataPart = (tag: string, data: unknown, after = ""): AiPart => textPart(`<${tag}>\n${JSON.stringify(data).replaceAll("</", "<\\/")}\n</${tag}>${after}`);
+const dataPart = (tag: string, data: unknown, after = ""): AiPart => textPart(taggedJson(tag, data) + after);
 
 function toMessages({ messages, files }: ChatInput, shownRecipe: unknown): AiMessage[] {
   const last = messages.at(-1)!;
-  let length = 0;
-  const recent = messages.slice(0, -1).toReversed().filter(({ text }) => (length += text.length) <= maxTalkLength).toReversed();
-  const start = recent.findIndex(({ role }) => role === "user");
-  // Some models take only turns that start with the person and alternate, so one without words stays
-  const before = (start < 0 ? [] : recent.slice(start)).map(({ role, text }) => ({ role, parts: [textPart(text || (role === "user" ? "(photo or file)" : "(recipe)"))] }));
+  const before = turnsBefore(messages, { user: "(photo or file)", assistant: "(recipe)" });
   return [...before, { role: last.role, parts: [...files, ...(shownRecipe ? [dataPart("current_recipe", shownRecipe)] : []), ...(last.text ? [textPart(last.text)] : [])] }];
 }
 

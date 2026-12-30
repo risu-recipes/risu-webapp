@@ -1,11 +1,13 @@
 import type { AiChatAnswer, AiChatInput } from "@risu/shared/ai";
 import type { Recipe, RecipeMeta, RecipeSummary } from "@risu/shared/recipe";
+import type { PlanRequest, SuggestedPlan } from "./aiPlan";
 import type { RecipeDraft } from "@/models/recipe";
 import { aiChatMessages } from "@risu/shared/ai";
 import { recipeInputSchema } from "@risu/shared/recipe";
 import { generateId } from "../idUtils";
 import { ownerName } from "../ownerName";
 import { toRecipeInput } from "../recipeUtils/recipeInput";
+import { isPlanRequest, isSuggestedPlan } from "./aiPlan";
 import { recipeChanges } from "./recipeChanges";
 
 /** A stored recipe the chat is about, as it was when it came in */
@@ -22,6 +24,8 @@ export interface UserMessage {
   /** How many photos and PDFs went with it; they are not kept */
   files: number;
   attached?: AttachedRecipe;
+  /** Asks to fill the meal plan */
+  plan?: PlanRequest;
 }
 
 /** A new recipe, or changes of the stored one in `of` */
@@ -38,6 +42,7 @@ export interface AiMessage {
   text: string;
   found: RecipeSummary[];
   recipe?: SuggestedRecipe;
+  plan?: SuggestedPlan;
 }
 
 export type ChatMessage = UserMessage | AiMessage;
@@ -46,8 +51,8 @@ export type ChatMessage = UserMessage | AiMessage;
 export function isChatMessage(value: unknown): value is ChatMessage {
   const message = value as Partial<ChatMessage> | null;
   if (typeof message?.id !== "string" || typeof message.text !== "string") return false;
-  if (message.role === "user") return message.attached === undefined || isAttachedRecipe(message.attached);
-  if (message.role !== "assistant" || !Array.isArray(message.found)) return false;
+  if (message.role === "user") return (message.attached === undefined || isAttachedRecipe(message.attached)) && (message.plan === undefined || isPlanRequest(message.plan));
+  if (message.role !== "assistant" || !Array.isArray(message.found) || (message.plan !== undefined && !isSuggestedPlan(message.plan))) return false;
   const { recipe } = message;
   return recipe === undefined || (isDraft(recipe?.content) && [recipe.of, recipe.saved].every((stored) => stored === undefined || isAttachedRecipe(stored)));
 }
@@ -97,10 +102,12 @@ export function toAiMessage({ text, found, recipe }: AiChatAnswer, messages: Cha
   return { ...message, recipe: { content, of } };
 }
 
-/** An older card about the same stored recipe would take back what a later one changed */
+/** An older card about the same stored recipe, or about the meal plan, would take back what a later one changed */
 export function isOutdated(messages: ChatMessage[], messageId: string): boolean {
   const index = messages.findIndex(({ id }) => id === messageId);
   const message = messages[index];
-  const recipeId = message?.role === "assistant" ? message.recipe?.of?.id : undefined;
+  if (message?.role !== "assistant") return false;
+  if (message.plan) return messages.slice(index + 1).some((later) => later.role === "assistant" && later.plan !== undefined);
+  const recipeId = message.recipe?.of?.id;
   return recipeId !== undefined && messages.slice(index + 1).some((later) => later.role === "assistant" && later.recipe?.of?.id === recipeId);
 }

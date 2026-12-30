@@ -427,6 +427,22 @@ the format of `POST /api/v1/recipes`. The server keeps nothing of a chat, so eve
   keeps its ids
 - `found`: recipes of your library that match what you asked for
 
+`POST /api/v1/ai/plan` suggests recipes for the meal plan and plans nothing itself. It takes JSON:
+
+- `days` (1 to 14, from the plan's today) and `slotIds`: the meals to fill
+- `followRules`: use the plan's rules. Without them, and in slots no rule applies to, any recipe that suits the diets and
+  allergies of everyone in the plan can be picked
+- `includeDiscover`: also pick recipes of Discover nobody in the plan has
+- `fromScratch`: also suggest something for meals that are planned already
+- `messages` (optional): wishes and the talk so far, as in the chat
+- `current` (optional): the meals of the last suggestion as `date`, `slotId`, `recipeId` and `serverKey`, to have some changed
+
+The answer has a `text`, the `meals`, each with a `date`, a `slotId`, one to three `options` (recipes, best first) and the
+entry it `replaces` (`entryId` and `title`, or null), and how many meals stay `unfilled`. It fails with
+`plan_nothing_to_fill` (409) when all these meals are planned and with `plan_no_recipes` (409) when no recipe suits them.
+When there are no recipes at all, it is `plan_without_recipes` (409).
+Put the picks in the plan with `POST /api/v1/meal-plan/meals`.
+
 You can have two requests to AI running at once; a third is refused with `rate_limited`.
 
 | Error | Status | Cause |
@@ -725,6 +741,13 @@ whole range (for a `copy`, `recipeId` is the id of the copy). Entries of the rec
 their planned servings (their own, else the recipe's), and only what the number has beyond them is added. If they cover the number, nothing is added, and the other
 entries of the recipe in the range are then counted and `skipped` as well. `added` names per recipe the `servings` this
 call put on the list and their `amountMultiplier`.
+
+`POST /api/v1/meal-plan/meals` (`meal_plan:write`) puts up to 112 recipes in the plan at once: `meals`, each with `date`,
+`slotId`, `recipeId`, a `serverKey` for a recipe from elsewhere, and `replaces`, the entry the slot holds (`entryId` and
+`title`) or null for a free one. A meal is skipped when that is no longer so, when somebody in the plan cannot see the recipe, or when a
+recipe from elsewhere is gone or turns out not to suit somebody. The answer has the numbers `added` and `skipped` and an
+`undoId`. `POST /api/v1/meal-plan/meals/undo` with it brings back what was there before, except where somebody changed an
+added meal. It works once, for 30 minutes, for the person who added them, and not after a restart of the server.
 
 `GET /api/v1/meal-plan/matches?date=2026-12-25&slotId=...&limit=5` (`meal_plan:read` and `recipes:read`) answers
 `{ "matches": [{ "recipe", "useUp" }], "total" }`: the recipes the plan's rules allow for that slot and day, exactly

@@ -1,5 +1,7 @@
+import type { DiscoverRecipe } from "./community";
 import type { ImportedRecipeResult, RecipeInput, RecipeSummary } from "./recipe";
 import { z } from "zod";
+import { calendarDateSchema, maxSlots } from "./mealPlan";
 import { recipeInputSchema } from "./recipe";
 import { idSchema } from "./schemaParts";
 
@@ -102,11 +104,13 @@ export type AiImportResult = (ImportedRecipeResult & { estimated: AiEstimate[] }
 /** Messages the AI gets to see of a longer chat */
 export const aiChatMessages = 30;
 
+const chatMessage = z.strictObject({ role: z.enum(["user", "assistant"]), text: z.string().trim().max(aiImportLimits.textLength) });
+
 /** `POST /api/v1/ai/chat`, the field `chat` as JSON. The server keeps nothing, so each request brings the whole talk */
 export const aiChatSchema = z
   .strictObject({
     /** Files belong to the last one, which may then be empty */
-    messages: z.array(z.strictObject({ role: z.enum(["user", "assistant"]), text: z.string().trim().max(aiImportLimits.textLength) })).min(1).max(aiChatMessages),
+    messages: z.array(chatMessage).min(1).max(aiChatMessages),
     /** What the talk is about right now: a stored recipe or the last draft, with the changes so far */
     recipe: recipeInputSchema.optional(),
   })
@@ -120,4 +124,49 @@ export interface AiChatAnswer {
   recipe: { content: RecipeInput; isNew: boolean } | null;
   /** Of the person's library */
   found: RecipeSummary[];
+}
+
+/** From the plan's today on */
+export const aiPlanDays = 14;
+/** The pick of a meal and what else would fit */
+export const aiPlanOptions = 3;
+
+/** `POST /api/v1/ai/plan` */
+export const aiPlanSchema = z
+  .strictObject({
+    days: z.number().int().min(1).max(aiPlanDays),
+    slotIds: z.array(idSchema).min(1).max(maxSlots),
+    /** Off: only what everyone in the plan needs still counts */
+    followRules: z.boolean(),
+    /** For all rules, whatever they say themselves */
+    includeDiscover: z.boolean(),
+    /** Also new meals for slots that hold something */
+    fromScratch: z.boolean(),
+    /** The talk about this plan. Wishes are optional, so it or its last text may be empty */
+    messages: z.array(chatMessage).max(aiChatMessages).default([]),
+    /** The suggestion as shown, to change something in it */
+    current: z
+      .array(z.strictObject({ date: calendarDateSchema, slotId: idSchema, recipeId: idSchema, serverKey: z.string().min(1).max(100).optional() }))
+      .max(aiPlanDays * maxSlots)
+      .default([]),
+  })
+  .refine(({ messages }) => messages.length === 0 || messages.at(-1)?.role === "user", { path: ["messages"], message: "The last message must be from the user" });
+export type AiPlanInput = z.output<typeof aiPlanSchema>;
+
+export interface AiPlanMeal {
+  date: string;
+  slotId: string;
+  /** The best first, then what to swap it for */
+  options: DiscoverRecipe[];
+  /** What the slot holds now */
+  replaces: { entryId: string; title: string } | null;
+}
+
+/** Nothing is planned yet, see `addMealsSchema` */
+export interface AiPlanAnswer {
+  text: string;
+  /** In date and slot order */
+  meals: AiPlanMeal[];
+  /** Chosen slots without a suggestion */
+  unfilled: number;
 }

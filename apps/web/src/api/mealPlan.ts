@@ -1,4 +1,6 @@
 import type {
+  AddMealsInput,
+  AddMealsResult,
   CalendarFeed,
   EntryInput,
   EntryPatch,
@@ -89,6 +91,15 @@ export function rerollEntry(id: string): Promise<MealPlanEntry> {
 /** Without a range, fills today and the days ahead */
 export function fillPlan(body: { from?: string; to?: string; regenerate?: boolean } = {}): Promise<MealPlanFillResult> {
   return request(`${base}/fill`, { method: "POST", body });
+}
+
+/** Skips what changed since `replaces` was read */
+export function addMeals(input: AddMealsInput): Promise<AddMealsResult> {
+  return request(`${base}/meals`, { method: "POST", body: input });
+}
+
+export async function undoMeals(undoId: string): Promise<void> {
+  await request(`${base}/meals/undo`, { method: "POST", body: { undoId } });
 }
 
 export function addRangeToList(input: PlanToListInput): Promise<PlanToListResult> {

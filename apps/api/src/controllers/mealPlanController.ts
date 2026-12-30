@@ -1,9 +1,10 @@
 import type { Context } from "hono";
 import type { AppContext } from "../context";
-import { entryInputSchema, entryPatchSchema, fillSchema, matchesQuerySchema, planSettingsSchema, planToListSchema, rangeQuerySchema, ruleInputSchema, rulePreviewSchema, slotsSchema, suggestionsQuerySchema } from "@risu/shared/mealPlan";
+import { addMealsSchema, entryInputSchema, entryPatchSchema, fillSchema, matchesQuerySchema, planSettingsSchema, planToListSchema, rangeQuerySchema, ruleInputSchema, rulePreviewSchema, slotsSchema, suggestionsQuerySchema, undoMealsSchema } from "@risu/shared/mealPlan";
 import { currentUser } from "../lib/auth/permissions";
 import { parseJsonBody } from "../lib/http/parseBody";
 import { pathParam } from "../lib/http/pathParam";
+import { addMeals } from "../lib/mealPlan/addMeals";
 import { disableCalendarFeed, getCalendarFeed, renewCalendarFeed } from "../lib/mealPlan/calendarFeed";
 import { addEntry, clearEntry, getPlanView, patchEntry, rerollEntry } from "../lib/mealPlan/entries";
 import { fillPlan } from "../lib/mealPlan/fill";
@@ -11,6 +12,7 @@ import { matchesFor } from "../lib/mealPlan/matches";
 import { updateSettings, updateSlots } from "../lib/mealPlan/plans";
 import { createRule, deleteRule, listRules, previewRule, replaceRule } from "../lib/mealPlan/rules";
 import { addRangeToShoppingList } from "../lib/mealPlan/toShoppingList";
+import { undoMeals } from "../lib/mealPlan/undoMeals";
 import { suggestionsFor } from "../lib/mealPlan/useUp";
 
 export function getPlan(ctx: AppContext) {
@@ -53,6 +55,17 @@ export function removeRule(ctx: AppContext) {
 
 export function postEntry(ctx: AppContext) {
   return async (c: Context) => c.json(await addEntry(ctx, currentUser(c).id, entryInputSchema.parse(await parseJsonBody(c))), 201);
+}
+
+export function postMeals(ctx: AppContext) {
+  return async (c: Context) => c.json(await addMeals(ctx, currentUser(c).id, addMealsSchema.parse(await parseJsonBody(c))));
+}
+
+export function postUndoMeals(ctx: AppContext) {
+  return async (c: Context) => {
+    undoMeals(ctx, currentUser(c).id, undoMealsSchema.parse(await parseJsonBody(c)).undoId);
+    return c.body(null, 204);
+  };
 }
 
 export function patchOneEntry(ctx: AppContext) {

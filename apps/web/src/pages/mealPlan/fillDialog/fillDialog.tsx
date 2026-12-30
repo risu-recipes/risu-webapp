@@ -8,6 +8,7 @@ import { AsyncButton } from "@/components/buttons/asyncButton/asyncButton";
 import { ResponsiveDialog } from "@/components/dialogs/responsiveDialog/responsiveDialog";
 import { useAsync } from "@/hooks/useAsync";
 import { rangeLabel } from "@/utils/dates/dayLabels";
+import { FillWithAi } from "./fillWithAi";
 
 interface FillDialogProps {
   /** The days to fill, none before today; null when the month shown is over */
@@ -31,8 +32,9 @@ export const FillDialog: FC<FillDialogProps> = ({ range, isPending, onFill, onCl
   if (rules?.length === 0) {
     return (
       <ResponsiveDialog isOpen onOpenChange={(isOpen) => !isOpen && onClose()} title={t("fill.title")}>
-        <ResponsiveDialog.Body>
+        <ResponsiveDialog.Body className="flex flex-col gap-3">
           <p>{t("rules.empty")}</p>
+          <FillWithAi />
         </ResponsiveDialog.Body>
         <ResponsiveDialog.Footer className="footer-split">
           <ResponsiveDialog.Cancel onPress={onClose} />
@@ -49,6 +51,7 @@ export const FillDialog: FC<FillDialogProps> = ({ range, isPending, onFill, onCl
       <ResponsiveDialog.Body className="flex flex-col gap-3">
         <p>{range ? t("fill.range", { range: rangeLabel(range.from, range.to) }) : t("fill.past")}</p>
         <p className="hint">{t("fill.hint")}</p>
+        <FillWithAi />
       </ResponsiveDialog.Body>
       <ResponsiveDialog.Footer className="footer-main-below">
         <ResponsiveDialog.Cancel onPress={onClose} />

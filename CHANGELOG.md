@@ -23,6 +23,8 @@ and versions follow [Semantic Versioning](https://semver.org/).
   often. Without a key, people can use their own AI chat as before.
 - AI chat: ask for a new recipe, find one of yours, or change a recipe with "Edit with AI". You see every change before
   you save it.
+- Fill the meal plan with AI: say what you feel like, and it suggests meals from your recipes and Discover that follow your
+  rules and suit everyone in the household. Swap single meals, then add them all with one tap; undo brings the old plan back.
 - The + asks how to add a recipe: manually, from a link or with AI. So does "Add recipe" on the empty recipe list.
 - The squirrel in the logo at the top left looks up when you hover over it.
 

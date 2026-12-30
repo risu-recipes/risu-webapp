@@ -60,7 +60,7 @@ function findEntry(db: Reader, plan: MealPlanRow, id: string): MealPlanEntryRow 
 }
 
 /** Another server may have been asked since `plan` was read: the person may use another household's plan now, or the slot be gone */
-function assertSamePlan(ctx: ServiceCtx, plan: MealPlanRow, userId: string, slotId?: string): void {
+export function assertSamePlan(ctx: ServiceCtx, plan: MealPlanRow, userId: string, slotId?: string): void {
   if (planFor(ctx, userId).id !== plan.id) {
     throw new CodedHttpException(409, "plan_changed", "You use another meal plan now; load it again");
   }

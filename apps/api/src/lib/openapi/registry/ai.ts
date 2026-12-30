@@ -1,7 +1,8 @@
-import type { AdminAi, AiAvailability, AiChatAnswer, AiModel } from "@risu/shared/ai";
-import { aiAccessModes, aiChatMessages, aiConnectionSchema, aiEstimates, aiImportLimits, aiProviders, aiSettingsSchema } from "@risu/shared/ai";
+import type { AdminAi, AiAvailability, AiChatAnswer, AiModel, AiPlanAnswer } from "@risu/shared/ai";
+import { aiAccessModes, aiChatMessages, aiConnectionSchema, aiEstimates, aiImportLimits, aiPlanSchema, aiProviders, aiSettingsSchema } from "@risu/shared/ai";
 import { importedRecipeSchema, recipeInputSchema } from "@risu/shared/recipe";
 import { z } from "zod";
+import { discoverRecipeSchema } from "../communitySchemas";
 import { tagged } from "../routeDoc";
 import { answer, named, recipeSummarySchema } from "../schemas";
 
@@ -64,6 +65,20 @@ const chatAnswer = answer<AiChatAnswer>()(
   })
 );
 
+const planAnswer = answer<AiPlanAnswer>()(
+  "AiPlanAnswer",
+  z.object({
+    text: z.string(),
+    meals: z.array(z.object({
+      date: z.string(),
+      slotId: z.string(),
+      options: z.array(discoverRecipeSchema).describe("The best first, then what to swap it for"),
+      replaces: z.object({ entryId: z.string(), title: z.string() }).nullable().describe("What the slot holds now"),
+    })),
+    unfilled: z.number().int().describe("Chosen slots without a suggestion"),
+  })
+);
+
 export const aiRoutes = [
   ai.get("/api/v1/ai", "What you can do with AI here", "session", { response: availability }),
   ai.post("/api/v1/ai/import", "Turn photos, a PDF, a text, a link or an idea into a recipe", "session", {
@@ -76,6 +91,12 @@ export const aiRoutes = [
     description: `The body is \`multipart/form-data\` with \`chat\` as JSON and up to ${aiImportLimits.files} \`files\` for the last message (${aiImportLimits.totalMb} MB together). \`chat\` has the \`messages\` so far (at most ${aiChatMessages}, each with \`role\` and \`text\`) and optionally the \`recipe\` it is about. Nothing is saved, not even the chat. Counts as one request, unless it fails, and fails like \`POST /ai/import\`. Limited per user.`,
     body: "form",
     response: chatAnswer,
+    rateLimited: true,
+  }),
+  ai.post("/api/v1/ai/plan", "Suggest recipes for the meal plan", "session", {
+    description: "Picks only from recipes everyone in the plan can see and that suit everyone. Nothing is planned: send the picks to `POST /meal-plan/meals`. Counts as one request, unless it fails, and fails like `POST /ai/import`, with `plan_nothing_to_fill` when all chosen meals are planned and with `plan_no_recipes` when no recipe suits them, or `plan_without_recipes` when there are none at all. Limited per user.",
+    body: aiPlanSchema,
+    response: planAnswer,
     rateLimited: true,
   }),
 ];

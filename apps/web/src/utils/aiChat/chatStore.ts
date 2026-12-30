@@ -1,12 +1,15 @@
-import type { AttachedRecipe, ChatMessage, UserMessage } from "./aiChat";
+import type { AiMessage, AttachedRecipe, ChatMessage, UserMessage } from "./aiChat";
+import type { PlanRequest, SuggestedMeal } from "./aiPlan";
 import { useSyncExternalStore } from "react";
-import { chatWithAi } from "@/api/ai";
+import { chatWithAi, planWithAi } from "@/api/ai";
 import { getRecipe } from "@/api/recipes";
 import { i18n } from "@/i18n/i18n";
 import { apiErrorMessage } from "../apiErrorMessage";
 import { readRecord, removeStored, writeJson } from "../deviceStorage";
 import { generateId } from "../idUtils";
 import { attachedRecipe, chatRequest, isAttachedRecipe, isChatMessage, toAiMessage } from "./aiChat";
+import { isAboutPlan, planInput, swapMeal, toPlanMessage } from "./aiPlan";
+import { clearPlanChoice } from "./planChoice";
 
 const storageKey = "risu.aiChat";
 /** Recipes make messages large, and a browser stores only a few megabytes */
@@ -17,6 +20,8 @@ export interface ChatState {
   /** Goes with the next message */
   attached: AttachedRecipe | null;
   text: string;
+  /** Shows the options for filling the meal plan; the next message then fills it */
+  isPlanning: boolean;
   /** Shown as sent, but part of the chat only once it is answered */
   waiting: UserMessage | null;
   problem: string | null;
@@ -24,7 +29,7 @@ export interface ChatState {
   asked: number;
 }
 
-const empty: ChatState = { messages: [], attached: null, text: "", waiting: null, problem: null, asked: 0 };
+const empty: ChatState = { messages: [], attached: null, text: "", isPlanning: false, waiting: null, problem: null, asked: 0 };
 
 function stored(): Pick<ChatState, "messages" | "attached" | "waiting"> {
   const { messages, attached, waiting } = readRecord<unknown>(storageKey);
@@ -38,7 +43,7 @@ function stored(): Pick<ChatState, "messages" | "attached" | "waiting"> {
 /** A message that was waiting when the page was closed comes back into the field */
 function restored(): ChatState {
   const { messages, attached, waiting } = stored();
-  return { ...empty, messages, attached: attached ?? waiting?.attached ?? null, text: waiting?.text ?? "" };
+  return { ...empty, messages, attached: attached ?? waiting?.attached ?? null, text: waiting?.text ?? "", isPlanning: waiting?.plan !== undefined };
 }
 
 /** When the storage is full, the older half goes, so a reload does not bring back an old chat */
@@ -70,32 +75,53 @@ export const useChat = (): ChatState => useSyncExternalStore(subscribe, read);
 
 export const setChatText = (text: string) => change({ text });
 
-export const attachToChat = (attached: AttachedRecipe | null) => change({ attached });
+export const attachToChat = (attached: AttachedRecipe | null) => change({ attached, isPlanning: false });
+
+export const planInChat = (isPlanning = true) => change({ isPlanning, attached: null });
 
 /** What was sent comes back, before what was typed meanwhile */
-function takeBack({ text, attached }: UserMessage, problem: string | null) {
-  const { text: typed, attached: next, asked } = read();
-  change({ waiting: null, problem, text: [text, typed].filter(Boolean).join("\n"), attached: next ?? attached ?? null, asked: asked + 1 });
+function takeBack({ text, attached, plan }: UserMessage, problem: string | null) {
+  const { text: typed, attached: next, isPlanning, asked } = read();
+  change({ waiting: null, problem, text: [text, typed].filter(Boolean).join("\n"), attached: next ?? attached ?? null, isPlanning: isPlanning || plan !== undefined, asked: asked + 1 });
 }
 
-/** `files` are made ready only now, which takes a moment. True once there is an answer */
-export async function sendToAi(text: string, files: { count: number; load: () => Promise<Blob[]> } = { count: 0, load: async () => [] }): Promise<boolean> {
+interface Attachments {
+  /** Made ready only when sent, which takes a moment */
+  files?: { count: number; load: () => Promise<Blob[]> };
+  plan?: PlanRequest;
+}
+
+/** Changes to suggested meals go where those came from */
+async function askAi(talk: ChatMessage[], load: () => Promise<Blob[]>, signal: AbortSignal): Promise<(latest: ChatMessage[]) => AiMessage> {
+  const message = talk.at(-1) as UserMessage;
+  const isChangingPlan = !message.attached && message.files === 0 && isAboutPlan(talk.slice(0, -1));
+  const plan = message.plan || isChangingPlan ? planInput(talk) : null;
+  if (plan) {
+    const answer = await planWithAi(plan, signal);
+    return (latest) => toPlanMessage(answer, latest);
+  }
+  const files = await load();
+  signal.throwIfAborted();
+  const answer = await chatWithAi(chatRequest(talk), files, signal);
+  return (latest) => toAiMessage(answer, latest);
+}
+
+/** True once there is an answer */
+export async function sendToAi(text: string, { files = { count: 0, load: async () => [] }, plan }: Attachments = {}): Promise<boolean> {
   const { messages, attached, waiting, text: typed } = read();
   if (waiting) return false;
-  const message: UserMessage = { id: generateId(), role: "user", text: text.trim(), files: files.count, ...(attached ? { attached } : {}) };
+  const message: UserMessage = { id: generateId(), role: "user", text: text.trim(), files: files.count, ...(attached ? { attached } : {}), ...(plan ? { plan } : {}) };
   const controller = new AbortController();
   request = controller;
-  change({ waiting: message, attached: null, text: typed === text ? "" : typed, problem: null });
+  change({ waiting: message, attached: null, isPlanning: false, text: typed === text ? "" : typed, problem: null });
   try {
-    const sent = await files.load();
-    if (controller.signal.aborted) return false;
     const talk = [...messages, message];
-    const answer = await chatWithAi(chatRequest(talk), sent, controller.signal);
+    const toMessage = await askAi(talk, files.load, controller.signal);
     if (controller.signal.aborted) return false;
     // A recipe of the talk may have been saved meanwhile; its changes then go on from there
     const now = read();
     const latest = talk.map((said) => now.messages.find(({ id }) => id === said.id) ?? said);
-    change({ messages: [...now.messages, message, toAiMessage(answer, latest)], waiting: null, asked: now.asked + 1 });
+    change({ messages: [...now.messages, message, toMessage(latest)], waiting: null, asked: now.asked + 1 });
     return true;
   } catch (error) {
     if (controller.signal.aborted) return false;
@@ -114,17 +140,23 @@ export function stopAi() {
 /** Returns how to bring the old chat back */
 export function startNewChat(): () => void {
   stopAi();
-  const { messages, attached, text } = read();
+  const { messages, attached, text, isPlanning } = read();
   change(empty);
   return () => {
     request?.abort();
-    change({ ...empty, messages, attached, text });
+    change({ ...empty, messages, attached, text, isPlanning });
   };
 }
 
-export function markSaved(messageId: string, saved: AttachedRecipe) {
-  change({ messages: read().messages.map((message) => (message.id === messageId && message.role === "assistant" && message.recipe ? { ...message, recipe: { ...message.recipe, saved } } : message)) });
-}
+const changeAnswer = (messageId: string, changed: (message: AiMessage) => AiMessage) =>
+  change({ messages: read().messages.map((message) => (message.id === messageId && message.role === "assistant" ? changed(message) : message)) });
+
+export const markSaved = (messageId: string, saved: AttachedRecipe) =>
+  changeAnswer(messageId, (message) => (message.recipe ? { ...message, recipe: { ...message.recipe, saved } } : message));
+
+export const swapInPlan = (messageId: string, meal: SuggestedMeal) => changeAnswer(messageId, (message) => (message.plan ? { ...message, plan: swapMeal(message.plan, meal) } : message));
+
+export const markPlanAdded = (messageId: string, isAdded: boolean) => changeAnswer(messageId, (message) => (message.plan ? { ...message, plan: { ...message.plan, isAdded } } : message));
 
 /** For a suggestion that was saved elsewhere, such as in the editor */
 export async function markSavedAs(messageId: string, recipeId: string, viewerId: string | undefined) {
@@ -140,6 +172,7 @@ function forgetChat() {
 /** For the next account on this device */
 export function clearChat() {
   removeStored(storageKey);
+  clearPlanChoice();
   forgetChat();
 }
 

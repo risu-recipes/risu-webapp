@@ -14,10 +14,13 @@ import { ChatStart } from "./chatStart";
 import { Composer } from "./composer/composer";
 import { MessageList } from "./messages/messageList";
 import { NewChatButton } from "./newChatButton";
+import { PlanOptions } from "./planOptions/planOptions";
+import { usePlanOptions } from "./planOptions/usePlanOptions";
 
 export const AiChat: FC = () => {
   const { t } = useTranslation("ai");
-  const { messages, waiting, attached, problem, asked } = useChat();
+  const { messages, waiting, attached, isPlanning, problem, asked } = useChat();
+  const planOptions = usePlanOptions(isPlanning);
   const { data: ai, error, retry } = useAsync(getAi, asked);
   const filesRef = useRef<HTMLInputElement>(null);
   const isEmpty = messages.length === 0 && !waiting;
@@ -30,12 +33,13 @@ export const AiChat: FC = () => {
     <SubPage
       title={t("chat.title")}
       pageFooter={false}
-      headerEnd={<NewChatButton isDisabled={isEmpty && !attached} />}
-      footer={ai && <Composer ai={ai} filesRef={filesRef} isUsedUp={isUsedUp} />}
+      headerEnd={<NewChatButton isDisabled={isEmpty && !attached && !isPlanning} />}
+      footer={ai && <Composer ai={ai} filesRef={filesRef} planning={isPlanning ? planOptions : undefined} isUsedUp={isUsedUp} />}
     >
       {!isEmpty && <MessageList messages={messages} waiting={waiting} />}
       {!ai && isEmpty && <InlineLoading />}
-      {ai && isEmpty && !attached && <ChatStart ai={ai} onPhoto={() => filesRef.current?.click()} onAsk={(text) => void sendToAi(text)} isDisabled={isUsedUp} />}
+      {isPlanning && <PlanOptions state={planOptions} />}
+      {ai && isEmpty && !attached && !isPlanning && <ChatStart ai={ai} onPhoto={() => filesRef.current?.click()} onAsk={(text) => void sendToAi(text)} isDisabled={isUsedUp} />}
       {problem && <Notice status="danger">{problem}</Notice>}
       {isUsedUp && <Notice status="warning">{t("limitReached")}</Notice>}
     </SubPage>

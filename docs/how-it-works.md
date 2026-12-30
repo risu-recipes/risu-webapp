@@ -137,6 +137,13 @@ Recipes and collections have one of three visibilities. New ones are private.
   changed since, saving asks to look at it again. The provider gets the messages, the recipe in question and, when somebody asks for their own recipes,
   titles and facts of those that match. The chat stays on the device and is gone after signing out; the server keeps
   nothing of it.
+- **Filling the plan with AI:** from "Fill" in the meal plan or in the AI chat, for up to 14 days from today. The AI
+  chooses among the recipes a rule could pick too, or with "Follow my rules" off among all of them; it invents none. The
+  server gives it only recipes that everyone in the plan can see and that suit everyone's diet and allergies, whatever is
+  switched off, and checks its answer again. Only a rule that ignores dietary needs is followed as written. The provider
+  gets the recipes' titles, times, categories and main ingredients, and the names of meals that stay, but not who eats
+  there or what they need. The plan changes only after a tap. Meals somebody changed meanwhile are skipped, and undo
+  (for half an hour, until the server restarts) brings back everything that was replaced.
 
 ## Copies, saved recipes and share links
 

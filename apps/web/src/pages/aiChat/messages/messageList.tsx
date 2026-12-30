@@ -1,8 +1,9 @@
 import type { ChatMessage, UserMessage as UserMessageData } from "@/utils/aiChat/aiChat";
 import { Spinner } from "@heroui/react";
-import { memo, useEffect } from "react";
+import { memo } from "react";
 import { useTranslation } from "react-i18next";
 import { isOutdated } from "@/utils/aiChat/aiChat";
+import { useScrollToEnd } from "../useScrollToEnd";
 import { AiMessage } from "./aiMessage";
 import { UserMessage } from "./userMessage";
 
@@ -15,10 +16,7 @@ interface MessageListProps {
 export const MessageList = memo(({ messages, waiting }: MessageListProps) => {
   const { t } = useTranslation("ai");
   const lastId = waiting?.id ?? messages.at(-1)?.id;
-  useEffect(() => {
-    // In braces, since newer browsers return a promise here
-    window.scrollTo({ top: document.documentElement.scrollHeight });
-  }, [lastId]);
+  useScrollToEnd(lastId);
 
   return (
     <div role="log" aria-label={t("chat.title")} className="flex flex-col gap-4">
