@@ -47,12 +47,13 @@ export function dateInZone(instant: Date, timeZone: string): string {
   return clockInZone(instant, timeZone).date;
 }
 
-/** Like `2026-12-16T18:30+01:00` */
+/** Like `2026-12-16T18:30:00+01:00`, to the minute */
 export function isoInZone(instant: Date, timeZone: string): string {
   const { date, time } = clockInZone(instant, timeZone);
-  const minutes = Math.round((Date.parse(`${date}T${time}:00Z`) - instant.getTime()) / 60_000);
+  // The clock leaves out the seconds, so the difference is up to a minute too small
+  const minutes = Math.ceil((Date.parse(`${date}T${time}:00Z`) - instant.getTime()) / 60_000);
   const part = (value: number) => String(value).padStart(2, "0");
-  return `${date}T${time}${minutes < 0 ? "-" : "+"}${part(Math.floor(Math.abs(minutes) / 60))}:${part(Math.abs(minutes) % 60)}`;
+  return `${date}T${time}:00${minutes < 0 ? "-" : "+"}${part(Math.floor(Math.abs(minutes) / 60))}:${part(Math.abs(minutes) % 60)}`;
 }
 
 /** A DST-skipped time moves later (02:30 to 03:30); a doubled one always resolves the same way */

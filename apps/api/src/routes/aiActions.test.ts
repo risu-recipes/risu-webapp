@@ -158,6 +158,15 @@ describe("changes suggested in the AI chat", () => {
     expect(sentIn(2)).toContain("2026-02-01");
   });
 
+  it("tells the time so that the tools take it back", async () => {
+    const soup = await add(user, "Leek soup");
+    ai.willAnswer(chatAnswer);
+    await ask("Hi");
+    const [now] = JSON.stringify(ai.calls[0]!.body).match(/(?<=day, )\S+(?= for the person)/)!;
+    answers(uses("mark_cooked", { id: "current", cookedAt: now }));
+    expect((await ask("I cooked it just now", { recipeId: soup.id })).actions).toHaveLength(1);
+  });
+
   it("lets the AI put a wrong suggestion right, and suggests nothing of it before", async () => {
     answers(uses("add_shopping_items", { items: [{ name: "Milk" }] }), uses("delete_shopping_item", { id: "item9" }), uses("mark_cooked", "{"), uses("add_shopping_items", { items: [] }));
     answers(uses("add_shopping_items", { items: [{ name: "Milk" }] }));

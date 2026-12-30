@@ -9,9 +9,16 @@ describe("calendar dates", () => {
 
   it("writes a moment as a zone's clock shows it", () => {
     const instant = new Date("2026-12-31T23:30:20Z");
-    expect(isoInZone(instant, "Europe/Berlin")).toBe("2027-01-01T00:30+01:00");
-    expect(isoInZone(instant, "America/St_Johns")).toBe("2026-12-31T20:00-03:30");
-    expect(isoInZone(instant, "UTC")).toBe("2026-12-31T23:30+00:00");
+    expect(isoInZone(instant, "Europe/Berlin")).toBe("2027-01-01T00:30:00+01:00");
+    expect(isoInZone(instant, "America/St_Johns")).toBe("2026-12-31T20:00:00-03:30");
+    expect(isoInZone(instant, "UTC")).toBe("2026-12-31T23:30:00+00:00");
+  });
+
+  it("keeps the offset of a zone late in a minute", () => {
+    const instant = new Date("2026-12-31T23:30:59.999Z");
+    expect(isoInZone(instant, "Europe/Berlin")).toBe("2027-01-01T00:30:00+01:00");
+    expect(isoInZone(instant, "America/St_Johns")).toBe("2026-12-31T20:00:00-03:30");
+    expect(isoInZone(instant, "UTC")).toBe("2026-12-31T23:30:00+00:00");
   });
 
   it("validates real dates only", () => {
