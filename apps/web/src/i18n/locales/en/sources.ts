@@ -48,7 +48,7 @@ const sources = {
     saved: "Saved",
     saveFailed: "Could not save.",
     removeTitle: "Remove {{name}}?",
-    removeText: "Its recipes are gone from Discover. Copies people saved stay.",
+    removeText: "Its recipes are gone from Discover. Saved copies and planned meals stay.",
     removed: "{{name}} removed",
     removeFailed: "Could not remove the source.",
     notFoundTitle: "This source does not exist",
