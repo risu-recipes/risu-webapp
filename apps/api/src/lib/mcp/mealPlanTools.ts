@@ -42,6 +42,9 @@ const ruleFilters = {
   maxDifficulty: rule.maxDifficulty.describe("Highest difficulty from 0 to 5; null for any"),
   noRepeatDays: rule.noRepeatDays.describe("Skip recipes planned within this many days before or after the date; null to allow repeats"),
   notCookedDays: rule.notCookedDays.describe("Skip recipes cooked in the last this many days; null for no limit"),
+  diet: rule.diet.describe("Only recipes that fit this diet; null for any. Comes on top of the diets and allergies of everyone in the plan, which always count"),
+  avoids: rule.avoids.describe("Only recipes without any of these contents, also on top of everyone's own"),
+  ignoreDietaryNeeds: rule.ignoreDietaryNeeds.describe("Whether the rule ignores everyone's diets and allergies and only follows its own diet and avoids; off by default. Ask the user before you switch it on"),
 };
 const ruleName = rule.name.describe("A short name, like \"Quick dinners\"");
 const ruleInput = z.strictObject({ name: ruleName, ...ruleFilters });
@@ -71,7 +74,7 @@ function registerPlanReads(server: McpServer, caller: McpCaller): void {
     "get_meal_plan",
     {
       title: "Get the meal plan",
-      description: "Returns your meal plan (your household's while you are in one) for a range of dates, both ends included, at most 62 days: the slots (breakfast, dinner ...) and the entries with their recipe or text.",
+      description: "Returns your meal plan (your household's while you are in one) for a range of dates, both ends included, at most 62 days: the slots (breakfast, dinner ...) and the entries with their recipe or text. unsuitableFor names who can't eat a planned recipe and what it contains that they avoid.",
       scope: "meal_plan:read",
       input: rangeQuerySchema,
       readOnly: true,
@@ -118,7 +121,7 @@ function registerEntryTools(server: McpServer, caller: McpCaller): void {
       description:
         "Puts a recipe (recipeId) or a free text (title) into a slot on a date, replacing what the slot holds. Slot ids come from get_meal_plan. " +
         "Optionally add servings (what the shopping list starts at; without it the recipe's own servings count) and a note. " +
-        "Never plan an existing recipe as text. A household plans only recipes all its members can see: for private ones ask the user once whether to share them, then set their visibility to household with update_recipe and add them.",
+        "Never plan an existing recipe as text. A household plans only recipes all its members can see: for private ones ask the user once whether to share them, then set their visibility to household with update_recipe and add them. unsuitableFor in the answer names who can't eat it: tell the user.",
       scope: "meal_plan:write",
       input: entryInputSchema,
       readOnly: false,
@@ -313,7 +316,7 @@ function registerRuleTools(server: McpServer, caller: McpCaller): void {
     "create_meal_plan_rule",
     {
       title: "Create a meal plan rule",
-      description: "Adds a rule that fills slots on chosen weekdays with recipes that pass its filters. Filters left out allow anything. A plan holds at most 30 rules.",
+      description: "Adds a rule that fills slots on chosen weekdays with recipes that pass its filters and suit the diets and allergies of everyone in the plan. Filters left out allow anything. A plan holds at most 30 rules.",
       scope: "meal_plan:write",
       input: ruleInput,
       readOnly: false,

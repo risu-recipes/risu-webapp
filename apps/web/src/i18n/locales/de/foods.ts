@@ -89,8 +89,6 @@ const foods: Translation<typeof en> = {
       unchecked: "Noch nicht geprüft",
       uncheckedHint: "Gib an, was darin steckt, für Ernährungsformen und Allergien.",
       inherited: "Wie {{name}}.",
-      allergens: "Allergene",
-      animals: "Vom Tier",
       or: "Oder",
       noneOfThese: "Nichts davon",
       chooseHint: "Wähle aus, was darin steckt, oder „Nichts davon“.",
@@ -100,7 +98,6 @@ const foods: Translation<typeof en> = {
         pescetarian: "Passt zu pescetarisch.",
         none: "Passt nicht zu vegan, vegetarisch oder pescetarisch.",
       },
-      done: "Fertig",
     },
     weights: {
       title: "Gewichte",

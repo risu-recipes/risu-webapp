@@ -6,6 +6,7 @@ import type { Viewer } from "../auth/permissions";
 import { categories } from "../../db/schema";
 import { categoryAliases } from "../categories/defaultCategories";
 import { getCatalog } from "../foods/catalog";
+import { unsuitableForViewer } from "../foods/dietaryNeeds";
 import { recipeFoodFields } from "../foods/recipeNutrition";
 import { ownCopiesOf } from "../recipes/ownCopies";
 
@@ -35,6 +36,7 @@ export function peerImageUrls(key: string, info: { id: string; hasCover: boolean
 }
 
 export function toCommunityRecipe(ctx: DbCtx, viewer: Viewer, server: CommunityServer, recipe: PeerRecipe): CommunityRecipe {
+  const catalog = getCatalog(ctx);
   const { categories: names, hasCover: _hasCover, stepPictureIds: _stepPictureIds, imageVersion: _imageVersion, ownerName, ...fields } = recipe;
   return {
     ...fields,
@@ -46,6 +48,7 @@ export function toCommunityRecipe(ctx: DbCtx, viewer: Viewer, server: CommunityS
     ...localCategories(ctx.db).match(names),
     ...peerImageUrls(server.key, recipe),
     // Matched here: foreign food ids mean nothing
-    ...recipeFoodFields(getCatalog(ctx), recipe),
+    ...recipeFoodFields(catalog, recipe),
+    unsuitable: unsuitableForViewer(ctx, viewer, catalog)(recipe),
   };
 }

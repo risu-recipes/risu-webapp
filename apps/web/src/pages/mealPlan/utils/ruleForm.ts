@@ -1,3 +1,4 @@
+import type { Diet, FoodContent } from "@risu/shared/foods/contents";
 import type { MealPlanRule, RuleFilters, RuleInput } from "@risu/shared/mealPlan";
 import { maxRuleNameLength } from "@risu/shared/mealPlan";
 
@@ -14,7 +15,12 @@ export interface RuleForm {
   maxDifficulty: number | null;
   noRepeatDays: number | null;
   notCookedDays: number | null;
+  diet: Diet | null;
+  avoids: FoodContent[];
+  ignoreDietaryNeeds: boolean;
 }
+
+export type RuleNeeds = Pick<RuleForm, "diet" | "avoids" | "ignoreDietaryNeeds">;
 
 export const filterDefaults = { maxTotalMinutes: 30, noRepeatDays: 14, notCookedDays: 30 } as const;
 
@@ -39,6 +45,9 @@ export function emptyRuleForm(firstSlotId: string | undefined): RuleForm {
     maxDifficulty: null,
     noRepeatDays: null,
     notCookedDays: null,
+    diet: null,
+    avoids: [],
+    ignoreDietaryNeeds: false,
   };
 }
 
@@ -47,8 +56,8 @@ export function emptyRuleForm(firstSlotId: string | undefined): RuleForm {
  * a list that failed to load cannot strip them.
  */
 export function ruleToForm(rule: MealPlanRule, known: { categoryIds: readonly string[]; labelIds: readonly string[] }): RuleForm {
-  const { name, slotIds, weekdays, categoryIds, labelId, labelScope, maxTotalMinutes, maxDifficulty, noRepeatDays, notCookedDays } = rule;
-  const form = { name, slotIds, weekdays, categoryIds, labelId, labelScope, maxTotalMinutes, maxDifficulty, noRepeatDays, notCookedDays };
+  const { name, slotIds, weekdays, categoryIds, labelId, labelScope, maxTotalMinutes, maxDifficulty, noRepeatDays, notCookedDays, diet, avoids, ignoreDietaryNeeds } = rule;
+  const form = { name, slotIds, weekdays, categoryIds, labelId, labelScope, maxTotalMinutes, maxDifficulty, noRepeatDays, notCookedDays, diet, avoids, ignoreDietaryNeeds };
   if (!rule.broken) return form;
   return {
     ...form,

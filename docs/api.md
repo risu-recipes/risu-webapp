@@ -290,6 +290,7 @@ Besides these, `export.json` has:
 - your `webhooks` (address, events and state, never the signing secret)
 - your `shareLinks` (without the links themselves, so whoever holds the file cannot open your recipes with them)
 - your `nutritionProfile` (the daily needs below, or `null`)
+- your `dietaryNeeds` ([diet and allergies](#diet-and-allergies))
 
 `GET /api/v1/me/export/check` (session only) says whether an export would start now, without counting against that
 limit: 204, or the `429 rate_limited` the export would answer. The web app asks it before it follows the export link, so
@@ -510,6 +511,21 @@ or the admin area, and it goes when the account is deleted.
   50 g scaled by the day), carbs 260 g, sugar 90 g, fat 70 g and saturated fat 20 g scaled by kcal / 2000, fibre
   30 g, salt 6 g. Without a profile the EU reference day of 2,000 kcal is used.
 
+### Diet and allergies
+
+`GET /api/v1/me/dietary-needs` answers `{ "dietaryNeeds": { "diet", "avoids" } }`. `PUT` replaces them with
+`{ "diet", "avoids" }` and answers the same; a field left out goes back to its default (`profile:read` and
+`profile:write` for keys).
+
+- `diet` is `vegan`, `vegetarian`, `pescetarian` or `null` (no special diet, the default).
+- `avoids` lists [contents](#what-foods-contain) the person must not or does not want to eat, none by default.
+- Your household can read them (`dietaryNeeds` of each member in `GET /api/v1/household`). They are never in `GET /me`,
+  public profiles or the admin area.
+- A recipe read with `GET /recipes/<id>`, also one of another server, has `unsuitable`: the contents in it that do not
+  suit you. It is empty for visitors, and lists (summaries) do not have it.
+- What a recipe contains is read from the names of its ingredients. One the food list does not know, or whose food has
+  `contains: null`, counts as suitable. The other server never learns what you do not eat.
+
 The shopping list (`GET /shopping-list` and the responses to its changes) gives each item its `food`:
 `{ "id", "aisle", "names": { "en": { "name", "plural" }, "de": {...} } }` (see [food names](#food-names)), or `null` for
 no food. The server works it out from the food list as it is at that moment:
@@ -627,6 +643,11 @@ the calendar feed go by. A personal plan uses the account's time zone (`PATCH /a
 plan uses that of its manager, named in `household.manager` (`userId`, `displayName`); without a manager it uses the
 server's.
 
+A rule only picks recipes that suit the [diet and allergies](#diet-and-allergies) of everyone in the plan. Its own `diet`
+and `avoids` come on top. With `ignoreDietaryNeeds: true` only its own two count. An entry has `unsuitableFor`, a list of
+`{ "userId", "displayName", "contents" }`: whom the recipe does not suit, and why. It is empty for a pick of a rule that
+ignores dietary needs. Planning such a recipe by hand is not refused.
+
 `POST /api/v1/meal-plan/shopping-list` (`shopping_list:write`, `meal_plan:read` and `recipes:read`) takes
 `{ "from", "to", "servings" }` and puts the recipes planned in those days (62 at most) on the shopping list, each scaled
 to the servings of its entries. It answers `{ "list", "added", "skipped" }`. An entry is counted once: one that an
@@ -640,7 +661,7 @@ call put on the list and their `amountMultiplier`.
 
 `GET /api/v1/meal-plan/matches?date=2026-12-25&slotId=...&limit=5` (`meal_plan:read` and `recipes:read`) answers
 `{ "matches": [{ "recipe", "useUp" }], "total" }`: the recipes the plan's rules allow for that slot and day, exactly
-what the fill picks from (categories, label, time, difficulty, no repeats, not cooked recently), as recipe summaries.
+what the fill picks from (categories, label, time, difficulty, diets and allergies, no repeats, not cooked recently), as recipe summaries.
 
 - The recipe the slot holds is left out, and so are recipes a member of the household may not read.
 - While the plan uses up ingredients, the recipes that share fresh foods with the days before come first, scored as
@@ -653,7 +674,7 @@ what the fill picks from (categories, label, time, difficulty, no repeats, not c
 `GET /api/v1/meal-plan/suggestions?date=2026-12-25` (`meal_plan:read`) answers
 `{ "suggestions": [{ "recipe", "shared", "days", "toBuy" }] }`: at most three recipes that use up what the days before
 buy. They are recipes the plan may pick (own, saved, household; in a household plan no private recipes, and recipes
-another member saved too) and that you may read, each as a recipe summary like the lists have.
+another member saved too) that suit everyone's diet and allergies and that you may read, each as a recipe summary like the lists have.
 
 It looks at the recipes planned from today up to the day before `date` (not that day, and nothing for today or earlier;
 today is the plan's, in its time zone). A food of such a day counts while it is still fresh on `date`: the days between

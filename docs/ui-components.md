@@ -43,6 +43,11 @@ Which component to use for what in the web app. The rules behind them (HeroUI fi
   restore (none chosen at first) have selects of their own.
 - **One of a few options behind a row or button** (language, theme, who can see a recipe) is a `ChoiceSheet`: a tap chooses
   and closes it.
+- **A value of a form that is chosen in a sheet** (what a food contains, the diet of a rule) is a `SheetField`: it looks like
+  a field and opens the sheet.
+- **One of a few options in view, each with a line of explanation,** is a `ChoiceList`; the diet is a `DietChoice`. What foods
+  contain is chosen with `ContentChips` and written with `contentsLine` or `contentsInText` (`utils/foods/contentText`).
+  `UnsuitableMark` warns of contents that do not suit somebody.
 - **One of two to four options in view** is a `SegmentedControl`; with a heading of its own a `ChipGroup layout="segmented"`.
 - **A setting that is on or off** is a `SwitchRow`, in cards, forms and sheets alike.
 

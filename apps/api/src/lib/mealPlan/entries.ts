@@ -19,6 +19,7 @@ import { pickForSlot } from "./planFill";
 import { plannedRecipesOf } from "./plannedRecipes";
 import { assertSlot, planFor, slotsOf, toPlanInfo } from "./plans";
 import { fillRulesOf, loadCandidates } from "./pool";
+import { unsuitableInPlan } from "./unsuitable";
 
 const notFound = (what: string) => new CodedHttpException(404, "not_found", `${what} not found`);
 
@@ -26,13 +27,14 @@ function addedByOf(person: OwnerRow | undefined): MealPlanEntry["addedBy"] {
   return person ? { userId: person.id, displayName: shownName(person), username: linkableUsername(person) } : null;
 }
 
-function toEntries(ctx: ServiceCtx, viewerId: string, rows: MealPlanEntryRow[]): MealPlanEntry[] {
+function toEntries(ctx: ServiceCtx, viewerId: string, plan: MealPlanRow, rows: MealPlanEntryRow[]): MealPlanEntry[] {
   const found = recipeRowsById(ctx.db, rows.map((row) => row.recipeId));
   const recipeIds = [...found.keys()];
   const images = imageInfoFor(ctx.db, recipeIds);
   const links = linksFor(ctx.db, { id: viewerId }, recipeIds);
   const people = ownersById(ctx.db, rows.map((row) => row.addedBy));
   const canRead = readerFor(ctx, { id: viewerId });
+  const unsuitableFor = unsuitableInPlan(ctx, plan, recipeIds);
   return rows.map((row) => {
     const recipe = row.recipeId ? found.get(row.recipeId) : undefined;
     const readable = recipe !== undefined && canRead(recipe);
@@ -47,6 +49,7 @@ function toEntries(ctx: ServiceCtx, viewerId: string, rows: MealPlanEntryRow[]):
       recipe: readable
         ? { title: recipe.title, totalTime: recipe.prepTime + recipe.cookingTime, difficulty: recipe.difficulty, servings: recipe.amountsTo.amount, hasCover: image?.hasCover ?? false, coverPosition: image?.coverPosition ?? centredPosition, imageVersion: image?.imageVersion ?? 0, categoryIds: links.get(recipe.id)?.categoryIds ?? [] }
         : null,
+      unsuitableFor: readable ? unsuitableFor(row) : [],
       servings: row.servings,
       note: row.note,
       source: { type: row.sourceType, ruleId: row.ruleId, ruleName: row.ruleName },
@@ -68,7 +71,7 @@ export function entryRowsIn(db: Reader, plan: MealPlanRow, from: string, to: str
 }
 
 export function entriesIn(ctx: ServiceCtx, viewerId: string, plan: MealPlanRow, from: string, to: string): MealPlanEntry[] {
-  return toEntries(ctx, viewerId, entryRowsIn(ctx.db, plan, from, to));
+  return toEntries(ctx, viewerId, plan, entryRowsIn(ctx.db, plan, from, to));
 }
 
 export function getPlanView(ctx: ServiceCtx, userId: string, from: string, to: string): MealPlanView {
@@ -118,7 +121,7 @@ export function addEntry(ctx: ServiceCtx, userId: string, input: EntryInput): Me
       .get();
   });
   markPlanChanged(ctx, plan);
-  return toEntries(ctx, userId, [row])[0];
+  return toEntries(ctx, userId, plan, [row])[0];
 }
 
 /** Swaps with what is there, emptied marks too */
@@ -158,7 +161,7 @@ export function patchEntry(ctx: ServiceCtx, userId: string, id: string, patch: E
     moveEntry(tx, plan, entry, patch.date ?? entry.date, patch.slotId ?? entry.slotId);
   });
   markPlanChanged(ctx, plan);
-  return toEntries(ctx, userId, [findEntry(ctx.db, plan, id)])[0];
+  return toEntries(ctx, userId, plan, [findEntry(ctx.db, plan, id)])[0];
 }
 
 /** The mark stops the daily fill refilling it. Idempotent */
@@ -180,7 +183,7 @@ export function rerollEntry(ctx: ServiceCtx, userId: string, id: string, random:
   const plan = planFor(ctx, userId);
   const entry = findEntry(ctx.db, plan, id);
   const planned = plannedRecipesOf(ctx.db, plan.id).filter((row) => row.entryId !== entry.id);
-  const pick = pickForSlot({ rules: fillRulesOf(ctx, plan.id), slotId: entry.slotId, date: entry.date, candidates: loadCandidates(ctx, plan), planned, random, exclude: entry.recipeId ?? undefined });
+  const pick = pickForSlot({ rules: fillRulesOf(ctx, plan), slotId: entry.slotId, date: entry.date, candidates: loadCandidates(ctx, plan), planned, random, exclude: entry.recipeId ?? undefined });
   if (!pick) {
     throw new CodedHttpException(409, "conflict", "No other recipe matches the rules for this slot");
   }
@@ -191,5 +194,5 @@ export function rerollEntry(ctx: ServiceCtx, userId: string, id: string, random:
     .where(eq(mealPlanEntries.id, id))
     .run();
   markPlanChanged(ctx, plan);
-  return toEntries(ctx, userId, [findEntry(ctx.db, plan, id)])[0];
+  return toEntries(ctx, userId, plan, [findEntry(ctx.db, plan, id)])[0];
 }

@@ -8,8 +8,13 @@ and versions follow [Semantic Versioning](https://semver.org/).
 ### Added
 - Foods say which allergens and animal products they contain. Admins can change this on a food's page, and see which foods
   are not checked yet.
+- Everyone can set their diet and allergies under Settings › Diet & allergies. Meal plan rules leave out what somebody in
+  the household can't eat, planned meals that don't suit everyone are marked, and recipes show what in them does not suit
+  you. The members of a household see each other's diet and allergies.
+- A meal plan rule can ask for a diet, leave out more contents, or ignore everyone's dietary needs.
 
 ### Changed
+- Cooking mode's last screen no longer repeats the last step.
 - `email.from` has to be a valid address, such as `Recipes <recipes@example.com>`. Some malformed ones, for example an
   address in quotes, were repaired before; sending a mail with them now fails.
 

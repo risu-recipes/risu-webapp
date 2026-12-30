@@ -18,6 +18,9 @@ const rule: MealPlanRule = {
   maxDifficulty: 2,
   noRepeatDays: 14,
   notCookedDays: null,
+  diet: null,
+  avoids: [],
+  ignoreDietaryNeeds: false,
 };
 
 const known = { categoryIds: ["c1", "c2"], labelIds: ["l1"] };

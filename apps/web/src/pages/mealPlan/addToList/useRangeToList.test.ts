@@ -9,6 +9,7 @@ vi.mock("@/api/mealPlan", () => mocks.api);
 vi.mock("@heroui/react", () => ({ toast: mocks.toast }));
 
 const entry = (id: string, date: string, recipeId: string): MealPlanEntry => ({
+  unsuitableFor: [],
   id,
   date,
   slotId: "dinner",

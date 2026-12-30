@@ -37,7 +37,7 @@ describe("entry schemas", () => {
 describe("ruleInputSchema", () => {
   it("applies defaults and normalizes weekdays and slots", () => {
     const rule = ruleInputSchema.parse({ name: "Dinner", slotIds: ["a", "a"], weekdays: [5, 1, 1] });
-    expect(rule).toEqual({ name: "Dinner", slotIds: ["a"], weekdays: [1, 5], categoryIds: [], labelId: null, labelScope: "household", maxTotalMinutes: null, maxDifficulty: null, noRepeatDays: null, notCookedDays: null });
+    expect(rule).toEqual({ name: "Dinner", slotIds: ["a"], weekdays: [1, 5], categoryIds: [], labelId: null, labelScope: "household", maxTotalMinutes: null, maxDifficulty: null, noRepeatDays: null, notCookedDays: null, diet: null, avoids: [], ignoreDietaryNeeds: false });
   });
 
   it("rejects rules without slots or weekdays", () => {

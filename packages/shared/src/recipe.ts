@@ -1,3 +1,4 @@
+import type { FoodContent } from "./foods/contents";
 import type { FoodAisle, NutrientKey } from "./foods/foodData";
 import type { PicturePosition } from "./image";
 import { z } from "zod";
@@ -211,6 +212,8 @@ export interface RecipeMeta {
   ingredientFoods: Record<string, LinkedFood>;
   /** Per serving if known; null when too little is known */
   nutrition: RecipeNutrition | null;
+  /** What in it does not suit the viewer's diet and allergies; empty for visitors */
+  unsuitable: FoodContent[];
   /** Newest; null if none, for visitors and own recipes */
   myCopyId: string | null;
 }
@@ -289,7 +292,7 @@ export interface SavedRecipe {
 export type Recipe = RecipeInput & RecipeMeta;
 
 /** Without page-only fields */
-export type RecipeSummary = Omit<Recipe, "ingredientCategories" | "stepCategories" | "note" | "sources" | "ingredientFoods" | "nutrition" | "myCopyId">;
+export type RecipeSummary = Omit<Recipe, "ingredientCategories" | "stepCategories" | "note" | "sources" | "ingredientFoods" | "nutrition" | "unsuitable" | "myCopyId">;
 
 /** `all`: own and saved (gone ones as stubs) */
 export const recipeScopes = ["mine", "household", "public", "all"] as const;

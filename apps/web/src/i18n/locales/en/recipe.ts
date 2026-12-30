@@ -127,6 +127,8 @@ const recipe = {
   sources: {
     label: "Source:",
   },
+  /** For screen readers, before what in it does not suit the viewer */
+  unsuitable: "Does not suit you:",
   stats: {
     time: "Time",
     prep: "Prep",

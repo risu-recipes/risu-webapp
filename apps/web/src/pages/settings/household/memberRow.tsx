@@ -5,6 +5,7 @@ import { Ellipsis } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import { UserAvatar } from "@/components/badges/userAvatar/userAvatar";
 import { formatDate } from "@/utils/dates/formatDate";
+import { dietaryNeedsLine } from "@/utils/foods/contentText";
 
 interface MemberRowProps {
   member: HouseholdMember;
@@ -16,11 +17,13 @@ interface MemberRowProps {
 export const MemberRow: FC<MemberRowProps> = ({ member, isSelf, onManage }) => {
   const { t } = useTranslation("household");
   const name = isSelf ? t("you", { name: member.displayName }) : member.displayName;
+  const needs = dietaryNeedsLine(member.dietaryNeeds);
   return (
     <li className="list-row px-4 py-2">
       <UserAvatar image={member.avatarUrl} name={member.displayName} />
       <span className="flex min-w-0 flex-1 flex-col">
         <span className="row-title truncate">{name}</span>
+        {needs && <span className="hint">{needs}</span>}
         <span className="hint">{t("joined", { date: formatDate(member.joinedAt) })}</span>
       </span>
       {member.role === "manager" && (

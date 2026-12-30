@@ -1,3 +1,4 @@
+import type { Diet, FoodContent } from "@risu/shared/foods/contents";
 import type { PicturePosition } from "@risu/shared/image";
 import type { ImportWarningCode } from "@risu/shared/import";
 import type { EntrySourceType, RuleLabelScope } from "@risu/shared/mealPlan";
@@ -58,6 +59,9 @@ export interface BundleMealPlan {
     maxDifficulty: number | null;
     noRepeatDays: number | null;
     notCookedDays: number | null;
+    diet: Diet | null;
+    avoids: FoodContent[];
+    ignoreDietaryNeeds: boolean;
   }[];
   entries: { date: string; slotKey: string; title: string; recipeKey: string | null; servings: number | null; note: string; sourceType: EntrySourceType; ruleName: string | null }[];
 }

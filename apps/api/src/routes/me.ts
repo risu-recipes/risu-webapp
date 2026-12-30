@@ -1,6 +1,7 @@
 import type { AppContext } from "../context";
 import type { AppEnv } from "../lib/auth/types";
 import { Hono } from "hono";
+import { getMyDietaryNeeds, putMyDietaryNeeds } from "../controllers/dietaryNeedsController";
 import { getImportInfo, getImportJob, postImport, postImportRun } from "../controllers/importsController";
 import { deleteAvatar, getExport, getMe, patchPreferences, patchProfile, postDeleteMe, postPassword, putAvatar } from "../controllers/meController";
 import { deleteMyNutritionProfile, getMyNutritionProfile, putMyNutritionProfile } from "../controllers/nutritionProfileController";
@@ -24,6 +25,8 @@ export function meRoutes(ctx: AppContext) {
     .get("/nutrition-profile", getMyNutritionProfile(ctx))
     .put("/nutrition-profile", putMyNutritionProfile(ctx))
     .delete("/nutrition-profile", deleteMyNutritionProfile(ctx))
+    .get("/dietary-needs", getMyDietaryNeeds(ctx))
+    .put("/dietary-needs", putMyDietaryNeeds(ctx))
     .get("/share-links", getMyShareLinks(ctx))
     .put("/avatar", limitPerUser(ctx, "upload", configuredRateLimits(ctx.config).upload), putAvatar(ctx))
     .delete("/avatar", deleteAvatar(ctx))

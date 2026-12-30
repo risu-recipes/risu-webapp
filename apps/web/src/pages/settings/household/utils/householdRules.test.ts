@@ -1,8 +1,9 @@
 import type { Household, HouseholdMember } from "@risu/shared/household";
+import { noDietaryNeeds } from "@risu/shared/foods/dietaryNeeds";
 import { describe, expect, it } from "vitest";
 import { canManageMember, leaveOutcome, sortMembers } from "./householdRules";
 
-const member = (userId: string, role: HouseholdMember["role"] = "member"): HouseholdMember => ({ userId, username: userId, displayName: userId, avatarUrl: null, role, joinedAt: "2026-03-03T00:00:00.000Z" });
+const member = (userId: string, role: HouseholdMember["role"] = "member"): HouseholdMember => ({ userId, username: userId, displayName: userId, avatarUrl: null, role, dietaryNeeds: noDietaryNeeds, joinedAt: "2026-03-03T00:00:00.000Z" });
 const household = (role: Household["role"], members: HouseholdMember[]): Household => ({ id: "h1", name: "Home", createdAt: "2026-03-03T00:00:00.000Z", role, members });
 
 describe("leaveOutcome", () => {

@@ -37,6 +37,7 @@ export function makeCommunityRecipe(patch: Partial<CommunityRecipe> = {}): Commu
     otherCategories: [],
     stars: { average: 4.8, count: 31 },
     myCopyId: null,
+    unsuitable: [],
     ...patch,
   };
 }

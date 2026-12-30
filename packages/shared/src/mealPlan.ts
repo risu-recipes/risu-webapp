@@ -1,9 +1,11 @@
 import type { MealSlot } from "./category";
+import type { FoodContent } from "./foods/contents";
 import type { PicturePosition } from "./image";
 import type { RecipeSummary } from "./recipe";
 import type { ShoppingList } from "./shopping";
 import { z } from "zod";
 import { daysBetween, isCalendarDate } from "./calendarDate";
+import { avoidedContentsSchema, dietSchema } from "./foods/dietaryNeeds";
 import { atLeastOneField, idSchema } from "./schemaParts";
 
 export const maxSlots = 8;
@@ -101,6 +103,11 @@ const ruleFields = {
   noRepeatDays: z.number().int().min(1).max(365).nullable().default(null),
   /** Skip recipes cooked in the last N days */
   notCookedDays: z.number().int().min(1).max(365).nullable().default(null),
+  /** On top of what everyone in the plan needs */
+  diet: dietSchema.default(null),
+  avoids: avoidedContentsSchema.default([]),
+  /** Only the rule's own `diet` and `avoids` count then */
+  ignoreDietaryNeeds: z.boolean().default(false),
 };
 
 /** PUT replaces the rule */
@@ -216,6 +223,12 @@ export interface EntryRecipe {
   categoryIds: string[];
 }
 
+export interface UnsuitableFor {
+  userId: string;
+  displayName: string;
+  contents: FoodContent[];
+}
+
 export interface MealPlanEntry {
   id: string;
   date: string;
@@ -227,6 +240,8 @@ export interface MealPlanEntry {
   /** False when the recipe was deleted or the viewer may not read it; `recipe` is null then */
   available: boolean;
   recipe: EntryRecipe | null;
+  /** Whom the recipe does not suit and why; empty for a pick of a rule that ignores dietary needs */
+  unsuitableFor: UnsuitableFor[];
   /** Null = recipe's servings on the shopping list */
   servings: number | null;
   note: string;

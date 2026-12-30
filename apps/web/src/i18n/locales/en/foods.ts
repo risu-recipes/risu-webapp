@@ -87,8 +87,6 @@ const foods = {
       unchecked: "Not checked yet",
       uncheckedHint: "Say what it contains, for diets and allergies.",
       inherited: "Same as {{name}}.",
-      allergens: "Allergens",
-      animals: "From animals",
       or: "Or",
       noneOfThese: "None of these",
       chooseHint: "Choose what it contains, or \"None of these\".",
@@ -98,7 +96,6 @@ const foods = {
         pescetarian: "Fits pescetarian.",
         none: "Does not fit vegan, vegetarian or pescetarian.",
       },
-      done: "Done",
     },
     weights: {
       title: "Weights",

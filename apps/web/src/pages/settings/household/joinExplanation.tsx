@@ -1,7 +1,7 @@
 import type { ReceivedHouseholdInvite } from "@risu/shared/household";
 import type { FC } from "react";
 import { Card } from "@heroui/react";
-import { Users } from "lucide-react";
+import { Leaf, Users } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import { Notice } from "@/components/states/notice/notice";
 
@@ -15,6 +15,7 @@ export const JoinExplanation: FC<JoinExplanationProps> = ({ invite }) => {
   const rows = [
     ...(invite.memberCount === undefined ? [] : [{ icon: <Users />, text: t("join.members", { count: invite.memberCount }) }]),
     { icon: <Users />, text: t("join.sharedRecipes") },
+    { icon: <Leaf />, text: t("join.sharedDiet") },
   ];
   return (
     <div className="flex flex-col gap-3">

@@ -1,11 +1,14 @@
 import type { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import type { McpCaller } from "./defineTool";
+import { dietaryNeedsSchema } from "@risu/shared/foods/dietaryNeeds";
 import { notificationListQuerySchema, notificationPreferencesPatchSchema } from "@risu/shared/notification";
 import { dailyNeeds } from "@risu/shared/nutrition/dailyNeeds";
 import { nutritionProfileSchema } from "@risu/shared/nutrition/profile";
 import { preferencesSchema, profileSchema, shownName } from "@risu/shared/user";
 import { z } from "zod";
 import { toPublicUser } from "../auth/account/publicUser";
+import { getDietaryNeeds } from "../foods/dietaryNeeds";
+import { setDietaryNeeds } from "../me/dietaryNeeds";
 import { getNutritionProfile, removeNutritionProfile, setNutritionProfile } from "../me/nutritionProfile";
 import { updatePreferences, updateProfile } from "../me/profile";
 import { deleteNotification, listNotifications, markAllRead, markRead, unreadCount } from "../notifications/notifications";
@@ -39,6 +42,11 @@ const nutritionProfileInput = nutritionProfileSchema.safeExtend({
   ownKcal: nutritionProfileSchema.shape.ownKcal.describe("Your own number of kcal a day (800 to 6000), for example from a doctor; replaces the calculation and counts as it is (no goal), the other fields may then be null"),
 });
 
+const dietaryNeedsInput = dietaryNeedsSchema.extend({
+  diet: dietaryNeedsSchema.shape.diet.describe("vegan (nothing from animals), vegetarian (no meat or fish), pescetarian (fish, but no meat), or null for no special diet"),
+  avoids: dietaryNeedsSchema.shape.avoids.describe("Allergies, and what you never eat"),
+});
+
 const listInput = z.object({
   unread: z.boolean().default(false).describe("Only unread notifications"),
   page: notificationListQuerySchema.shape.page.describe("Page number, starting at 1"),
@@ -58,6 +66,7 @@ export function registerProfileTools(server: McpServer, caller: McpCaller): void
   registerNotificationTools(server, caller);
   registerNotificationPreferenceTools(server, caller);
   registerNutritionProfileTools(server, caller);
+  registerDietaryNeedsTools(server, caller);
 }
 
 function registerAccountTools(server: McpServer, caller: McpCaller): void {
@@ -205,6 +214,40 @@ function registerNotificationPreferenceTools(server: McpServer, caller: McpCalle
       readOnly: false,
     },
     (patch) => toolResult("Updated notification preferences", { ...updateNotificationPreferences(ctx, user, patch) })
+  );
+}
+
+function registerDietaryNeedsTools(server: McpServer, caller: McpCaller): void {
+  const { ctx, user } = caller;
+
+  defineTool(
+    server,
+    caller,
+    "get_dietary_needs",
+    {
+      title: "Get your diet and allergies",
+      description: "Returns your diet (null for no special one) and what recipes must not contain for you. get_household has those of the other members.",
+      scope: "profile:read",
+      input: z.object({}),
+      readOnly: true,
+    },
+    () => toolResult("Your diet and allergies", { dietaryNeeds: getDietaryNeeds(ctx.db, user.id) })
+  );
+
+  defineTool(
+    server,
+    caller,
+    "set_dietary_needs",
+    {
+      title: "Set your diet and allergies",
+      description:
+        "Replaces your diet and allergies: send both fields, since one left out goes back to nothing. The meal plan's rules skip recipes that contain what you can't eat, and everyone in your household can see them.",
+      scope: "profile:write",
+      input: dietaryNeedsInput,
+      readOnly: false,
+      destructive: true,
+    },
+    (input) => toolResult("Saved your diet and allergies", { dietaryNeeds: setDietaryNeeds(ctx, user.id, input) })
   );
 }
 

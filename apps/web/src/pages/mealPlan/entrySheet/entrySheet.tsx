@@ -16,6 +16,8 @@ import { entryFacts } from "../utils/entryFacts";
 import { entryAddedBy, entrySubtitle } from "../utils/entrySubtitle";
 import { slotLabel } from "../utils/planEntries";
 
+import { UnsuitableNotice } from "./unsuitableNotice";
+
 interface EntrySheetProps {
   entry: MealPlanEntry;
   slot: MealPlanSlot | undefined;
@@ -61,6 +63,7 @@ export const EntrySheet: FC<EntrySheetProps> = ({ entry, slot, isShared, onRerol
             )}
           </div>
         </div>
+        <UnsuitableNotice people={entry.unsuitableFor} />
         <form
           className="flex flex-col gap-3"
           onSubmit={(event) => {

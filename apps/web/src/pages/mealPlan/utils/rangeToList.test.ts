@@ -3,6 +3,7 @@ import { describe, expect, it } from "vitest";
 import { isRangeValid, plannedRecipes, presetRange, servingsOverrides } from "./rangeToList";
 
 const entry = (id: string, date: string, recipeId: string | null, servings: number | null = null, recipeServings = 4): MealPlanEntry => ({
+  unsuitableFor: [],
   id,
   date,
   slotId: "dinner",

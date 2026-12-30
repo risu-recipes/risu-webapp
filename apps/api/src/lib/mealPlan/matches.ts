@@ -22,7 +22,7 @@ type UseUpFacts = NonNullable<MealPlanMatches["matches"][number]["useUp"]>;
 export function matchesFor(ctx: ServiceCtx, viewer: { id: string }, { date, slotId, limit }: MatchesQuery, now = new Date()): MealPlanMatches {
   const plan = planFor(ctx, viewer.id);
   assertSlot(ctx.db, plan.id, slotId);
-  const rules = fillRulesOf(ctx, plan.id);
+  const rules = fillRulesOf(ctx, plan);
   const entries = plannedRecipesOf(ctx.db, plan.id);
   const isSlot = (entry: { date: string; slotId: string }) => entry.date === date && entry.slotId === slotId;
   const planned = entries.filter((entry) => !isSlot(entry));

@@ -1,12 +1,16 @@
+import type { DietaryNeeds } from "@risu/shared/foods/dietaryNeeds";
 import type { DbCtx, ServiceCtx } from "../../context";
-import type { Db } from "../../db/connection";
+import type { Db, Reader } from "../../db/connection";
 import type { MealPlanRow, MealPlanRuleRow } from "../../db/schema";
 import type { readerFor } from "../permissions/reader";
 import type { Candidate, FillRule } from "./planFill";
 import { dateInZone } from "@risu/shared/calendarDate";
+import { contentsLeftOut } from "@risu/shared/foods/dietaryNeeds";
 import { and, eq, inArray, max } from "drizzle-orm";
 import { categories, cookedEvents, labels, mealPlanRules, recipeCategories, recipes, userRecipeLabels } from "../../db/schema";
+import { dietaryNeedsOf } from "../foods/dietaryNeeds";
 import { recipeBatchSize } from "../foods/recipeBatches";
+import { storedContentsOf } from "../foods/recipeFoods";
 import { memberIdsOfOwner } from "../households/activeOwner";
 import { sharedByMembers } from "../recipes/readerScopes";
 import { availableSavedIds } from "../recipes/saved";
@@ -45,6 +49,7 @@ export function loadCandidates(ctx: ServiceCtx, plan: MealPlanRow): Candidate[] 
       .all()
       .flatMap((row) => (row.last ? [[row.recipeId, dateInZone(new Date(row.last), timezone)] as const] : []))
   );
+  const contents = storedContentsOf(ctx, ids);
   return rows.map((row) => ({
     id: row.id,
     totalMinutes: (row.prepTime + row.cookingTime) / 60,
@@ -52,6 +57,7 @@ export function loadCandidates(ctx: ServiceCtx, plan: MealPlanRow): Candidate[] 
     categoryIds: categoryIds.get(row.id) ?? new Set(),
     labelsByUser: labelsByRecipe.get(row.id) ?? new Map(),
     lastCookedOn: cooked.get(row.id) ?? null,
+    contents: contents.get(row.id) ?? new Set(),
   }));
 }
 
@@ -98,16 +104,20 @@ export function healthOf(rule: Pick<MealPlanRuleRow, "slotIds" | "categoryIds" |
   };
 }
 
-export function toFillRule(row: MealPlanRuleRow, existing: ReturnType<typeof existingIds>): FillRule {
+/** `needs` of everyone in the plan */
+export function toFillRule(row: MealPlanRuleRow, existing: ReturnType<typeof existingIds>, needs: readonly DietaryNeeds[]): FillRule {
   const health = healthOf(row, existing);
-  return { ...row, categoryIds: health.categoryIds, matchNothing: health.matchNothing };
+  return { ...row, categoryIds: health.categoryIds, matchNothing: health.matchNothing, leavesOut: contentsLeftOut(row.ignoreDietaryNeeds ? [row] : [row, ...needs]) };
 }
+
+export const needsInPlan = (db: Reader, plan: MealPlanRow): DietaryNeeds[] => [...dietaryNeedsOf(db, memberIdsOfOwner(db, plan)).values()];
 
 export function rulesOf(ctx: DbCtx, planId: string): MealPlanRuleRow[] {
   return ctx.db.select().from(mealPlanRules).where(eq(mealPlanRules.planId, planId)).orderBy(mealPlanRules.position, mealPlanRules.createdAt).all();
 }
 
-export const fillRulesOf = (ctx: DbCtx, planId: string): FillRule[] => {
+export const fillRulesOf = (ctx: DbCtx, plan: MealPlanRow): FillRule[] => {
   const existing = existingIds(ctx.db);
-  return rulesOf(ctx, planId).map((row) => toFillRule(row, existing));
+  const needs = needsInPlan(ctx.db, plan);
+  return rulesOf(ctx, plan.id).map((row) => toFillRule(row, existing, needs));
 };

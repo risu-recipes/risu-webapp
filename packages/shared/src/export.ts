@@ -1,5 +1,6 @@
 import type { Category } from "./category";
 import type { CollectionVisibility } from "./collection";
+import type { DietaryNeeds } from "./foods/dietaryNeeds";
 import type { PicturePosition } from "./image";
 import type { Label } from "./label";
 import type { EntrySourceType, MealPlanSlot, RuleInput } from "./mealPlan";
@@ -18,7 +19,7 @@ export const exportFormatVersion = 2;
 export const exportJsonName = "export.json";
 
 /** As the owner sees it, plus picture paths in the zip; no derived food data or nutrition */
-export type ExportedRecipe = Omit<Recipe, "lastCookedAt" | "saved" | "nutrition" | "ingredientFoods" | "myCopyId"> & {
+export type ExportedRecipe = Omit<Recipe, "lastCookedAt" | "saved" | "nutrition" | "ingredientFoods" | "unsuitable" | "myCopyId"> & {
   coverFile: string | null;
   /** Step id to path in the zip */
   stepPictureFiles: Record<string, string>;
@@ -134,6 +135,7 @@ export interface UserExport {
   notificationPreferences: NotificationPreferences["kinds"];
   /** Null if never set */
   nutritionProfile: NutritionProfile | null;
+  dietaryNeeds: DietaryNeeds;
   /** Personal only; null if never opened */
   mealPlan: ExportedMealPlan | null;
   /** Newest first */

@@ -79,6 +79,9 @@ export function exportMealPlan(db: Db, userId: string): ExportedMealPlan | null 
         maxDifficulty: rule.maxDifficulty,
         noRepeatDays: rule.noRepeatDays,
         notCookedDays: rule.notCookedDays,
+        diet: rule.diet,
+        avoids: rule.avoids,
+        ignoreDietaryNeeds: rule.ignoreDietaryNeeds,
       })),
     entries: db
       .select()

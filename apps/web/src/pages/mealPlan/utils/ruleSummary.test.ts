@@ -19,6 +19,9 @@ const rule = (patch: Partial<MealPlanRule> = {}): MealPlanRule => ({
   maxDifficulty: null,
   noRepeatDays: null,
   notCookedDays: null,
+  diet: null,
+  avoids: [],
+  ignoreDietaryNeeds: false,
   ...patch,
 });
 
@@ -70,6 +73,11 @@ describe("filterChips", () => {
   it("describes every filter", () => {
     const chips = filterChips(rule({ categoryIds: ["c1", "c2"], labelId: "l1", maxTotalMinutes: 30, maxDifficulty: 2, noRepeatDays: 14, notCookedDays: 30 }), context).map((chip) => chip.text);
     expect(chips).toEqual(["categories Pasta, Soup", "label Want to try", "anyone in Home", "max 30 min", "max Easy", "no repeats 14 days", "not cooked in 30 days"]);
+  });
+
+  it("names the rule's own diet and contents, and that it ignores everyone's", () => {
+    const chips = filterChips(rule({ diet: "vegan", avoids: ["gluten", "nuts"], ignoreDietaryNeeds: true }), context).map((chip) => chip.text);
+    expect(chips).toEqual(["Vegan", "no gluten, nuts", "ignores dietary needs"]);
   });
 
   it("names whose labels count", () => {

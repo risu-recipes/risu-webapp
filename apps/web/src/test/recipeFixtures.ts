@@ -16,6 +16,7 @@ export function makeRecipe(patch: Partial<Recipe> = {}): Recipe {
     stepPictureIds: [],
     ingredientFoods: {},
     nutrition: null,
+    unsuitable: [],
     myCopyId: null,
     imageVersion: 0,
     labelIds: [],

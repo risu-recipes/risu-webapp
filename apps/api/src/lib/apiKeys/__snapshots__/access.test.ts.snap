@@ -91,6 +91,7 @@ GET /api/v1/labels -> recipes:read
 GET /api/v1/library -> recipes:read
 GET /api/v1/live -> any_read
 GET /api/v1/me -> profile:read
+GET /api/v1/me/dietary-needs -> profile:read
 GET /api/v1/me/export -> closed
 GET /api/v1/me/export/check -> closed
 GET /api/v1/me/imports -> closed
@@ -244,6 +245,7 @@ PUT /api/v1/collections/:id/order -> recipes:write
 PUT /api/v1/collections/:id/recipes/:recipeId -> recipes:write
 PUT /api/v1/collections/:id/save -> recipes:write
 PUT /api/v1/me/avatar -> profile:write
+PUT /api/v1/me/dietary-needs -> profile:write
 PUT /api/v1/me/nutrition-profile -> profile:write
 PUT /api/v1/meal-plan/rules/:id -> meal_plan:write
 PUT /api/v1/meal-plan/slots -> meal_plan:write

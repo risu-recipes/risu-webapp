@@ -13,7 +13,7 @@ New fields can appear without a new version, so readers should ignore fields the
 |---|---|
 | `profile` | The account as `GET /api/v1/me` shows it, including preferences (units, theme, language, time zone, whether nutrition is shown) |
 | `avatarFile` | The path of the uploaded avatar in the zip, or null |
-| `recipes` | Every recipe the user owns (any visibility) in full, with `coverFile` and `stepPictureFiles` (by step id), the paths of their pictures in the zip, and `coverPosition`, the part of the cover that shows. What the server works out from its food list (`ingredientFoods` and the nutrition estimate) is left out; each ingredient keeps its own `food` |
+| `recipes` | Every recipe the user owns (any visibility) in full, with `coverFile` and `stepPictureFiles` (by step id), the paths of their pictures in the zip, and `coverPosition`, the part of the cover that shows. What the server works out from its food list (`ingredientFoods`, the nutrition estimate and what does not suit the user) is left out; each ingredient keeps its own `food` |
 | `categories` | The categories the exported recipes are in; recipes refer to them by id |
 | `labels`, `labelAssignments` | The labels the user used, and which recipe each was put on (own and saved recipes) |
 | `cooked` | The user's own "cooked it" entries (id, recipe id, time), not their household's |
@@ -25,6 +25,7 @@ New fields can appear without a new version, so readers should ignore fields the
 | `ratings` | The stars the user gave (recipe id, stars, time) |
 | `notificationPreferences` | The channels (in-app, email) per notification kind that applies to the user |
 | `nutritionProfile` | The daily needs the user set in Settings › Nutrition (formula, year of birth, height in cm, weight in kg, activity, goal as `goalPercent` from -20 to 20, or an own number of kcal) and when they were saved; null if they never set them |
+| `dietaryNeeds` | The user's diet (null for none) and what their food must not contain, from Settings › Diet & allergies |
 | `notifications` | The user's notifications, newest first |
 | `reports` | The reports the user sent, without the moderators' notes |
 | `webhooks` | The user's webhooks (address, events, state), without the signing secrets |

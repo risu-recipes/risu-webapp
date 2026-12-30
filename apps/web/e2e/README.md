@@ -44,7 +44,7 @@ API only, as both share the cookies of `localhost`.
 
 The account and admin specs (`manageInvites`, `manageUsers`, `manageCategoriesLabels`, `manageLogs`, `shoppingList`,
 `accountSettings`, `settingsPreferences`, `settingsProfile`, `settingsDeleteAccount`, `recipeEditor`, `adminFoods`,
-`mealPlanHousehold`, `dataImport`) sign in through the login page, either as the admin or as an account they create
+`mealPlanHousehold`, `dietaryNeeds`, `dataImport`) sign in through the login page, either as the admin or as an account they create
 through the API. `support/ui.ts` has the sign-in helper.
 
 The sharing and integrations specs (`settingsShareLinks`, `settingsNotifications`, `settingsApiKeys`,

@@ -4,7 +4,7 @@ import { describe, expect, it } from "bun:test";
 import { createRandom } from "../../test/random";
 import { longestUnusedFirst, matchesRule, pickForSlot, planFill, plannedDatesOf, preferUsingUp, slotPool, takenKey } from "./planFill";
 
-const candidate = (id: string, overrides: Partial<Candidate> = {}): Candidate => ({ id, totalMinutes: 20, difficulty: 1, categoryIds: new Set(), labelsByUser: new Map(), lastCookedOn: null, ...overrides });
+const candidate = (id: string, overrides: Partial<Candidate> = {}): Candidate => ({ id, totalMinutes: 20, difficulty: 1, categoryIds: new Set(), labelsByUser: new Map(), lastCookedOn: null, contents: new Set(), ...overrides });
 
 const rule = (overrides: Partial<FillRule> = {}): FillRule => ({
   id: "r1",
@@ -19,6 +19,7 @@ const rule = (overrides: Partial<FillRule> = {}): FillRule => ({
   maxDifficulty: null,
   noRepeatDays: null,
   notCookedDays: null,
+  leavesOut: [],
   matchNothing: false,
   ...overrides,
 });
@@ -80,6 +81,13 @@ describe("matchesRule", () => {
     expect(matchesRule(rule({ maxDifficulty: 2 }), candidate("a", { difficulty: 0 }), monday)).toBe(false);
     expect(matchesRule(rule({ maxTotalMinutes: 30 }), candidate("a", { totalMinutes: 0 }), monday)).toBe(false);
     expect(matchesRule(rule(), candidate("a", { totalMinutes: 0, difficulty: 0 }), monday)).toBe(true);
+  });
+
+  it("skips recipes with any of the contents left out", () => {
+    const pancakes = candidate("pancakes", { contents: new Set(["milk", "egg"]) });
+    expect(matchesRule(rule({ leavesOut: ["nuts", "egg"] }), pancakes, monday)).toBe(false);
+    expect(matchesRule(rule({ leavesOut: ["nuts"] }), pancakes, monday)).toBe(true);
+    expect(matchesRule(rule({ leavesOut: ["nuts", "egg"] }), candidate("unknown"), monday)).toBe(true);
   });
 
   it("skips recipes cooked within the last N days", () => {

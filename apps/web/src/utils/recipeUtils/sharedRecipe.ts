@@ -21,6 +21,7 @@ export function sharedToRecipe(shared: SharedRecipe): Recipe {
     saved: false,
     basedOn: null,
     myCopyId: null,
+    unsuitable: [],
     community: { average: null, count: 0, mine: null },
   };
 }

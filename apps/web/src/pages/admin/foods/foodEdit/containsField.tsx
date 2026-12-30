@@ -1,10 +1,9 @@
 import type { FoodContent } from "@risu/shared/foods/contents";
 import type { FC } from "react";
-import { Button } from "@heroui/react";
-import { ChevronRight } from "lucide-react";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
-import { commaList } from "@/utils/lists";
+import { SheetField } from "@/components/fields/sheetField/sheetField";
+import { contentsLine } from "@/utils/foods/contentText";
 import { shownContents } from "../utils/foodContents";
 import { ContainsSheet } from "./containsSheet";
 
@@ -18,18 +17,14 @@ interface ContainsFieldProps {
 }
 
 export const ContainsField: FC<ContainsFieldProps> = ({ foodName, value, builtIn, parentContents, parentName, onChange }) => {
-  const { t } = useTranslation(["foods", "common"]);
+  const { t } = useTranslation("foods");
   const [isOpen, setIsOpen] = useState(false);
   const { contents, isInherited } = shownContents({ own: value, builtIn, parent: parentContents });
-  const list = contents && (contents.length > 0 ? commaList(contents.map((id) => t(`common:foodContents.${id}`))) : t("edit.contains.none"));
+  const list = contents && (contents.length > 0 ? contentsLine(contents) : t("edit.contains.none"));
 
   return (
     <div className="flex flex-col gap-1">
-      <span id="food-contains-label" className="field-label">{t("edit.contains.title")}</span>
-      <Button variant="secondary" fullWidth className="h-auto min-h-10 justify-between py-2 text-start whitespace-normal" aria-labelledby="food-contains-label food-contains-value" onPress={() => setIsOpen(true)}>
-        <span id="food-contains-value" className={list ? "" : "text-muted"}>{list ?? t("edit.contains.unchecked")}</span>
-        <ChevronRight className="list-chevron" aria-hidden />
-      </Button>
+      <SheetField label={t("edit.contains.title")} value={list ?? undefined} placeholder={t("edit.contains.unchecked")} onPress={() => setIsOpen(true)} />
       {!contents && <p className="hint">{t("edit.contains.uncheckedHint")}</p>}
       {isInherited && parentName && <p className="hint">{t("edit.contains.inherited", { name: parentName })}</p>}
       {isOpen && (

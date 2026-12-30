@@ -1,3 +1,4 @@
+import type { FoodContent } from "@risu/shared/foods/contents";
 import type { Food } from "@risu/shared/foods/foodData";
 import type { Ingredient, LinkedFood, RecipeInput } from "@risu/shared/recipe";
 import type { DbCtx } from "../../context";
@@ -166,4 +167,16 @@ export function countedFoodsOf(ctx: DbCtx, recipeIds: readonly string[], refresh
     }
   }
   return foods;
+}
+
+/** What the recipes contain, without those that contain nothing known */
+export function storedContentsOf(ctx: DbCtx, recipeIds: readonly string[]): Map<string, Set<FoodContent>> {
+  refreshRecipeFoods(ctx);
+  const contents = new Map<string, Set<FoodContent>>();
+  for (let start = 0; start < recipeIds.length; start += recipeBatchSize) {
+    for (const row of ctx.db.select().from(recipeContents).where(inArray(recipeContents.recipeId, recipeIds.slice(start, start + recipeBatchSize))).all()) {
+      contents.set(row.recipeId, (contents.get(row.recipeId) ?? new Set()).add(row.content));
+    }
+  }
+  return contents;
 }

@@ -112,7 +112,7 @@ describe("settings", () => {
     const labels = Array.from(document.querySelectorAll(".section-label")).map((node) => node.textContent);
     expect(labels).toEqual(["Account", "App", "Data & connections"]);
     const rows = (name: string) => within(screen.getByRole("listbox", { name })).getAllByRole("option").map((row) => row.getAttribute("data-key"));
-    expect(rows("Account")).toEqual(["household", "account", "nutrition"]);
+    expect(rows("Account")).toEqual(["household", "account", "diet", "nutrition"]);
     expect(rows("App")).toEqual(["language", "theme", "units"]);
     expect(rows("Data & connections")).toEqual(["data", "shared-links", "mcp", "api-keys", "webhooks"]);
     expect(rows("Log out")).toEqual(["log-out"]);

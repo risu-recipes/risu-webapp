@@ -22,6 +22,7 @@
     "./export": "./src/export.ts",
     "./foods/contentReader": "./src/foods/contentReader.ts",
     "./foods/contents": "./src/foods/contents.ts",
+    "./foods/dietaryNeeds": "./src/foods/dietaryNeeds.ts",
     "./foods/foodApi": "./src/foods/foodApi.ts",
     "./foods/foodData": "./src/foods/foodData.ts",
     "./foods/foodLanguage": "./src/foods/foodLanguage.ts",

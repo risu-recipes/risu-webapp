@@ -25,7 +25,7 @@ const repeatWindowDays = 366;
 export function fillRange(ctx: ServiceCtx, plan: MealPlanRow, from: string, to: string, options: { isAskedFor?: boolean; regenerate?: boolean; random?: () => number; now?: Date } = {}): number {
   const { db } = ctx;
   const slotIds = slotsOf(db, plan.id).map((slot) => slot.id);
-  const rules = fillRulesOf(ctx, plan.id);
+  const rules = fillRulesOf(ctx, plan);
   const candidates = loadCandidates(ctx, plan);
   const useUp = plan.useUpIngredients ? useUpForFill(ctx, plan, candidates, to, options.now) : undefined;
   const inRange = and(eq(mealPlanEntries.planId, plan.id), between(mealPlanEntries.date, from, to));
