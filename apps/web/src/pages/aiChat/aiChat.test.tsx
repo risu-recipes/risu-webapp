@@ -102,6 +102,10 @@ describe("aI chat", () => {
     mocks.runAiAction.mockRejectedValueOnce(new ApiRequestError(409, "ai_action_outdated", "changed"));
     await userEvent.click(within(card).getByRole("button", { name: "Add" }));
     await waitFor(() => expect(mocks.toast.danger).toHaveBeenCalledWith("Something has changed in the meantime. Ask again."));
+    mocks.runAiAction.mockRejectedValueOnce(new ApiRequestError(404, "not_found", "gone"));
+    await userEvent.click(within(card).getByRole("button", { name: "Add" }));
+    await waitFor(() => expect(mocks.toast.danger).toHaveBeenCalledTimes(2));
+    expect(mocks.toast.danger).toHaveBeenLastCalledWith("Something has changed in the meantime. Ask again.");
     await userEvent.click(within(card).getByRole("button", { name: "Add" }));
     expect((await within(card).findByRole("status")).textContent).toBe("On your shopping list");
     expect(mocks.runAiAction).toHaveBeenLastCalledWith(milk);

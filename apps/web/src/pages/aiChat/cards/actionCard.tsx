@@ -1,5 +1,6 @@
 import type { FC } from "react";
 import type { SuggestedAction } from "@/utils/aiChat/aiActions";
+import type { ErrorMessageOverrides } from "@/utils/apiErrorMessage";
 import { Button, buttonVariants, Card } from "@heroui/react";
 import { Check } from "lucide-react";
 import { useId } from "react";
@@ -8,7 +9,11 @@ import { Link } from "react-router";
 import { runAiAction } from "@/api/ai";
 import { useToastAction } from "@/hooks/useToastAction";
 import { markActionDone } from "@/utils/aiChat/chatStore";
+import { apiErrorMessage } from "@/utils/apiErrorMessage";
 import { actionTarget, actionText } from "./actionText";
+
+/** What it is about is gone, moved or done already. A reload, as the usual texts say, would not help */
+const outdated: ErrorMessageOverrides = { not_found: "ai:errors.actionOutdated", conflict: "ai:errors.actionOutdated" };
 
 interface ActionCardProps {
   messageId: string;
@@ -29,7 +34,7 @@ export const ActionCard: FC<ActionCardProps> = ({ messageId, action, isLast }) =
     run(async () => {
       await runAiAction({ input, facts });
       markActionDone(messageId, id);
-    }, { failure: t("chat.actions.failed") });
+    }, { failure: t("chat.actions.failed"), errorMessage: (error, fallback) => apiErrorMessage(error, fallback, outdated) });
 
   return (
     <Card role="group" aria-labelledby={titleId} className="gap-3 p-4">

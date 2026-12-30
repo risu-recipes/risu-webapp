@@ -433,7 +433,8 @@ every request brings all of it. The answer has:
 
 Nothing is changed yet. `POST /api/v1/ai/actions` with one of these `actions`, as it came, makes the change and answers 204.
 It fails with `ai_action_outdated` when the change would do something else by now than `facts` says, for example because
-somebody planned another meal there. It asks no AI and does not count as a request.
+somebody planned another meal there, and with `not_found` or `conflict` when what it is about is gone or there already. It
+asks no AI and does not count as a request.
 
 `POST /api/v1/ai/plan` suggests recipes for the meal plan and plans nothing itself. It takes JSON:
 
