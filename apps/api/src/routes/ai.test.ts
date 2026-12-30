@@ -12,7 +12,7 @@ import { call } from "../test/apiHelpers";
 import { createTestUser, jsonOf, testOrigin } from "../test/authHelpers";
 import { createTestContext } from "../test/createTestContext";
 import { aiRecipe, aiSettings, createFakeAi } from "../test/fakeAi";
-import { restoreClock, tick } from "../test/timing";
+import { restoreClock, tick, waitFor } from "../test/timing";
 
 let ai: FakeAi;
 let test: ReturnType<typeof createTestContext>;
@@ -171,6 +171,26 @@ describe("POST /api/v1/ai/import", () => {
     });
     await expect(ask(request.signal)).rejects.toMatchObject({ aiCode: "ai_unreachable" });
     expect(await usedBy(user)).toBe(1);
+  });
+
+  it("runs two at once per person, and the next when one is done", async () => {
+    await turnOn();
+    let finish = () => {};
+    const held = new Promise<void>((resolve) => {
+      finish = resolve;
+    });
+    const busy = () => held.then(() => Response.json({}, { status: 503 }));
+    ai.willRespond(busy);
+    ai.willRespond(busy);
+    const running = [send(user, "Soup"), send(user, "Stew")];
+    await waitFor(() => ai.calls.length === 2);
+    expect(await errorOf(await send(user, "Pie"))).toEqual([429, "rate_limited"]);
+    ai.willAnswer({ problem: "Not food", recipe: null, estimated: [] });
+    expect((await send(admin, "Pie")).status).toBe(200);
+    finish();
+    await Promise.all(running);
+    ai.willAnswer({ problem: "Not food", recipe: null, estimated: [] });
+    expect((await send(user, "Pie")).status).toBe(200);
   });
 
   it("changes the month in the time zone of the server settings", () => {

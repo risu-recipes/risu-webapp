@@ -409,7 +409,7 @@ model reads pictures and PDFs (`readsImages`, `readsPdf`), your `monthlyLimit` a
 characters) and any number of `files` (photos and PDFs, at most 10 files and 20 MB together). Nothing is saved. The answer
 is like that of `import-url`, plus `estimated`: what the source did not say (`times`, `servings`, `amounts`). When the AI
 finds no recipe it is `{ "recipe": null, "reason": "..." }`. It can take minutes, so give your client and proxy time.
-A link alone, to a page with readable recipe data, is read without AI and does not count towards the limit.
+A link alone, to a page with readable recipe data, is read without AI and does not count towards the limit. You can have two such requests running at once; a third is refused with `rate_limited`.
 
 | Error | Status | Cause |
 |---|---|---|
