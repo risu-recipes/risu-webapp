@@ -13,6 +13,12 @@ async function fillInLogin(page: Page, email: string, password: string): Promise
   await expect(page.getByRole("searchbox", { name: "Search recipes" })).toBeVisible();
 }
 
+/** Through the sheet behind the + */
+export async function chooseHowToAdd(page: Page, way: "Manually" | "Import from link" | "Import with AI"): Promise<void> {
+  await page.getByRole("button", { name: "Add recipe" }).click();
+  await page.getByRole("dialog", { name: "Add recipe" }).getByRole("option", { name: way }).click();
+}
+
 async function setNewPassword(page: Page, link: string, password: string): Promise<void> {
   await page.goto(link);
   await page.getByLabel("New password", { exact: true }).fill(password);

@@ -1,9 +1,10 @@
 import type { FC } from "react";
 import type { NavItem } from "./navItems";
-import { buttonVariants } from "@heroui/react";
+import { Button } from "@heroui/react";
 import { Plus } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import { Link, NavLink } from "react-router";
+import { AddRecipeMenu } from "./addRecipeMenu";
 import { NAV_ITEMS, navAriaLabel, NavIcon, useIsVisitor, useNavCounts, useNavItemClassName, VISITOR_NAV_ITEMS } from "./navItems";
 
 const TopNavItem: FC<{ item: NavItem; count: number }> = ({ item, count }) => {
@@ -45,10 +46,14 @@ export const TopNav: FC = () => {
           ))}
         </nav>
         {!isVisitor && (
-          <Link to="/add-recipe" aria-label={t("nav.addRecipe")} className={buttonVariants()}>
-            <Plus />
-            <span className="top-nav__label">{t("nav.addRecipe")}</span>
-          </Link>
+          <AddRecipeMenu
+            trigger={(open) => (
+              <Button aria-label={t("nav.addRecipe")} onPress={open}>
+                <Plus />
+                <span className="top-nav__label">{t("nav.addRecipe")}</span>
+              </Button>
+            )}
+          />
         )}
       </div>
     </header>

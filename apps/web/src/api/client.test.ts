@@ -73,6 +73,15 @@ describe("request", () => {
     expect(init.headers).toMatchObject({ "Content-Type": "application/json" });
   });
 
+  it("sends a form as it is and leaves its content type to the browser", async () => {
+    fetchMock.mockResolvedValue(json({}));
+    const form = new FormData();
+    await request("/ai/import", { method: "POST", body: form });
+    const init = fetchMock.mock.calls[0]![1] as RequestInit;
+    expect(init.body).toBe(form);
+    expect(init.headers).toEqual({});
+  });
+
   it("sends a blob as it is, with its own type", async () => {
     fetchMock.mockResolvedValue(json({}));
     const blob = new Blob(["x"], { type: "image/webp" });

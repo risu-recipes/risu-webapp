@@ -72,7 +72,7 @@ describe("useAppUpdate", () => {
     expect(reload).not.toHaveBeenCalled();
   });
 
-  it.each(["/add-recipe", "/edit/r1"])("waits when the recipe editor opens at %s, which may start with a draft", async (path) => {
+  it.each(["/add-recipe", "/add-recipe/ai", "/edit/r1"])("waits when the recipe editor opens at %s, which may start with a draft", async (path) => {
     const { goTo } = open("1", "2");
     await goTo(path);
     expect(fetch).not.toHaveBeenCalled();

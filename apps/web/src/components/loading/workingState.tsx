@@ -17,9 +17,11 @@ export const WorkingState: FC<PropsWithChildren<WorkingStateProps>> = ({ title, 
       <h1 ref={headingRef} tabIndex={-1} className="section-title mt-3 outline-none">
         {title}
       </h1>
-      <p role="status" className="text-muted max-w-sm">
-        {children}
-      </p>
+      {children && (
+        <p role="status" className="text-muted max-w-sm">
+          {children}
+        </p>
+      )}
       {actions && <div className="mt-3 flex flex-wrap justify-center gap-2">{actions}</div>}
     </div>
   );

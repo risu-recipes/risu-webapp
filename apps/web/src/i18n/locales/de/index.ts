@@ -1,6 +1,7 @@
 import type { en } from "../en";
 import type { Translation } from "@/i18n/translation";
 import admin from "./admin";
+import ai from "./ai";
 import auth from "./auth";
 import categories from "./categories";
 import common from "./common";
@@ -46,4 +47,5 @@ export const de: Translation<typeof en> = {
   foods,
   find,
   selection,
+  ai,
 };

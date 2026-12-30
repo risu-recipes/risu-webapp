@@ -36,6 +36,8 @@ interface RecipeEditorProps {
   initialRecipe: RecipeDraft;
   /** An unsaved draft to go on with instead of `initialRecipe`. Read once. */
   draft?: RecipeDraft;
+  /** Set as the photo, like one picked in the form. Read once. */
+  cover?: File;
   /** Removed once the recipe is saved */
   draftId?: string;
   /** New recipes have none */
@@ -45,9 +47,9 @@ interface RecipeEditorProps {
   startInJson?: boolean;
 }
 
-export const RecipeEditor: FC<RecipeEditorProps> = ({ recipeId, initialRecipe, draft, draftId, savedPictures = noPictures, baseUpdatedAt, startInJson }) => {
+export const RecipeEditor: FC<RecipeEditorProps> = ({ recipeId, initialRecipe, draft, cover, draftId, savedPictures = noPictures, baseUpdatedAt, startInJson }) => {
   const { t } = useTranslation("editor");
-  const editor = useRecipeEditor({ recipeId, initialRecipe, draft, draftId, savedPictures, baseUpdatedAt, startInJson });
+  const editor = useRecipeEditor({ recipeId, initialRecipe, draft, cover, draftId, savedPictures, baseUpdatedAt, startInJson });
   const { recipe, update, photo, json, problems } = editor;
   const saveButtonRef = useFocusAfterSaving(editor.isSaving);
   const isJsonView = json !== null;
@@ -102,7 +104,7 @@ export const RecipeEditor: FC<RecipeEditorProps> = ({ recipeId, initialRecipe, d
         <Content narrow>
           {editor.isText
             ? <JsonText value={json} onChange={editor.changeJson} error={editor.jsonError} />
-            : <ImportView onImportUrl={editor.importFromUrl} onImportText={editor.importText} onEditJson={editor.editJson} />}
+            : <ImportView onImportUrl={editor.importFromUrl} onImportText={editor.importText} onEditJson={editor.editJson} canUseAi={!recipeId} />}
         </Content>
       )}
       <Form id={FORM_ID} validationBehavior="aria" onSubmit={editor.save} inert={editor.isSaving} className={isJsonView ? "hidden" : "contents"}>

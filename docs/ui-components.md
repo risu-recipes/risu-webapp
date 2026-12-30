@@ -41,6 +41,7 @@ Which component to use for what in the web app. The rules behind them (HeroUI fi
   single password, like the current one, is a `PasswordField`.
 - **One of several named options in a select** is an `OptionSelect`. The language, the aisle (with icons) and the draft to
   restore (none chosen at first) have selects of their own.
+- **A small whole number to set in a row of a card** (how many backups to keep, the monthly AI limit) is a `NumberRow`.
 - **One of a few options behind a row or button** (language, theme, who can see a recipe) is a `ChoiceSheet`: a tap chooses
   and closes it.
 - **One of two to four options in view** is a `SegmentedControl`; with a heading of its own a `ChipGroup layout="segmented"`.
@@ -156,7 +157,7 @@ Spinners:
 - `SectionLoading`: part of a page or a sheet is waiting and its shape is unknown (the
   report sheet, household join). Medium spinner centred in the space the content will take.
 - `WorkingState`: takes the place of a page while the server does something long that was asked for (restoring a
-  backup). Large spinner, title and a text that may change; the heading gets the focus. Shows at once.
+  backup, reading a recipe with AI). Large spinner, title and maybe a text that changes; the heading gets the focus. Shows at once.
 - `InlineLoading`: a spot inside a row or line is waiting (a single
   control in a card). Small spinner in the text colour.
 

@@ -4,11 +4,11 @@ import { Card, ListBox } from "@heroui/react";
 import { maxScheduledBackups, maxUpdateBackups } from "@risu/shared/backup";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
+import { NumberRow } from "@/components/fields/numberRow/numberRow";
 import { SwitchRow } from "@/components/fields/switchRow/switchRow";
 import { Section } from "@/components/layouts/section/section";
 import { SettingsRow } from "@/components/lists/settingsRow/settingsRow";
 import { toLanguage } from "@/i18n/i18n";
-import { KeepRow } from "./keepRow";
 import { ScheduleSheet } from "./scheduleSheet";
 import { nextRunText, otherZone, reachText, scheduleValue } from "./utils/scheduleText";
 
@@ -44,7 +44,7 @@ export const AutoBackupSettings: FC<AutoBackupSettingsProps> = ({ info: { settin
                 <SettingsRow id="schedule" title={t("backups.schedule.title")} end={<span className="row-value">{scheduleValue(schedule)}</span>} onPress={() => setIsScheduleOpen(true)} />
               </ListBox>
             </div>
-            <KeepRow
+            <NumberRow
               label={t("backups.automatic.scheduledKeep")}
               hint={reachText(schedule, scheduledKeep)}
               value={scheduledKeep}
@@ -62,7 +62,7 @@ export const AutoBackupSettings: FC<AutoBackupSettingsProps> = ({ info: { settin
           />
         </div>
         {beforeUpdate && (
-          <KeepRow label={t("backups.automatic.updateKeep")} value={updateKeep} max={maxUpdateBackups} onChange={(keep) => void onChange({ updateKeep: keep })} />
+          <NumberRow label={t("backups.automatic.updateKeep")} value={updateKeep} max={maxUpdateBackups} onChange={(keep) => void onChange({ updateKeep: keep })} />
         )}
       </Card>
       <p className="hint px-1">{t("backups.automatic.hint")}</p>

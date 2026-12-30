@@ -399,6 +399,7 @@ const admin = {
       config: "Configuration",
       imports: "Imports",
       communities: "Communities",
+      ai: "AI",
     },
     time: "Time",
     ranges: {

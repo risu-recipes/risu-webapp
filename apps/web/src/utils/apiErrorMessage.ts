@@ -82,6 +82,14 @@ export const errorMessageKeys = {
   community_full: "communities:errors.full",
   community_needs_https: "communities:errors.needsHttps",
   address_not_reachable: "communities:errors.addressNotReachable",
+  ai_unavailable: "ai:errors.unavailable",
+  ai_limit_reached: "ai:limitReached",
+  ai_key_refused: "ai:errors.keyRefused",
+  ai_out_of_credit: "ai:errors.outOfCredit",
+  ai_busy: "ai:errors.busy",
+  ai_unreachable: "ai:errors.unreachable",
+  ai_model_refused: "ai:errors.modelRefused",
+  ai_failed: "ai:errors.failed",
   demo_read_only: "common:demoReadOnly",
 } as const;
 

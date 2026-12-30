@@ -1,9 +1,10 @@
 import type { FC } from "react";
 import type { NavItem } from "./navItems";
-import { buttonVariants } from "@heroui/react";
+import { Button } from "@heroui/react";
 import { Plus } from "lucide-react";
 import { useTranslation } from "react-i18next";
-import { Link, NavLink } from "react-router";
+import { NavLink } from "react-router";
+import { AddRecipeMenu } from "./addRecipeMenu";
 import { NAV_ITEMS, navAriaLabel, NavIcon, useIsVisitor, useNavCounts, useNavItemClassName, VISITOR_NAV_ITEMS } from "./navItems";
 
 const Tab: FC<{ item: NavItem; count: number }> = ({ item, count }) => {
@@ -37,13 +38,13 @@ export const TabBar: FC = () => {
     <nav aria-label={t("nav.main")} className="tab-bar">
       <Tab item={recipes} count={0} />
       <Tab item={plan} count={0} />
-      <Link
-        to="/add-recipe"
-        aria-label={t("nav.addRecipe")}
-        className={`${buttonVariants({ isIconOnly: true, size: "lg" })} justify-self-center`}
-      >
-        <Plus />
-      </Link>
+      <AddRecipeMenu
+        trigger={(open) => (
+          <Button isIconOnly size="lg" aria-label={t("nav.addRecipe")} className="justify-self-center" onPress={open}>
+            <Plus />
+          </Button>
+        )}
+      />
       {rest.map((item) => (
         <Tab key={item.to} item={item} count={counts[item.to] ?? 0} />
       ))}

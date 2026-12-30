@@ -41,7 +41,7 @@ export const EditorActions: FC<EditorActionsProps> = ({ onRestore, recipe, recip
             <History />
           </Button>
         )}
-        <Button isIconOnly variant="ghost" isDisabled={isDisabled} aria-label={t("page.importTitle")} onPress={onImport}>
+        <Button isIconOnly variant="ghost" isDisabled={isDisabled} aria-label={t("page.import")} onPress={onImport}>
           <Import />
         </Button>
       </div>

@@ -400,6 +400,32 @@ are read; nothing is guessed from the page's markup. Every redirect is checked a
 | `unreachable` | 422 | Anything else: the connection failed, more than 4 redirects, another status |
 | `no_recipe_found` | 422 | |
 
+#### Import with AI
+
+`GET /api/v1/ai` says what you can do: `{ "available": false }`, or `available: true` with the `provider`, whether its
+model reads pictures and PDFs (`readsImages`, `readsPdf`), your `monthlyLimit` and what you `used` of it this month.
+
+`POST /api/v1/ai/import` takes `multipart/form-data` with a `text` (a recipe, a link or an idea, at most 20,000
+characters) and any number of `files` (photos and PDFs, at most 10 files and 20 MB together). Nothing is saved. The answer
+is like that of `import-url`, plus `estimated`: what the source did not say (`times`, `servings`, `amounts`). When the AI
+finds no recipe it is `{ "recipe": null, "reason": "..." }`. It can take minutes, so give your client and proxy time.
+A link alone, to a page with readable recipe data, is read without AI and does not count towards the limit.
+
+| Error | Status | Cause |
+|---|---|---|
+| `ai_unavailable` | 409 | No AI is set up, it is off, or it is not for you |
+| `ai_limit_reached` | 409 | Your requests of this month are used up |
+| `ai_key_refused` | 422 | The provider refuses the key |
+| `ai_out_of_credit` | 422 | The provider's account has no credit left |
+| `ai_busy` | 422 | The provider is busy or has a problem |
+| `ai_unreachable` | 422 | No connection, or no answer within 5 minutes |
+| `ai_model_refused` | 422 | The model does not exist or does not take this request |
+| `ai_failed` | 422 | The answer could not be used |
+
+A link in the text can also fail with the errors of `import-url`. Admins set the provider with
+`GET`, `PUT` and `DELETE /api/v1/admin/ai` and list its models with `POST /api/v1/admin/ai/models`, both only with a
+session. The key is never part of an answer.
+
 Creating a recipe (`POST /api/v1/recipes`, answers `201`) takes an optional `createId` beside the recipe's fields. This
 is an id you make up once per new recipe (letters, digits, `-` and `_`, at most 64) and send with every try. If a
 response got lost and your earlier try did create the recipe, the answer is `200` with that recipe as it is now: nothing
@@ -835,6 +861,7 @@ There are also codes for specific causes the web app reacts to:
 | Restoring a backup | `backup_newer`, `backup_unreadable`, `backup_without_admin` (`422`) |
 | Live stream | `server_busy` (`503`) |
 | Recipe import from a link | `invalid_url`, `blocked_target`, `site_not_found`, `site_refused`, `page_not_found`, `site_error`, `site_timeout`, `page_too_large`, `not_a_web_page`, `unreachable`, `no_recipe_found` |
+| AI | `ai_unavailable`, `ai_limit_reached`, `ai_key_refused`, `ai_out_of_credit`, `ai_busy`, `ai_unreachable`, `ai_model_refused`, `ai_failed` |
 
 ## Rate limits
 
@@ -863,6 +890,7 @@ Per user:
 - picture uploads (30 per 10 minutes by default, `auth.rate_limit.uploads_per_10_minutes`)
 - the webhook test button (10 a minute)
 - the recipe import from a link (10 a minute)
+- requests to AI (10 a minute), and an admin's tests of an AI provider (20 a minute)
 - making and restoring backups (5 per 15 minutes together, also refused ones)
 - the import from a file (10 uploads per 15 minutes)
 

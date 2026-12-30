@@ -1,20 +1,23 @@
 import type { ReactNode } from "react";
-import { FieldError, Label, ListBox, Select } from "@heroui/react";
+import { Description, FieldError, Label, ListBox, Select } from "@heroui/react";
 
 interface OptionSelectProps<Id extends string> {
   label: string;
   options: { id: Id; label: string; icon?: ReactNode }[];
-  value: Id;
+  /** Null while nothing is chosen, which shows `placeholder` */
+  value: Id | null;
   onChange: (id: Id) => void;
+  placeholder?: string;
+  description?: string;
   /** Also marks the field invalid */
   error?: string;
   isDisabled?: boolean;
   className?: string;
 }
 
-export function OptionSelect<Id extends string>({ label, options, value, onChange, error, isDisabled, className }: OptionSelectProps<Id>) {
+export function OptionSelect<Id extends string>({ label, options, value, onChange, placeholder, description, error, isDisabled, className }: OptionSelectProps<Id>) {
   return (
-    <Select fullWidth className={className} value={value} onChange={(key) => key !== null && onChange(String(key) as Id)} isInvalid={Boolean(error)} isDisabled={isDisabled}>
+    <Select fullWidth className={className} placeholder={placeholder} value={value} onChange={(key) => key !== null && onChange(String(key) as Id)} isInvalid={Boolean(error)} isDisabled={isDisabled}>
       <Label>{label}</Label>
       <Select.Trigger>
         <Select.Value />
@@ -31,6 +34,7 @@ export function OptionSelect<Id extends string>({ label, options, value, onChang
           ))}
         </ListBox>
       </Select.Popover>
+      {description && !error && <Description>{description}</Description>}
       {error && <FieldError>{error}</FieldError>}
     </Select>
   );

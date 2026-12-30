@@ -2,7 +2,7 @@ import type { FC } from "react";
 import { Label, NumberField } from "@heroui/react";
 import { useId } from "react";
 
-interface KeepRowProps {
+interface NumberRowProps {
   label: string;
   hint?: string;
   value: number;
@@ -10,7 +10,7 @@ interface KeepRowProps {
   onChange: (value: number) => void;
 }
 
-export const KeepRow: FC<KeepRowProps> = ({ label, hint, value, max, onChange }) => {
+export const NumberRow: FC<NumberRowProps> = ({ label, hint, value, max, onChange }) => {
   const hintId = useId();
   return (
     <div className="list-row min-h-14 px-4 py-2.5">

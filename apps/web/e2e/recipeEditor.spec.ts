@@ -3,7 +3,7 @@ import { expect, test } from "@playwright/test";
 import { admin } from "./support/accounts";
 import { adminApi, createRecipe } from "./support/api";
 import { solidPng } from "./support/png";
-import { dragHandleTo, expectApart, signInThroughUi, swipeSheetDown } from "./support/ui";
+import { chooseHowToAdd, dragHandleTo, expectApart, signInThroughUi, swipeSheetDown } from "./support/ui";
 
 const png = { name: "picture.png", mimeType: "image/png", buffer: solidPng() };
 
@@ -17,7 +17,7 @@ interface ApiRecipe {
 
 async function openImport(page: Page) {
   await page.getByRole("button", { name: "Import recipe" }).click();
-  await expect(page.getByRole("heading", { name: "Import recipe" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Import from link" })).toBeVisible();
 }
 
 async function openJson(page: Page) {
@@ -48,8 +48,8 @@ test("write a recipe, edit it, change it as JSON and cook it", async ({ page }) 
 
   await signInThroughUi(page, admin.email, admin.password);
 
-  await test.step("the add button opens the editor right away", async () => {
-    await page.getByRole("link", { name: "Add recipe" }).click();
+  await test.step("the add button leads to the editor", async () => {
+    await chooseHowToAdd(page, "Manually");
     await expect(page).toHaveURL(/\/add-recipe$/);
     await expect(page.getByRole("heading", { name: "New recipe" })).toBeVisible();
   });
@@ -141,10 +141,10 @@ test("write a recipe, edit it, change it as JSON and cook it", async ({ page }) 
     const savedTitle = await title.inputValue();
     await title.fill(`${savedTitle} changed`);
     await openImport(page);
-    await expect(page.getByText("Use an AI chat")).toBeVisible();
+    await expect(page.getByLabel("Recipe link")).toBeVisible();
     await page.goBack();
     await expect(page.getByRole("heading", { name: "Edit recipe" })).toBeVisible();
-    await expect(page.getByText("Use an AI chat")).toHaveCount(0);
+    await expect(page.getByLabel("Recipe link")).toHaveCount(0);
     await expect(title).toHaveValue(`${savedTitle} changed`);
     await expect(page.getByRole("dialog")).toHaveCount(0);
     await title.fill(savedTitle);
@@ -152,7 +152,7 @@ test("write a recipe, edit it, change it as JSON and cook it", async ({ page }) 
     await openJson(page);
     await page.getByRole("button", { name: "Preview recipe" }).click();
     await expect(page.getByRole("heading", { name: "Edit recipe" })).toBeVisible();
-    await expect(page.getByText("Use an AI chat")).toHaveCount(0);
+    await expect(page.getByLabel("Recipe link")).toHaveCount(0);
     await page.goBack();
     await expect(page).toHaveURL(new RegExp(`/recipe/${recipeIds[0]}$`));
     await expect(page.getByRole("button", { name: "Edit recipe" })).toBeVisible();
@@ -327,7 +327,7 @@ test("a draft restored over a version saved elsewhere meanwhile asks before it i
 });
 
 async function openAdd(page: Page) {
-  await page.getByRole("link", { name: "Add recipe" }).click();
+  await chooseHowToAdd(page, "Manually");
   await expect(page.getByRole("heading", { name: "New recipe" })).toBeVisible();
 }
 
@@ -528,7 +528,7 @@ test("the JSON import view has a way back to the form and out of the editor", as
   await expect(page.getByRole("button", { name: "Close without saving" })).toHaveCount(0);
   await page.getByLabel("Recipe JSON").fill("{ \"title\": \"Dropped\" }");
   await page.getByRole("button", { name: "Cancel", exact: true }).click();
-  await expect(page.getByRole("heading", { name: "Import recipe" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Import from link" })).toBeVisible();
   await page.getByRole("button", { name: "Back to the form" }).click();
   await expect(page.getByRole("heading", { name: "New recipe" })).toBeVisible();
   await expect(page.getByLabel("Title")).toHaveValue("Kept in the form");

@@ -26,7 +26,7 @@ describe("tab bar", () => {
     renderBar();
     expect(screen.getAllByRole("link").map((link) => link.textContent)).toEqual(["Discover", "Settings"]);
     expect(screen.getByRole("link", { name: "Discover" }).getAttribute("href")).toBe("/discover");
-    expect(screen.queryByRole("link", { name: "Add recipe" })).toBeNull();
+    expect(screen.queryByRole("button", { name: "Add recipe" })).toBeNull();
   });
 
   it("has every tab and the add button for a signed-in user", () => {
@@ -35,11 +35,10 @@ describe("tab bar", () => {
     expect(screen.getAllByRole("link").map((link) => link.getAttribute("aria-label") ?? link.textContent)).toEqual([
       "Recipes",
       "Plan",
-      "Add recipe",
       "Shopping",
       "Settings",
     ]);
-    expect(screen.getByRole("link", { name: "Add recipe" }).getAttribute("href")).toBe("/add-recipe");
+    expect(screen.getByRole("button", { name: "Add recipe" })).toBeTruthy();
   });
 
   it("keeps Recipes highlighted on Discover, which is reached from it, without calling it the current page", () => {

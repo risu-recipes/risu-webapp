@@ -1,7 +1,7 @@
 import type { Page } from "@playwright/test";
 import { expect, test } from "@playwright/test";
 import { adminApi, createRecipe, createUser, newApi, signedInApi } from "./support/api";
-import { signInThroughUi } from "./support/ui";
+import { chooseHowToAdd, signInThroughUi } from "./support/ui";
 
 // Own account, so desktop specs do not touch other specs' data
 const person = { name: "Dora Desktop", email: "dora.desktop@example.com", password: "desktop-horse-battery" };
@@ -26,7 +26,7 @@ test.describe("on a desktop screen", { tag: "@desktop" }, () => {
     await signInThroughUi(page, person.email, person.password);
     await expect(topBar(page).getByRole("link", { name: "Plan" })).toBeVisible();
     await expect(topBar(page).getByRole("link", { name: "Settings" })).toBeVisible();
-    await expect(page.getByRole("link", { name: "Add recipe" })).toBeVisible();
+    await expect(page.getByRole("button", { name: "Add recipe" })).toBeVisible();
     await expect(page.locator(".tab-bar")).toBeHidden();
   });
 
@@ -45,7 +45,7 @@ test.describe("on a desktop screen", { tag: "@desktop" }, () => {
 
   test("the recipe editor writes a recipe and the recipe page shows it", async ({ page }) => {
     await signInThroughUi(page, person.email, person.password);
-    await page.getByRole("link", { name: "Add recipe" }).click();
+    await chooseHowToAdd(page, "Manually");
     await expect(page.getByRole("heading", { name: "New recipe" })).toBeVisible();
     await page.getByRole("button", { name: "Save recipe" }).click();
     await expect(page.getByText("Check the recipe before saving")).toBeVisible();

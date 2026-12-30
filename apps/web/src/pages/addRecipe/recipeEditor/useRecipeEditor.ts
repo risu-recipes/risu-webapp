@@ -37,6 +37,8 @@ interface RecipeEditorInput {
   initialRecipe: RecipeDraft;
   /** An unsaved draft to go on with; it counts as a change of `initialRecipe`. Read once. */
   draft?: RecipeDraft;
+  /** Read once */
+  cover?: File;
   draftId?: string;
   savedPictures: SavedPictures;
   /** Read once */
@@ -49,7 +51,7 @@ interface RecipeEditorInput {
  * `recipe`: form contents. `withoutBlanks`: minus the blank line, saved and shown as JSON. `draft`: plus open
  * sheet changes, for unsaved state and backup.
  */
-export function useRecipeEditor({ recipeId, initialRecipe, draft: givenDraft, draftId, savedPictures, baseUpdatedAt, startInJson = false }: RecipeEditorInput) {
+export function useRecipeEditor({ recipeId, initialRecipe, draft: givenDraft, cover, draftId, savedPictures, baseUpdatedAt, startInJson = false }: RecipeEditorInput) {
   const allCategories = useCategories();
   const [initialText] = useState(() => comparableRecipe(initialRecipe));
   const [recipe, setRecipe] = useState<RecipeDraft>(givenDraft ?? initialRecipe);
@@ -63,6 +65,11 @@ export function useRecipeEditor({ recipeId, initialRecipe, draft: givenDraft, dr
   /** What an open sheet would change once it is saved; null while there is nothing */
   const [pending, setPending] = useState<{ patch: RecipePatch } | null>(null);
   const photo = usePhotoEditor(savedPictures);
+  const [firstCover] = useState(cover);
+  const { pick: pickPhoto } = photo;
+  useEffect(() => {
+    if (firstCover) void pickPhoto(firstCover);
+  }, [firstCover, pickPhoto]);
   const stepPictures = useStepPictures();
 
   // The typed line counts once non-empty; open sheet text counts before saving

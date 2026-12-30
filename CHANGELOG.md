@@ -5,6 +5,12 @@ and versions follow [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Added
+- Import with AI: a recipe from photos, a PDF, a text, an idea or a page without recipe data. An admin turns it on with a
+  key for OpenAI, Anthropic or Google Gemini, or with an own server such as Ollama, and sets who can use it and how
+  often. Without a key, people can use their own AI chat as before.
+- The + asks how to add a recipe: manually, from a link or with AI.
+
 ### Changed
 - `email.from` has to be a valid address, such as `Recipes <recipes@example.com>`. Some malformed ones, for example an
   address in quotes, were repaired before; sending a mail with them now fails.

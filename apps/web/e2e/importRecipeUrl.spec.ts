@@ -57,23 +57,14 @@ test("add a recipe from the link of a website, check the form and save it", asyn
     await signInThroughUi(page, admin.email, admin.password);
     await page.goto("/add-recipe?import");
     const link = page.getByLabel("Recipe link");
-    await test.step("the two steps for an AI chat stay inside their card on a narrow phone", async () => {
-      const size = page.viewportSize()!;
-      await page.setViewportSize({ width: 360, height: 740 });
-      const isOutside = await page.getByRole("button", { name: "Paste answer" }).evaluate((button) => {
-        const row = button.parentElement!;
-        return row.scrollWidth > row.clientWidth;
-      });
-      expect(isOutside).toBe(false);
-      await page.setViewportSize(size);
-    });
     await expect(page.getByRole("heading", { name: "Paste a recipe link" })).toBeVisible();
 
     await test.step("a page without a recipe says so and keeps the link", async () => {
       await link.fill(`${origin}/plain`);
       await page.getByRole("button", { name: "Import", exact: true }).click();
-      await expect(page.getByRole("alert")).toContainText("No recipe found on this page");
+      await expect(page.getByRole("alert")).toContainText("finds no recipe data on it");
       await expect(link).toHaveValue(`${origin}/plain`);
+      await expect(page.getByRole("button", { name: "Read the page with AI" })).toBeVisible();
     });
 
     await test.step("a page that does not exist says so", async () => {
@@ -84,7 +75,7 @@ test("add a recipe from the link of a website, check the form and save it", asyn
 
     await test.step("the link fills in the form, with the cover, and nothing is saved yet", async () => {
       await link.fill(`${origin}/chili`);
-      await page.getByRole("button", { name: "Import", exact: true }).click();
+      await page.getByRole("button", { name: /^Import/ }).click();
       await expect(page.getByRole("heading", { name: "New recipe" })).toBeVisible();
       await expect(page.getByLabel("Title")).toHaveValue("Chili miso noodles");
       await expect(page.getByText(/Read 3 ingredients and 2 steps/)).toBeVisible();

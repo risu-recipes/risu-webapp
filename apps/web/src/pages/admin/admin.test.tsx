@@ -3,9 +3,10 @@ import { MemoryRouter } from "react-router";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { Admin } from "./admin";
 
-const mocks = vi.hoisted(() => ({ getOverview: vi.fn(), navigate: vi.fn() }));
+const mocks = vi.hoisted(() => ({ getOverview: vi.fn(), navigate: vi.fn(), getAdminAi: vi.fn() }));
 
 vi.mock("@/api/admin", () => ({ getOverview: mocks.getOverview }));
+vi.mock("@/api/ai", () => ({ getAdminAi: mocks.getAdminAi }));
 vi.mock("react-router", async (importOriginal) => ({ ...(await importOriginal<object>()), useNavigate: () => mocks.navigate }));
 
 const renderAdmin = () =>
@@ -19,6 +20,16 @@ describe("admin overview", () => {
   beforeEach(() => {
     vi.clearAllMocks();
     vi.spyOn(console, "error").mockImplementation(() => {});
+    mocks.getAdminAi.mockResolvedValue({ setup: null });
+  });
+
+  it.each([[{ enabled: true }, "On"], [{ enabled: false }, "Off"], [null, "Off"]])("says whether the AI assistant is on (%o)", async (setup, text) => {
+    mocks.getAdminAi.mockResolvedValue({ setup });
+    mocks.getOverview.mockReturnValue(new Promise(() => {}));
+    renderAdmin();
+    const row = await screen.findByRole("option", { name: /AI assistant/ });
+    expect(row.getAttribute("href")).toBe("/admin/ai");
+    expect(await within(row).findByText(text)).toBeTruthy();
   });
 
   it("shows grey tiles for the counts while they load", () => {
@@ -49,7 +60,7 @@ describe("admin overview", () => {
     mocks.getOverview.mockResolvedValue({ users: 1, admins: 1, openInvites: 0, openReports: 0, recipes: 0, storageBytes: 0, version: "1.0.0" });
     renderAdmin();
     const groups = {
-      General: ["Instance settings", "Categories", "Labels", "Foods"],
+      General: ["Instance settings", "Categories", "Labels", "Foods", "AI assistant"],
       Moderation: ["Users", "Invites", "Reports"],
       System: ["Backups", "Logs"],
     };

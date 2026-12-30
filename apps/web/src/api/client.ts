@@ -49,7 +49,7 @@ type QueryValue = string | number | boolean | undefined;
 
 interface RequestOptions {
   method?: "GET" | "POST" | "PUT" | "PATCH" | "DELETE";
-  /** JSON-encoded, except a Blob, sent as is */
+  /** JSON-encoded, except a Blob or a form, sent as is */
   body?: unknown;
   query?: Record<string, QueryValue>;
   signal?: AbortSignal;
@@ -70,7 +70,10 @@ function withQuery(path: string, query: RequestOptions["query"]): string {
 function requestInit({ method = "GET", body, signal, headers: extra }: RequestOptions): RequestInit {
   const headers: Record<string, string> = { ...extra };
   let payload: BodyInit | undefined;
-  if (body instanceof Blob) {
+  if (body instanceof FormData) {
+    // The browser names the type itself, with the boundary
+    payload = body;
+  } else if (body instanceof Blob) {
     headers["Content-Type"] = body.type || "application/octet-stream";
     payload = body;
   } else if (body !== undefined) {

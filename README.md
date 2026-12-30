@@ -98,6 +98,7 @@ Docker? The [self-hosting guide](docs/self-hosting.md) covers all of it, with re
 
 #### 🤖 AI and integrations
 
+- Turn a photo, a PDF, a text or just an idea into a recipe, with your key for OpenAI, Anthropic or Google Gemini or a local model
 - Built-in MCP server: Claude and other assistants add recipes, change them and fill the shopping list
 - REST API with personal keys, and webhooks
 - Calendar feed of the meal plan
