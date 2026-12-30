@@ -5,35 +5,25 @@ and versions follow [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [1.2.0] - 2026-12-30
+
 ### Added
-- Foods say which allergens and animal products they contain. Admins can change this on a food's page, and see which foods
-  are not checked yet.
-- Everyone can set their diet and allergies under Settings › Diet & allergies. Meal plan rules leave out what somebody in
-  the household can't eat, planned meals that don't suit everyone are marked, and recipes show what in them does not suit
-  you. The members of a household see each other's diet and allergies.
-- Admins can bring the recipes of TheMealDB, or of any website that offers them in Risu's format, into Discover (Settings ›
-  Admin › Recipe sources, see docs/recipe-sources.md). Nothing is read until a source is added.
-- Recipes from Discover can be planned without saving them, also those of other servers and recipe sources, and a meal plan
-  rule can pick from them ("Recipes from Discover"). The plan keeps a copy, so the meal stays when the server or source is
-  gone. After cooking such a recipe you can save it or just mark it as cooked.
+- Diets and allergies: everyone can set their own under Settings › Diet & allergies, visible to their household. Meal plan rules leave out what somebody can't eat, and recipes and planned meals show what doesn't suit someone.
+- Meal plan rules can also ask for a diet, leave out more contents, or ignore everyone's dietary needs.
+- Foods say which allergens and animal products they contain. Admins can change this, and filter for foods not checked yet.
+- Recipes from Discover can be planned without saving them, by hand or by a meal plan rule. The plan keeps a copy, so the meal stays when the other server is gone.
+- Recipe sources: admins can bring the recipes of TheMealDB, or of any website that offers them in Risu's format, into Discover (see docs/recipe-sources.md).
+- AI assistant, off until an admin sets it up with OpenAI, Anthropic, Google Gemini or an own server such as Ollama, with limits on who can use it and how often.
+- Import with AI: a recipe from photos, a PDF, a text, an idea or a page without recipe data.
+- AI chat: ask for a new recipe, find one of yours, change one with "Edit with AI", or use your shopping list, meal plan and cooking history. Every change is shown first and needs a tap.
+- Fill the meal plan with AI: it suggests meals from your recipes and Discover that suit everyone in the household. Swap single meals, add them all with one tap, or undo.
+- The + asks how to add a recipe: manually, from a link or with AI.
 - A recipe that gives no servings can be planned and shopped for more than once at a time.
-- A meal plan rule can ask for a diet, leave out more contents, or ignore everyone's dietary needs.
-- Import with AI: a recipe from photos, a PDF, a text, an idea or a page without recipe data. An admin turns it on with a
-  key for OpenAI, Anthropic or Google Gemini, or with an own server such as Ollama, and sets who can use it and how
-  often. Without a key, people can use their own AI chat as before.
-- AI chat: ask for a new recipe, find one of yours, or change a recipe with "Edit with AI". You see every change before
-  you save it.
-- Fill the meal plan with AI: say what you feel like, and it suggests meals from your recipes and Discover that follow your
-  rules and suit everyone in the household. Swap single meals, then add them all with one tap; undo brings the old plan back.
-- The AI chat also knows your shopping list, your meal plan and what you cooked: "Add milk", "What's for dinner tomorrow?",
-  "Move Friday's pasta to Saturday" or "What haven't we cooked in a while?". Every change is shown first and needs a tap.
-- The + asks how to add a recipe: manually, from a link or with AI. So does "Add recipe" on the empty recipe list.
 - The squirrel in the logo at the top left looks up when you hover over it.
 
 ### Changed
 - Cooking mode's last screen no longer repeats the last step.
-- `email.from` has to be a valid address, such as `Recipes <recipes@example.com>`. Some malformed ones, for example an
-  address in quotes, were repaired before; sending a mail with them now fails.
+- `email.from` has to be a valid address, such as `Recipes <recipes@example.com>`. Some malformed ones, for example an address in quotes, were repaired before; sending a mail with them now fails.
 
 ## [1.1.0] - 2026-12-29
 
