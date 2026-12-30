@@ -8,6 +8,12 @@ const ai: Translation<typeof en> = {
     withAiHint: "Foto, Text oder nur eine Idee",
   },
   import: {
+    estimated: "Von der KI geschätzt, weil deine Quelle es nicht sagt: {{names}}.",
+    estimates: {
+      times: "die Zeiten",
+      servings: "die Portionen",
+      amounts: "einige Mengen",
+    },
     title: "Mit KI importieren",
   },
   form: {
@@ -40,21 +46,6 @@ const ai: Translation<typeof en> = {
     text: "Das hat nicht geklappt. Versuche es noch einmal.",
     manually: "Selbst eingeben",
     again: "Noch einmal",
-  },
-  preview: {
-    servings_one: "{{count}} Portion",
-    servings_other: "{{count}} Portionen",
-    estimated: "Von der KI geschätzt, weil deine Quelle es nicht sagt: {{names}}.",
-    estimates: {
-      times: "die Zeiten",
-      servings: "die Portionen",
-      amounts: "einige Mengen",
-    },
-    ingredients: "Zutaten",
-    steps: "Schritte",
-    note: "Notizen",
-    edit: "Bearbeiten",
-    save: "Speichern",
   },
   ownChat: {
     title: "Nutze deinen eigenen KI-Chat",

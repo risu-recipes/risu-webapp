@@ -6,6 +6,13 @@ const ai = {
     withAiHint: "Photo, text or just an idea",
   },
   import: {
+    /** `names` lists `estimates`, e.g. "the times and the servings" */
+    estimated: "Estimated by AI, as your source doesn't say: {{names}}.",
+    estimates: {
+      times: "the times",
+      servings: "the servings",
+      amounts: "some amounts",
+    },
     title: "Import with AI",
   },
   form: {
@@ -41,22 +48,6 @@ const ai = {
     text: "That did not work. Try again.",
     manually: "Enter manually",
     again: "Try again",
-  },
-  preview: {
-    servings_one: "{{count}} serving",
-    servings_other: "{{count}} servings",
-    /** `names` lists `estimates`, e.g. "the times and the servings" */
-    estimated: "Estimated by AI, as your source doesn't say: {{names}}.",
-    estimates: {
-      times: "the times",
-      servings: "the servings",
-      amounts: "some amounts",
-    },
-    ingredients: "Ingredients",
-    steps: "Steps",
-    note: "Notes",
-    edit: "Edit",
-    save: "Save",
   },
   ownChat: {
     title: "Use your own AI chat",

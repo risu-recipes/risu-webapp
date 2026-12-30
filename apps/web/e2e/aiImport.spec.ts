@@ -41,7 +41,7 @@ test("an admin turns AI on, and a photo becomes a recipe", async ({ page }) => {
     await expect(page.getByRole("switch", { name: "AI assistant" })).toBeChecked();
   });
 
-  await test.step("a photo is read, shown and saved", async () => {
+  await test.step("a photo is read into the editor and saved", async () => {
     ai.answers.push({ recipe: null, problem: "The photo is too blurry.", estimated: [] }, { recipe: aiRecipe, problem: "", estimated: ["times"] });
     await page.goto("/add-recipe/ai");
     await page.locator("input[multiple]").setInputFiles({ name: "page.png", mimeType: "image/png", buffer: solidPng() });
@@ -50,10 +50,10 @@ test("an admin turns AI on, and a photo becomes a recipe", async ({ page }) => {
     await expect(page.getByText("The photo is too blurry.")).toBeVisible();
     await page.getByRole("button", { name: "Try again" }).click();
     await page.getByRole("button", { name: "Create recipe" }).click();
-    await expect(page.getByRole("heading", { name: aiRecipe.title })).toBeVisible();
+    await expect(page.getByLabel("Title")).toHaveValue(aiRecipe.title);
     await expect(page.getByText(/Estimated by AI/)).toBeVisible();
     expect(ai.questions.at(-1)).toContain("data:image/jpeg;base64,");
-    await page.getByRole("button", { name: "Save" }).click();
+    await page.getByRole("button", { name: "Save recipe" }).click();
     await expect(page).toHaveURL(/\/recipe\/[\w-]+$/);
     await expect(page.getByText("Brown lentils")).toBeVisible();
     await api.delete(`/api/v1/recipes/${new URL(page.url()).pathname.split("/")[2]}`);
