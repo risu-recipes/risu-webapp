@@ -1,4 +1,5 @@
 import type { FoodLanguage } from "./foodLanguage";
+import { animalContents, notVegetarian } from "./contents";
 
 /** "tomatoes" -> tomato, "berries" -> berry, "radishes" -> radish, "onions" -> onion, "leaves" -> leaf */
 function singulars(word: string): string[] {
@@ -88,6 +89,24 @@ export const en: FoodLanguage = {
   alternativeWords: ["or"],
   trailingFillerWords: ["light", "lite"],
   connectorWords: ["of"],
+  freeFromWords: {
+    "vegan": animalContents,
+    "plant based": animalContents,
+    "vegetarian": notVegetarian,
+    "veggie": notVegetarian,
+    "meatless": notVegetarian,
+    "meat free": notVegetarian,
+    "gluten free": ["gluten"],
+    "dairy free": ["milk"],
+    "milk free": ["milk"],
+    "egg free": ["egg"],
+    "eggless": ["egg"],
+    "nut free": ["nuts", "peanuts"],
+    "soy free": ["soy"],
+  },
+  withoutWords: ["without"],
+  falseFriends: ["rind", "rinds", "wild"],
+  hasCompounds: false,
   hasCapitalNouns: false,
   singulars,
   modifierStem: (word) => word,

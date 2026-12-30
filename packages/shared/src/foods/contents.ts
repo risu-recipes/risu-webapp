@@ -5,8 +5,8 @@ export const animalContents = ["meat", "fish", "crustaceans", "molluscs", "milk"
 export const foodContents = [...allergenContents, ...animalContents] as const;
 export type FoodContent = (typeof foodContents)[number];
 
-const notPescetarian: readonly FoodContent[] = ["meat", "otherAnimal"];
-const notVegetarian: readonly FoodContent[] = [...notPescetarian, "fish", "crustaceans", "molluscs"];
+export const notPescetarian: readonly FoodContent[] = ["meat", "otherAnimal"];
+export const notVegetarian: readonly FoodContent[] = [...notPescetarian, "fish", "crustaceans", "molluscs"];
 
 /** Strictest first. What a diet leaves out, the ones before it leave out too */
 const dietExclusions = { vegan: animalContents, vegetarian: notVegetarian, pescetarian: notPescetarian } satisfies Record<string, readonly FoodContent[]>;

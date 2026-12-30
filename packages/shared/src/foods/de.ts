@@ -1,4 +1,5 @@
 import type { FoodLanguage } from "./foodLanguage";
+import { animalContents, notVegetarian } from "./contents";
 
 /** Umlaut plurals (Äpfel, Nüsse) revert for the singular */
 const withoutUmlaut = (word: string) => word.replace(/ä(?=[^äöü]*$)/, "a").replace(/ö(?=[^äöü]*$)/, "o").replace(/ü(?=[^äöü]*$)/, "u");
@@ -89,6 +90,21 @@ export const de: FoodLanguage = {
   alternativeWords: ["oder", "bzw", "beziehungsweise"],
   trailingFillerWords: ["light", "fettarm"],
   connectorWords: ["von", "vom"],
+  freeFromWords: {
+    vegan: animalContents,
+    pflanzlich: animalContents,
+    vegetarisch: notVegetarian,
+    veggie: notVegetarian,
+    fleischlos: notVegetarian,
+    glutenfrei: ["gluten"],
+    milchfrei: ["milk"],
+    eifrei: ["egg"],
+    nussfrei: ["nuts", "peanuts"],
+    sojafrei: ["soy"],
+  },
+  withoutWords: ["ohne"],
+  falseFriends: ["rinde", "rinden"],
+  hasCompounds: true,
   hasCapitalNouns: true,
   singulars,
   modifierStem,

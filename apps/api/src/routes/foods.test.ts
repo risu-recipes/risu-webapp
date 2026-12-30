@@ -7,7 +7,7 @@ import { foodNameIn } from "@risu/shared/foods/search";
 import { afterEach, beforeEach, describe, expect, it } from "bun:test";
 import { eq } from "drizzle-orm";
 import { createApp } from "../app";
-import { foods as foodRows, instanceSettings, recipeFoods } from "../db/schema";
+import { foods as foodRows, instanceSettings, recipeContents, recipeFoods } from "../db/schema";
 import { builtInFoods } from "../lib/foods/builtInFoods";
 import { getCatalog } from "../lib/foods/catalog";
 import { foodListChanged, recipeFoodsRefreshTiming } from "../lib/foods/foodChanges";
@@ -128,6 +128,30 @@ describe("the food names list", () => {
 
   it("needs an account", async () => {
     expect((await call(app, undefined, "/foods")).status).toBe(401);
+  });
+});
+
+describe("what a recipe contains", () => {
+  const contentsOf = (recipeId: string) => {
+    refreshRecipeFoods(test.ctx);
+    return test.ctx.db.select().from(recipeContents).where(eq(recipeContents.recipeId, recipeId)).all().map((row) => row.content).sort();
+  };
+
+  it("is stored when the recipe is saved, changed or copied, and goes with it", async () => {
+    const recipe = await createRecipe(app, alice, { visibility: "public", ingredientCategories: ingredients({ name: "walnut bread" }) });
+    expect(contentsOf(recipe.id)).toEqual(["gluten", "nuts"]);
+    const copy = (await jsonOf(await call(app, admin, `/recipes/${recipe.id}/copy`, { method: "POST" }))) as Recipe;
+    expect(contentsOf(copy.id)).toEqual(["gluten", "nuts"]);
+    expect((await call(app, alice, `/recipes/${recipe.id}`, { method: "PUT", body: { title: "Toast", language: "en", ingredientCategories: ingredients({ name: "butter" }) } })).status).toBe(200);
+    expect(contentsOf(recipe.id)).toEqual(["milk"]);
+    expect((await call(app, alice, `/recipes/${recipe.id}`, { method: "DELETE" })).status).toBe(204);
+    expect(contentsOf(recipe.id)).toEqual([]);
+  });
+
+  it("follows an admin's change of a food", async () => {
+    const recipe = await createRecipe(app, alice, { ingredientCategories: ingredients({ name: "butter" }) });
+    await putFood(builtInFoods().foods.find((food) => food.id === "butter")!, { contains: ["milk", "soy"] });
+    expect(contentsOf(recipe.id)).toEqual(["milk", "soy"]);
   });
 });
 

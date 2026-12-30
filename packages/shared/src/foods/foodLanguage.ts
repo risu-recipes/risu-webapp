@@ -1,3 +1,5 @@
+import type { FoodContent } from "./contents";
+
 /** To add one: the code here, a file like `en.ts`, a line in `languages.ts` */
 export const foodLanguages = ["en", "de"] as const;
 export type FoodLanguageCode = (typeof foodLanguages)[number];
@@ -29,6 +31,14 @@ export interface FoodLanguage {
   trailingFillerWords: string[];
   /** Between unit and food ("of", "von") */
   connectorWords: string[];
+  /** What a word promises to leave out ("vegan", "glutenfrei"), several words with a space between them */
+  freeFromWords: Record<string, readonly FoodContent[]>;
+  /** "without", "ohne": what follows is left out */
+  withoutWords: string[];
+  /** Words of this language that name a food in another one ("wild" garlic, German for venison) */
+  falseFriends: string[];
+  /** Whether a word can be made of two foods ("Walnussbrot") */
+  hasCompounds: boolean;
   /** Whether nouns keep their capital inside a sentence ("Eier"); else food names start lower case there */
   hasCapitalNouns: boolean;
   /** Singular candidates, likeliest first, without the word itself */

@@ -1,3 +1,4 @@
+import type { ContentReader } from "@risu/shared/foods/contentReader";
 import type { FoodContent } from "@risu/shared/foods/contents";
 import type { FoodStatus } from "@risu/shared/foods/foodApi";
 import type { Food } from "@risu/shared/foods/foodData";
@@ -7,6 +8,7 @@ import type { DbCtx } from "../../context";
 import type { FoodRow } from "../../db/schema";
 import type { BuiltInFoods } from "./builtInFoods";
 import { createHash } from "node:crypto";
+import { createContentReader } from "@risu/shared/foods/contentReader";
 import { namesOf } from "@risu/shared/foods/foodData";
 import { foodLanguages } from "@risu/shared/foods/foodLanguage";
 import { createFoodMatcher, matcherVersion } from "@risu/shared/foods/matcher";
@@ -35,6 +37,8 @@ export interface Catalog extends FoodIndex<Food> {
   parentOf: (foodId: string) => string | null;
   /** Allergens and animal products of a food, deleted or not: its own or its nearest parent's. Null is not checked yet */
   containsOf: (foodId: string) => FoodContent[] | null;
+  /** What an ingredient contains by every food its text names */
+  readContents: ContentReader;
   /** `foodNameKey` to food id, including shown names where a food has none; ambiguous words are "none" */
   nameOwners: Record<FoodLanguageCode, Map<string, string>>;
   /** Changes whenever the list does (the built-in file or an admin's change) and when the matching rules do */
@@ -81,14 +85,17 @@ export function buildCatalog(builtIn: BuiltInFoods, rows: FoodRow[]): Catalog {
   ) as Catalog["nameOwners"];
   const byId = new Map(foods.map((food) => [food.id, food]));
   const resolveId = (id: string) => builtIn.aliases[id] ?? id;
+  const matcher = createFoodMatcher(foods, builtIn.ambiguous, builtIn.hints);
+  const containsOf = contentsOf(all, resolveId);
   return {
     all,
     byId,
     foods,
-    matcher: createFoodMatcher(foods, builtIn.ambiguous, builtIn.hints),
+    matcher,
     resolveId,
     parentOf: parentsOf(all, byId, resolveId),
-    containsOf: contentsOf(all, resolveId),
+    containsOf,
+    readContents: createContentReader(matcher.indexes, containsOf),
     nameOwners,
     version,
     builtIn,

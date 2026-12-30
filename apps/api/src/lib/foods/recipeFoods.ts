@@ -11,9 +11,10 @@ import { foodNameIn, foodPictureName } from "@risu/shared/foods/search";
 import { noFood } from "@risu/shared/recipe";
 import { roundTo } from "@risu/shared/units";
 import { and, countDistinct, eq, inArray, sql } from "drizzle-orm";
-import { instanceSettings, recipeFoods, recipes } from "../../db/schema";
+import { instanceSettings, recipeContents, recipeFoods, recipes } from "../../db/schema";
 import { getCatalog } from "./catalog";
 import { recipeBatchSize, recipesInBatches } from "./recipeBatches";
+import { contentsOfRecipe } from "./recipeContents";
 import { privateNameMinPeople } from "./unmatched";
 
 type RecipeIngredients = Pick<RecipeInput, "language" | "ingredientCategories">;
@@ -61,11 +62,16 @@ export function recipeFoodRows(catalog: Catalog, recipeId: string, recipe: Recip
   return [...grams].map(([foodId, value]) => ({ recipeId, foodId, grams: value, small: !counted.has(foodId) }));
 }
 
-/** Rebuilds the recipe's `recipe_foods` rows; call inside the transaction that saves the recipe */
+const recipeContentRows = (catalog: Catalog, recipeId: string, recipe: RecipeIngredients) => contentsOfRecipe(catalog, recipe).map((content) => ({ recipeId, content }));
+
+/** Rebuilds the recipe's `recipe_foods` and `recipe_contents` rows; call inside the transaction that saves the recipe */
 export function writeRecipeFoods(tx: Tx, catalog: Catalog, recipeId: string, recipe: RecipeIngredients): void {
   tx.delete(recipeFoods).where(eq(recipeFoods.recipeId, recipeId)).run();
   const rows = recipeFoodRows(catalog, recipeId, recipe);
   if (rows.length > 0) tx.insert(recipeFoods).values(rows).run();
+  tx.delete(recipeContents).where(eq(recipeContents.recipeId, recipeId)).run();
+  const contents = recipeContentRows(catalog, recipeId, recipe);
+  if (contents.length > 0) tx.insert(recipeContents).values(contents).run();
 }
 
 /** `recipe` is what gets stored; `write` must run inside the save transaction */
@@ -111,15 +117,15 @@ export function foodUsage(ctx: DbCtx): FoodUsage {
   return usage;
 }
 
-/** The catalog version the `recipe_foods` rows were last built for */
+/** The catalog version the `recipe_foods` and `recipe_contents` rows were last built for */
 export const foodsMatchedKey = "foodsMatchedVersion";
 
-/** Goes up whenever `recipeFoodRows` stores something new, so every recipe's rows are built again */
-const recipeFoodRowsVersion = 3;
+/** Goes up whenever `recipeFoodRows` or `contentsOfRecipe` finds something new, so every recipe's rows are built again */
+const recipeFoodRowsVersion = 4;
 
 export const matchedValueOf = (catalog: Catalog) => `${catalog.version}/${recipeFoodRowsVersion}`;
 
-/** Call before reading `recipe_foods`; rematches all if the food list changed. Returns how many recipes */
+/** Call before reading `recipe_foods` or `recipe_contents`; rematches all if the food list changed. Returns how many recipes */
 export function refreshRecipeFoods(ctx: DbCtx): number {
   const { db } = ctx;
   const catalog = getCatalog(ctx);
@@ -128,10 +134,15 @@ export function refreshRecipeFoods(ctx: DbCtx): number {
   let matched = 0;
   db.transaction((tx) => {
     tx.delete(recipeFoods).run();
+    tx.delete(recipeContents).run();
     for (const batch of recipesInBatches(tx)) {
       const rows = batch.flatMap((recipe) => recipeFoodRows(catalog, recipe.id, recipe));
       for (let start = 0; start < rows.length; start += recipeBatchSize) {
         tx.insert(recipeFoods).values(rows.slice(start, start + recipeBatchSize)).run();
+      }
+      const contents = batch.flatMap((recipe) => recipeContentRows(catalog, recipe.id, recipe));
+      for (let start = 0; start < contents.length; start += recipeBatchSize) {
+        tx.insert(recipeContents).values(contents.slice(start, start + recipeBatchSize)).run();
       }
       matched += batch.length;
     }
