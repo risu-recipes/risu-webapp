@@ -1,4 +1,5 @@
 import type { AppContext, DbCtx } from "./context";
+import type { AiTransportDeps } from "./lib/ai/transport";
 import type { AuthHooks } from "./lib/auth/hooks/authDeps";
 import type { CommunityServiceDeps } from "./lib/communities/service";
 import type { loadConfig } from "./lib/config/loadConfig";
@@ -7,6 +8,7 @@ import type { Logger } from "./lib/logging/logger";
 import type { WebhookServiceDeps } from "./lib/webhooks/service";
 import { closeDatabase, openDatabase } from "./db/connection";
 import { assertNotNewer, pendingMigrations, runMigrations } from "./db/migrate";
+import { createAiService } from "./lib/ai/service";
 import { revokeAllApiKeys } from "./lib/apiKeys/apiKeys";
 import { createAuth } from "./lib/auth/createAuth";
 import { resolveUserTopics } from "./lib/auth/liveTopics";
@@ -33,6 +35,7 @@ interface ContextOverrides {
   mailer?: Mailer;
   webhooks?: WebhookServiceDeps;
   communities?: CommunityServiceDeps;
+  ai?: AiTransportDeps;
   /** False for tools that must not change the schema: they check `migration.pending` instead */
   migrate?: boolean;
   /** Built in index.ts to log start-up problems; else made from the config */
@@ -101,7 +104,7 @@ export function createContext(config: Config, overrides: ContextOverrides = {}):
   const live = createLive({ resolveTopics: resolveUserTopics(db) }, log, { total: config.server.max_live_connections });
   const webhooks = createWebhookService({ db, config, live, mailer, log }, overrides.webhooks);
   const communities = createCommunityService({ db, config, live, mailer, log }, overrides.communities);
-  const ctx: AppContext = { config, db, auth, storage, images: createImageService(db, storage), live, mailer, webhooks, communities, log, imports: createImportJobs(config.storage.data_dir), restart: overrides.restart ?? (() => {}) };
+  const ctx: AppContext = { config, db, auth, storage, images: createImageService(db, storage), live, mailer, webhooks, communities, ai: createAiService({ log }, overrides.ai), log, imports: createImportJobs(config.storage.data_dir), restart: overrides.restart ?? (() => {}) };
   ready = ctx;
   return { ctx, migration };
 }

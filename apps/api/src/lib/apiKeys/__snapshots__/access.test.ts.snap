@@ -1,7 +1,8 @@
 // Bun Snapshot v1, https://bun.sh/docs/test/snapshots
 
 exports[`what API keys reach, route by route matches the checked-in table, so every change to a key's reach shows up in review 1`] = `
-"DELETE /api/v1/admin/backups/:name -> closed
+"DELETE /api/v1/admin/ai -> closed
+DELETE /api/v1/admin/backups/:name -> closed
 DELETE /api/v1/admin/categories/:id -> admin:write
 DELETE /api/v1/admin/communities/:id/invites/:inviteId -> closed
 DELETE /api/v1/admin/communities/:id/servers/:key -> closed
@@ -34,6 +35,7 @@ DELETE /api/v1/recipes/:id/steps/:stepId/picture -> recipes:write
 DELETE /api/v1/shopping-list/items/:id -> shopping_list:write
 DELETE /api/v1/shopping-list/recipes/:id -> shopping_list:write
 DELETE /api/v1/webhooks/:id -> closed
+GET /api/v1/admin/ai -> closed
 GET /api/v1/admin/backups -> admin:read
 GET /api/v1/admin/backups/:name -> closed
 GET /api/v1/admin/categories -> admin:read
@@ -55,6 +57,7 @@ GET /api/v1/admin/reports/:id -> admin:read
 GET /api/v1/admin/settings -> admin:read
 GET /api/v1/admin/users -> admin:read
 GET /api/v1/admin/users/:id -> admin:read
+GET /api/v1/ai -> closed
 GET /api/v1/api-keys -> closed
 GET /api/v1/calendar/:file -> open
 GET /api/v1/categories -> recipes:read
@@ -148,6 +151,7 @@ PATCH /api/v1/oauth/grants/:id -> closed
 PATCH /api/v1/shopping-list/items/:id -> shopping_list:write
 PATCH /api/v1/shopping-list/recipes/:id -> shopping_list:write
 PATCH /api/v1/webhooks/:id -> closed
+POST /api/v1/admin/ai/models -> closed
 POST /api/v1/admin/backups -> admin:write
 POST /api/v1/admin/backups/:name/restore -> closed
 POST /api/v1/admin/categories -> admin:write
@@ -175,6 +179,7 @@ POST /api/v1/admin/users/:id/revoke-sessions -> admin:write
 POST /api/v1/admin/users/:id/turn-off-two-factor -> closed
 POST /api/v1/admin/users/:id/unban -> admin:write
 POST /api/v1/admin/users/:id/verify-email -> closed
+POST /api/v1/ai/import -> closed
 POST /api/v1/api-keys -> closed
 POST /api/v1/collections -> recipes:write
 POST /api/v1/collections/batch/delete -> recipes:write
@@ -236,6 +241,7 @@ POST /api/v1/shopping-list/restore -> shopping_list:write
 POST /api/v1/webhooks -> closed
 POST /api/v1/webhooks/:id/regenerate-secret -> closed
 POST /api/v1/webhooks/:id/test -> closed
+PUT /api/v1/admin/ai -> closed
 PUT /api/v1/admin/foods/:id -> admin:write
 PUT /api/v1/admin/users/:id/role -> closed
 PUT /api/v1/collections/:id/cover -> recipes:write

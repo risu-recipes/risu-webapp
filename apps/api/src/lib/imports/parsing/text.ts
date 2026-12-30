@@ -1,4 +1,4 @@
-import { withoutTags } from "./html";
+import { withoutElements, withoutTags } from "./html";
 
 const namedEntities: Record<string, string> = {
   amp: "&",
@@ -68,4 +68,11 @@ export function plainText(value: string): string {
 
 export function oneLine(value: string): string {
   return plainText(value).replace(/\n+/g, " ");
+}
+
+const unreadElements = ["script", "style", "noscript", "template", "svg", "iframe", "nav", "head"];
+
+/** What a person reads on the page, cut at `maxLength` */
+export function pageText(html: string, maxLength: number): string {
+  return plainText(withoutElements(html, unreadElements)).slice(0, maxLength);
 }

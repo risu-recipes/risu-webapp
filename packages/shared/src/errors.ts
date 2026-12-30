@@ -88,6 +88,20 @@ export const errorCodes = [
   "community_needs_https",
   "address_not_reachable",
   "food_name_taken",
+  /** No AI is set up, it is off, or this person may not use it */
+  "ai_unavailable",
+  /** The person's requests of this month are used up */
+  "ai_limit_reached",
+  "ai_key_refused",
+  /** The account at the provider has no credit left or reached its spending limit */
+  "ai_out_of_credit",
+  /** The provider limits requests, is overloaded or has a problem */
+  "ai_busy",
+  "ai_unreachable",
+  /** The model does not exist or does not take such a request */
+  "ai_model_refused",
+  /** The AI declined or gave no usable answer */
+  "ai_failed",
   /** `demo.enabled`: nothing can be saved */
   "demo_read_only",
 ] as const;

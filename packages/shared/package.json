@@ -7,6 +7,7 @@
   "sideEffects": false,
   "exports": {
     "./admin": "./src/admin.ts",
+    "./ai": "./src/ai.ts",
     "./apiKey": "./src/apiKey.ts",
     "./backup": "./src/backup.ts",
     "./backupSchedule": "./src/backupSchedule.ts",

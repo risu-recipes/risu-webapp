@@ -1,6 +1,5 @@
 import type { Context } from "hono";
 import type { AppContext } from "../context";
-import { Buffer } from "node:buffer";
 import { picturePositionSchema } from "@risu/shared/image";
 import { recipeLabelsSchema } from "@risu/shared/label";
 import { cookedInputSchema, importUrlInputSchema, ratingInputSchema, recipeBaseSchema, recipeCreateSchema, recipeInputSchema, recipeListQuerySchema } from "@risu/shared/recipe";
@@ -9,6 +8,7 @@ import { parseJsonBody } from "../lib/http/parseBody";
 import { pathParam } from "../lib/http/pathParam";
 import { sendRevalidatedJson } from "../lib/http/revalidatedJson";
 import { readUpload } from "../lib/images/readUpload";
+import { coverFrom } from "../lib/imports/fromLink/coverOf";
 import { createRecipeImporter } from "../lib/imports/fromLink/createRecipeImporter";
 import { deleteCooked, listCooked, logCooked } from "../lib/recipes/cooked";
 import { copyRecipe } from "../lib/recipes/copy";
@@ -58,7 +58,7 @@ export function postImportUrl(ctx: AppContext) {
   return async (c: Context) => {
     const { url } = importUrlInputSchema.parse(await parseJsonBody(c));
     const { recipe, picture } = await importer.import(url);
-    return c.json({ recipe, cover: picture ? { contentType: picture.contentType, data: Buffer.from(picture.bytes).toString("base64") } : null });
+    return c.json({ recipe, cover: coverFrom(picture) });
   };
 }
 

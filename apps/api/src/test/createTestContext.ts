@@ -1,4 +1,5 @@
 import type { AppContext } from "../context";
+import type { AiTransportDeps } from "../lib/ai/transport";
 import type { CommunityServiceDeps } from "../lib/communities/service";
 import type { LogRecord } from "../lib/logging/format";
 import type { WebhookServiceDeps } from "../lib/webhooks/service";
@@ -52,7 +53,7 @@ function migratedTemplate(): string {
 }
 
 /** Rate limiting is off unless env turns it on; webhooks only send via ctx.webhooks.processDue() */
-export function createTestContext(env: Record<string, string> = {}, webhooks: WebhookServiceDeps = {}, communities: CommunityServiceDeps = {}): TestContext {
+export function createTestContext(env: Record<string, string> = {}, webhooks: WebhookServiceDeps = {}, communities: CommunityServiceDeps = {}, ai: AiTransportDeps = {}): TestContext {
   const dataDir = mkdtempSync(join(tmpdir(), "risu-test-"));
   const config = loadConfig({
     RISU_SERVER_PUBLIC_URL: "https://recipes.example.com",
@@ -67,7 +68,7 @@ export function createTestContext(env: Record<string, string> = {}, webhooks: We
   const log = createLogger({ level: config.server.log_level, print: () => {} });
   const logs: LogRecord[] = [];
   log.addSink((record) => logs.push(record));
-  const { ctx } = createContext(config, { mailer: mail, passwordHasher: fastPasswordHasher, webhooks: { autoRun: false, ...webhooks }, communities: { autoRun: false, ...communities }, log });
+  const { ctx } = createContext(config, { mailer: mail, passwordHasher: fastPasswordHasher, webhooks: { autoRun: false, ...webhooks }, communities: { autoRun: false, ...communities }, ai, log });
   return {
     ctx,
     dataDir,

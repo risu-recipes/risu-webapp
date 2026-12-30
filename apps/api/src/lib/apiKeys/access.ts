@@ -94,6 +94,8 @@ const rules: Rule[] = [
   { prefix: "/api/v1/admin/logs/download", requirement: "admin", closed: true },
   // Joining shares everyone's public recipes, so an admin decides in the browser
   { prefix: "/api/v1/admin/communities", requirement: "admin", closed: true },
+  // Holds the key of a paid account, and decides where it and the people's texts are sent
+  { prefix: "/api/v1/admin/ai", requirement: "admin", closed: true },
   { prefix: "/api/v1/admin", requirement: "admin" },
   // Already public without login
   { prefix: "/api/v1/shared", requirement: "open", readOnly: true },

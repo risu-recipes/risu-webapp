@@ -1,5 +1,5 @@
 import { describe, expect, it } from "bun:test";
-import { decodeEntities, oneLine, plainText } from "./text";
+import { decodeEntities, oneLine, pageText, plainText } from "./text";
 
 describe("text", () => {
   it("decodes named, decimal and hex entities and leaves unknown ones", () => {
@@ -13,5 +13,21 @@ describe("text", () => {
 
   it("does not turn encoded tags into tags", () => {
     expect(plainText("a &lt;b&gt; c")).toBe("a <b> c");
+  });
+});
+
+describe("pageText", () => {
+  it("keeps what a person reads, without scripts, styles and menus", () => {
+    const html = "<html><head><title>T</title></head><body><nav>Home</nav><SCRIPT>if (a < b) {}</SCRIPT ><style>p{}</style><h1>Soup &amp; bread</h1><p>Boil<br>water</p></body>";
+    expect(pageText(html, 100)).toBe("Soup & bread\nBoil\nwater");
+    expect(pageText(html, 4)).toBe("Soup");
+  });
+
+  it("stops at an element that never ends, and stays fast on many of them", () => {
+    expect(pageText("<p>Soup</p><script>never closed <p>gone</p>", 100)).toBe("Soup");
+    const started = performance.now();
+    pageText("<script>".repeat(200_000), 100);
+    pageText("<svg></svg>".repeat(200_000), 100);
+    expect(performance.now() - started).toBeLessThan(2000);
   });
 });
