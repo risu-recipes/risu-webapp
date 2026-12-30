@@ -1,5 +1,4 @@
-import type { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
-import type { McpCaller } from "./defineTool";
+import type { McpCaller, ToolServer } from "./defineTool";
 import { maxSimilarMatches, maxSimilarPicks, similarQuerySchema } from "@risu/shared/cook";
 import { recipeLabelsSchema } from "@risu/shared/label";
 import { cookedInputSchema, cookingHistoryQuerySchema, cookingScopes, importUrlInputSchema, maxRecipePageSize, recipeBaseSchema, recipeInputSchema, recipeListQuerySchema } from "@risu/shared/recipe";
@@ -57,13 +56,13 @@ const labelsInput = z.object({
   labelIds: recipeLabelsSchema.shape.labelIds.describe("Every label you want on the recipe afterwards (ids from list_labels); an empty list removes all of yours"),
 });
 
-export function registerRecipeTools(server: McpServer, caller: McpCaller): void {
+export function registerRecipeTools(server: ToolServer, caller: McpCaller): void {
   registerRecipeReads(server, caller);
   registerRecipeChanges(server, caller);
   registerCookingHistoryTools(server, caller);
 }
 
-function registerRecipeReads(server: McpServer, caller: McpCaller): void {
+function registerRecipeReads(server: ToolServer, caller: McpCaller): void {
   const { ctx, user } = caller;
 
   defineTool(
@@ -154,7 +153,7 @@ function registerRecipeReads(server: McpServer, caller: McpCaller): void {
   );
 }
 
-function registerRecipeChanges(server: McpServer, caller: McpCaller): void {
+function registerRecipeChanges(server: ToolServer, caller: McpCaller): void {
   const { ctx, user } = caller;
   const importer = createRecipeImporter(ctx);
 
@@ -267,7 +266,7 @@ function registerRecipeChanges(server: McpServer, caller: McpCaller): void {
   );
 }
 
-function registerCookingHistoryTools(server: McpServer, caller: McpCaller): void {
+function registerCookingHistoryTools(server: ToolServer, caller: McpCaller): void {
   const { ctx, user } = caller;
 
   defineTool(

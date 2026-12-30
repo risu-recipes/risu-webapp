@@ -96,6 +96,7 @@ export const errorMessageKeys = {
   ai_unreachable: "ai:errors.unreachable",
   ai_model_refused: "ai:errors.modelRefused",
   ai_failed: "ai:errors.failed",
+  ai_action_outdated: "ai:errors.actionOutdated",
   plan_nothing_to_fill: "ai:errors.nothingToFill",
   plan_no_recipes: "ai:errors.noRecipes",
   plan_without_recipes: "ai:errors.withoutRecipes",

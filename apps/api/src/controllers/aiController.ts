@@ -2,7 +2,9 @@ import type { Context } from "hono";
 import type { AppContext } from "../context";
 import type { AppEnv } from "../lib/auth/types";
 import { aiConnectionSchema, aiPlanSchema, aiSettingsSchema } from "@risu/shared/ai";
+import { aiActionSchema } from "@risu/shared/aiActions";
 import { aiAvailability, requireAi } from "../lib/ai/access";
+import { runAction } from "../lib/ai/actions/runAction";
 import { answerChat } from "../lib/ai/chat/answerChat";
 import { readChatForm } from "../lib/ai/chat/readChatForm";
 import { importWithAi } from "../lib/ai/import/importWithAi";
@@ -73,5 +75,12 @@ export function postAiPlan(ctx: AppContext) {
     const input = aiPlanSchema.parse(await parseJsonBody(c));
     c.env?.answersLate?.();
     return c.json(await suggestPlan(ctx, user, input, c.req.raw.signal));
+  };
+}
+
+export function postAiAction(ctx: AppContext) {
+  return async (c: Context<AppEnv>) => {
+    await runAction(ctx, currentUser(c), aiActionSchema.parse(await parseJsonBody(c)));
+    return c.body(null, 204);
   };
 }

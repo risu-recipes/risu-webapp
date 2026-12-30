@@ -1,5 +1,4 @@
-import type { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
-import type { McpCaller } from "./defineTool";
+import type { McpCaller, ToolServer } from "./defineTool";
 import { collectionListQuerySchema, collectionOrderSchema, createCollectionSchema, publicCollectionsQuerySchema, updateCollectionSchema } from "@risu/shared/collection";
 import { z } from "zod";
 import { addRecipe, createCollection, deleteCollection, getCollection, listCollections, listPublicCollections, removeRecipe, reorderRecipes, updateCollection } from "../collections/collections";
@@ -30,7 +29,7 @@ const publicInput = publicCollectionsQuerySchema.pick({ page: true }).extend({
   pageSize: z.number().int().min(1).max(100).default(24),
 });
 
-export function registerCollectionTools(server: McpServer, caller: McpCaller): void {
+export function registerCollectionTools(server: ToolServer, caller: McpCaller): void {
   const { ctx, user } = caller;
 
   defineTool(

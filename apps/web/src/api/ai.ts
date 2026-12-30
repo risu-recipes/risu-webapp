@@ -1,4 +1,5 @@
 import type { AdminAi, AiAvailability, AiChatAnswer, AiChatInput, AiConnectionInput, AiImportResult, AiModel, AiPlanAnswer, AiPlanInput, AiSettingsInput } from "@risu/shared/ai";
+import type { AiAction } from "@risu/shared/aiActions";
 import { request } from "./client";
 
 export function getAi(): Promise<AiAvailability> {
@@ -19,6 +20,11 @@ export function chatWithAi(chat: AiChatInput, files: Blob[], signal: AbortSignal
   form.set("chat", JSON.stringify(chat));
   for (const file of files) form.append("files", file);
   return request("/ai/chat", { method: "POST", body: form, signal });
+}
+
+/** Refused when it would do something else by now than it says */
+export async function runAiAction(action: AiAction): Promise<void> {
+  await request("/ai/actions", { method: "POST", body: action });
 }
 
 /** Nothing is planned yet, see `addMeals` */

@@ -113,6 +113,8 @@ export const errorCodes = [
   "ai_model_refused",
   /** The AI declined or gave no usable answer */
   "ai_failed",
+  /** What a suggested change would do is not what the person was shown any more */
+  "ai_action_outdated",
   /** Every chosen meal is planned already */
   "plan_nothing_to_fill",
   /** No recipe suits any of the chosen meals */

@@ -16,6 +16,15 @@ describe("plan dates", () => {
     expect(rangeLabel("2026-11-30", "2026-12-06")).toBe("30 Nov\u2009–\u20096 Dec");
   });
 
+  it("names the year of a day and a range when it is not the current one", () => {
+    const today = "2026-12-30";
+    expect(fullDayLabel("2026-12-31", today)).toBe("Thu 31 Dec");
+    expect(fullDayLabel("2025-12-31", today)).toBe("Wed, 31 Dec 2025");
+    expect(rangeLabel("2026-12-28", "2027-01-03", today)).toBe("28 Dec – 3 Jan");
+    expect(rangeLabel("2025-12-28", "2026-01-03", today)).toBe("28 Dec 2025 – 3 Jan 2026");
+    expect(rangeLabel("2027-01-04", "2027-01-10", today)).toBe("4\u2009–\u200910 Jan 2027");
+  });
+
   it("writes a range the German way", async () => {
     await i18n.changeLanguage("de");
     try {

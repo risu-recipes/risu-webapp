@@ -1,6 +1,8 @@
+import type { AiSuggestedAction } from "./aiActions";
 import type { DiscoverRecipe } from "./community";
 import type { ImportedRecipeResult, RecipeInput, RecipeSummary } from "./recipe";
 import { z } from "zod";
+import { aiActionFactsSchema } from "./aiActions";
 import { calendarDateSchema, maxSlots } from "./mealPlan";
 import { recipeInputSchema } from "./recipe";
 import { idSchema } from "./schemaParts";
@@ -103,6 +105,8 @@ export type AiImportResult = (ImportedRecipeResult & { estimated: AiEstimate[] }
 
 /** Messages the AI gets to see of a longer chat */
 export const aiChatMessages = 30;
+/** Of the recipes and changes that came up earlier in it */
+export const aiChatMemory = 20;
 
 const chatMessage = z.strictObject({ role: z.enum(["user", "assistant"]), text: z.string().trim().max(aiImportLimits.textLength) });
 
@@ -113,17 +117,25 @@ export const aiChatSchema = z
     messages: z.array(chatMessage).min(1).max(aiChatMessages),
     /** What the talk is about right now: a stored recipe or the last draft, with the changes so far */
     recipe: recipeInputSchema.optional(),
+    /** The stored recipe that `recipe` is */
+    recipeId: idSchema.optional(),
+    /** Recipes the person was shown, so "plan the second one" needs no new search */
+    shownRecipeIds: z.array(idSchema).max(aiChatMemory).default([]),
+    /** Changes suggested so far, oldest first */
+    actions: z.array(z.strictObject({ facts: aiActionFactsSchema, isDone: z.boolean() })).max(aiChatMemory).default([]),
   })
   .refine(({ messages }) => messages.at(-1)?.role === "user", { path: ["messages"], message: "The last message must be from the user" });
 export type AiChatInput = z.output<typeof aiChatSchema>;
 
-/** Nothing is saved */
+/** Nothing is saved or changed */
 export interface AiChatAnswer {
   text: string;
   /** `isNew` false: `recipe` of the request with changes, its ids kept */
   recipe: { content: RecipeInput; isNew: boolean } | null;
   /** Of the person's library */
   found: RecipeSummary[];
+  /** Suggested changes, each for `POST /api/v1/ai/actions` once the person agrees */
+  actions: AiSuggestedAction[];
 }
 
 /** From the plan's today on */

@@ -1,4 +1,5 @@
-import type { McpCaller } from "./defineTool";
+import type { Logger } from "../logging/logger";
+import type { McpCaller, ToolServer } from "./defineTool";
 import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import { branding } from "@risu/shared/branding";
 import { recipeInputSchema } from "@risu/shared/recipe";
@@ -8,6 +9,7 @@ import { appVersion } from "../version";
 import { registerAdminTools } from "./adminTools";
 import { registerCollectionTools } from "./collectionTools";
 import { registerCommunityTools } from "./communityTools";
+import { describeFailure, toolError } from "./defineTool";
 import { registerFoodTools } from "./foodTools";
 import { registerHouseholdTools } from "./householdTools";
 import { registerMealPlanTools } from "./mealPlanTools";
@@ -33,20 +35,38 @@ function recipeFormat(): string {
   return JSON.stringify(z.toJSONSchema(recipeInputSchema, { io: "input" }), null, 2);
 }
 
+/** Failures become tool errors, for the AI to read */
+const toolsOf = (server: McpServer, log: Logger): ToolServer => ({
+  addTool: ({ name, title, description, scopes, input, readOnly, destructive = false, openWorld = false, run }) => {
+    server.registerTool(
+      name,
+      {
+        title,
+        description: `${description} Needs the ${scopes.join(" and ")} ${scopes.length > 1 ? "scopes" : "scope"}.`,
+        inputSchema: input,
+        annotations: { readOnlyHint: readOnly, destructiveHint: destructive, openWorldHint: openWorld },
+      },
+      // The SDK has already validated the arguments against the schema
+      (args) => run(args).catch((error) => toolError(describeFailure(error, log)))
+    );
+  },
+});
+
 /** One per request, bound to the caller, so no acting for others */
 export function createMcpServer(caller: McpCaller): McpServer {
   const server = new McpServer({ name: branding.name.toLowerCase(), title: branding.name, version: appVersion }, { instructions });
-  registerRecipeTools(server, caller);
-  registerFoodTools(server, caller);
-  registerShoppingTools(server, caller);
-  registerMealPlanTools(server, caller);
-  registerSavedTools(server, caller);
-  registerCollectionTools(server, caller);
-  registerCommunityTools(server, caller);
-  registerHouseholdTools(server, caller);
-  registerProfileTools(server, caller);
+  const tools = toolsOf(server, caller.ctx.log);
+  registerRecipeTools(tools, caller);
+  registerFoodTools(tools, caller);
+  registerShoppingTools(tools, caller);
+  registerMealPlanTools(tools, caller);
+  registerSavedTools(tools, caller);
+  registerCollectionTools(tools, caller);
+  registerCommunityTools(tools, caller);
+  registerHouseholdTools(tools, caller);
+  registerProfileTools(tools, caller);
   if (isAdmin(caller.user)) {
-    registerAdminTools(server, caller);
+    registerAdminTools(tools, caller);
   }
   server.registerResource(
     "recipe-format",

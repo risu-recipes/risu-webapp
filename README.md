@@ -101,6 +101,7 @@ Docker? The [self-hosting guide](docs/self-hosting.md) covers all of it, with re
 
 - Turn a photo, a PDF, a text or just an idea into a recipe, with your key for OpenAI, Anthropic or Google Gemini or a local model
 - Chat with the AI to invent a recipe, find one of yours or change one, and check every change before you save it
+- Ask it what is for dinner, or have it add milk to the shopping list and move a meal; every change needs your tap
 - Let the AI fill your meal plan from your own recipes and Discover, by your rules and wishes
 - Built-in MCP server: Claude and other assistants add recipes, change them and fill the shopping list
 - REST API with personal keys, and webhooks

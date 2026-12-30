@@ -1,4 +1,3 @@
-import type { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import type { CallToolResult } from "@modelcontextprotocol/sdk/types.js";
 import type { ApiKeyScope } from "@risu/shared/apiKey";
 import type { z } from "zod";
@@ -10,7 +9,7 @@ import { idSchema } from "@risu/shared/schemaParts";
 import { isAdmin } from "@risu/shared/user";
 import { HTTPException } from "hono/http-exception";
 import { ZodError } from "zod";
-import { RateLimitedException } from "../http/errors";
+import { CodedHttpException, RateLimitedException } from "../http/errors";
 
 export interface McpCaller {
   ctx: AppContext;
@@ -54,7 +53,7 @@ function targetOf(args: unknown): { targetId?: string } {
 /** The description names the listing tool */
 export const idInput = (description: string) => idSchema.describe(description);
 
-interface ToolConfig<S extends z.ZodObject> {
+export interface ToolConfig<S extends z.ZodObject> {
   title: string;
   description: string;
   scope: ApiKeyScope;
@@ -71,43 +70,44 @@ interface ToolConfig<S extends z.ZodObject> {
   openWorld?: boolean;
 }
 
-/** Checks the key scope; failures become tool errors */
+export interface Tool extends Omit<ToolConfig<z.ZodObject>, "scope" | "alsoNeeds"> {
+  name: string;
+  scopes: readonly ApiKeyScope[];
+  /** Takes arguments that `input` has checked, and throws when it fails */
+  run: (args: unknown) => Promise<CallToolResult>;
+}
+
+/** Where tools are registered: the MCP server, or the AI chat, which offers a few of them */
+export interface ToolServer {
+  addTool: (tool: Tool) => void;
+}
+
+/** Checks the role and the scopes before every run */
 export function defineTool<S extends z.ZodObject>(
-  server: McpServer,
+  server: ToolServer,
   caller: McpCaller,
   name: string,
-  config: ToolConfig<S>,
+  { scope, alsoNeeds = [], ...config }: ToolConfig<S>,
   run: (args: z.output<S>) => CallToolResult | Promise<CallToolResult>
 ): void {
-  const scopes = [config.scope, ...(config.alsoNeeds ?? [])];
-  // The SDK has already validated the arguments against the schema
-  const callback = async (args: z.output<S>): Promise<CallToolResult> => {
-    if (config.admin && !isAdmin(caller.user)) {
-      return toolError(`Only admins can use ${name}.`);
-    }
-    const missing = scopes.find((scope) => !hasScope(caller.scopes, scope));
-    if (missing) {
-      return toolError(`${name} needs the ${missing} scope. Create an API key with it, or connect the app again and allow it.`);
-    }
-    try {
-      const result = await run(args);
+  const scopes = [scope, ...alsoNeeds];
+  server.addTool({
+    ...config,
+    name,
+    scopes,
+    run: async (args) => {
+      if (config.admin && !isAdmin(caller.user)) {
+        throw new CodedHttpException(403, "forbidden", `Only admins can use ${name}.`);
+      }
+      const missing = scopes.find((needed) => !hasScope(caller.scopes, needed));
+      if (missing) {
+        throw new CodedHttpException(403, "insufficient_scope", `${name} needs the ${missing} scope. Create an API key with it, or connect the app again and allow it.`);
+      }
+      const result = await run(args as z.output<S>);
       if (config.admin && !config.readOnly && !result.isError) {
         caller.ctx.log.info("admin", `Admin action via MCP: ${name}`, { tool: name, actorId: caller.user.id, ...targetOf(args) });
       }
       return result;
-    } catch (error) {
-      return toolError(describeFailure(error, caller.ctx.log));
-    }
-  };
-  server.registerTool(
-    name,
-    {
-      title: config.title,
-      description: `${config.description} Needs the ${scopes.join(" and ")} ${scopes.length > 1 ? "scopes" : "scope"}.`,
-      inputSchema: config.input,
-      annotations: { readOnlyHint: config.readOnly, destructiveHint: config.destructive ?? false, openWorldHint: config.openWorld ?? false },
     },
-    // The SDK's callback type cannot follow a generic schema
-    callback as never
-  );
+  });
 }

@@ -137,6 +137,15 @@ Recipes and collections have one of three visibilities. New ones are private.
   changed since, saving asks to look at it again. The provider gets the messages, the recipe in question and, when somebody asks for their own recipes,
   titles and facts of those that match. The chat stays on the device and is gone after signing out; the server keeps
   nothing of it.
+- **Shopping list, meal plan and cooking in the AI chat:** the chat can read the shopping list, the meal plan and what was
+  cooked, and suggest changes: add, change, check off or remove items, put the ingredients of a recipe or of the planned
+  meals on the list, plan, move or remove a single meal, and mark a recipe as cooked. Each change is a card that says what
+  it does, as the server worked it out, and happens only after a tap. If the list or the plan changed in a way that
+  matters since, nothing happens and the card says to ask again. When a meal to plan does not suit everyone in the
+  household, its card says what in it does not, such as meat or milk; the AI does not learn this. The chat uses the tools
+  of the MCP server, with the rights of the person, and has no others: it cannot delete recipes or touch the household,
+  diets, settings or plan rules. The provider gets the lists, planned meals and history the question needs, but no names
+  of household members and nothing about their diets and allergies.
 - **Filling the plan with AI:** from "Fill" in the meal plan or in the AI chat, for up to 14 days from today. The AI
   chooses among the recipes a rule could pick too, or with "Follow my rules" off among all of them; it invents none. The
   server gives it only recipes that everyone in the plan can see and that suit everyone's diet and allergies, whatever is

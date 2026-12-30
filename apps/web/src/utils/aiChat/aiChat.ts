@@ -1,12 +1,14 @@
 import type { AiChatAnswer, AiChatInput } from "@risu/shared/ai";
 import type { Recipe, RecipeMeta, RecipeSummary } from "@risu/shared/recipe";
+import type { SuggestedAction } from "./aiActions";
 import type { PlanRequest, SuggestedPlan } from "./aiPlan";
 import type { RecipeDraft } from "@/models/recipe";
-import { aiChatMessages } from "@risu/shared/ai";
+import { aiChatMemory, aiChatMessages } from "@risu/shared/ai";
 import { recipeInputSchema } from "@risu/shared/recipe";
 import { generateId } from "../idUtils";
 import { ownerName } from "../ownerName";
 import { toRecipeInput } from "../recipeUtils/recipeInput";
+import { isSuggestedAction } from "./aiActions";
 import { isPlanRequest, isSuggestedPlan } from "./aiPlan";
 import { recipeChanges } from "./recipeChanges";
 
@@ -43,6 +45,7 @@ export interface AiMessage {
   found: RecipeSummary[];
   recipe?: SuggestedRecipe;
   plan?: SuggestedPlan;
+  actions?: SuggestedAction[];
 }
 
 export type ChatMessage = UserMessage | AiMessage;
@@ -53,7 +56,8 @@ export function isChatMessage(value: unknown): value is ChatMessage {
   if (typeof message?.id !== "string" || typeof message.text !== "string") return false;
   if (message.role === "user") return (message.attached === undefined || isAttachedRecipe(message.attached)) && (message.plan === undefined || isPlanRequest(message.plan));
   if (message.role !== "assistant" || !Array.isArray(message.found) || (message.plan !== undefined && !isSuggestedPlan(message.plan))) return false;
-  const { recipe } = message;
+  const { recipe, actions = [] } = message;
+  if (!Array.isArray(actions) || !actions.every(isSuggestedAction)) return false;
   return recipe === undefined || (isDraft(recipe?.content) && [recipe.of, recipe.saved].every((stored) => stored === undefined || isAttachedRecipe(stored)));
 }
 
@@ -85,15 +89,23 @@ export function currentRecipe(messages: ChatMessage[]): Pick<SuggestedRecipe, "c
 /** What was said before a recipe was attached is about something else, so it stays here */
 export function chatRequest(messages: ChatMessage[]): AiChatInput {
   const start = messages.findLastIndex((message) => message.role === "user" && message.attached !== undefined);
+  const talk = messages.slice(Math.max(start, 0));
+  const answers = talk.filter((message) => message.role === "assistant");
+  const recipe = currentRecipe(messages);
   return {
-    messages: messages.slice(Math.max(start, 0)).slice(-aiChatMessages).map(({ role, text }) => ({ role, text })),
-    recipe: currentRecipe(messages)?.content,
+    messages: talk.slice(-aiChatMessages).map(({ role, text }) => ({ role, text })),
+    recipe: recipe?.content,
+    recipeId: recipe?.of?.id,
+    shownRecipeIds: [...new Set(answers.flatMap(recipeIdsOf))].slice(-aiChatMemory),
+    actions: answers.flatMap(({ actions = [] }) => actions.map(({ facts, isDone }) => ({ facts, isDone }))).slice(-aiChatMemory),
   };
 }
 
+const recipeIdsOf = ({ found, recipe }: AiMessage) => [...found.map(({ id }) => id), ...(recipe?.saved ? [recipe.saved.id] : [])];
+
 /** `messages` are those the answer is for. The AI has no say in who sees a recipe or how it is rated */
-export function toAiMessage({ text, found, recipe }: AiChatAnswer, messages: ChatMessage[]): AiMessage {
-  const message: AiMessage = { id: generateId(), role: "assistant", text, found };
+export function toAiMessage({ text, found, recipe, actions }: AiChatAnswer, messages: ChatMessage[]): AiMessage {
+  const message: AiMessage = { id: generateId(), role: "assistant", text, found, ...(actions.length > 0 ? { actions: actions.map((action) => ({ ...action, id: generateId(), isDone: false })) } : {}) };
   if (!recipe) return message;
   const of = recipe.isNew ? undefined : currentRecipe(messages)?.of;
   const content = of ? { ...recipe.content, visibility: of.content.visibility, rating: of.content.rating } : recipe.content;

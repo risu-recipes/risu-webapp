@@ -1,5 +1,4 @@
-import type { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
-import type { McpCaller } from "./defineTool";
+import type { McpCaller, ToolServer } from "./defineTool";
 import { discoverQuerySchema, discoverSortOf, maxRecipePageSize } from "@risu/shared/recipe";
 import { createReportSchema } from "@risu/shared/report";
 import { profileQuerySchema } from "@risu/shared/user";
@@ -34,7 +33,7 @@ const reportInput = createReportSchema.extend({
   note: createReportSchema.shape.note.describe("Optional details for the admins"),
 });
 
-export function registerCommunityTools(server: McpServer, caller: McpCaller): void {
+export function registerCommunityTools(server: ToolServer, caller: McpCaller): void {
   const { ctx, user } = caller;
 
   defineTool(

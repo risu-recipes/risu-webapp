@@ -1,5 +1,4 @@
-import type { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
-import type { McpCaller } from "./defineTool";
+import type { McpCaller, ToolServer } from "./defineTool";
 import { ratingInputSchema } from "@risu/shared/recipe";
 import { z } from "zod";
 import { rateRecipe, unrateRecipe } from "../recipes/ratings";
@@ -10,7 +9,7 @@ import { recipeId } from "./recipeTools";
 
 const rateInput = z.object({ id: recipeId, stars: ratingInputSchema.shape.stars.describe("1 to 5 stars") });
 
-export function registerSavedTools(server: McpServer, caller: McpCaller): void {
+export function registerSavedTools(server: ToolServer, caller: McpCaller): void {
   const { ctx, user } = caller;
 
   defineTool(

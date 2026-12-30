@@ -20,7 +20,7 @@ test.afterAll(async () => {
 
 /** Steps have ids in a chat */
 const chatRecipe = { ...aiRecipe, stepGroups: aiRecipe.stepGroups.map((group) => ({ ...group, steps: group.steps.map((step, index) => ({ ...step, id: `n${index}` })) })) };
-const chatAnswer = { text: "", search: null, found: [], isNewRecipe: false, recipe: null };
+const chatAnswer = { text: "", search: null, calls: [], found: [], isNewRecipe: false, recipe: null };
 
 test("an admin turns AI on, and a photo becomes a recipe", async ({ page }) => {
   const api = await adminApi();
@@ -145,4 +145,45 @@ test("the AI fills the meal plan, and undo brings the old plan back", async ({ p
   });
 
   for (const id of ids) await api.delete(`/api/v1/recipes/${id}`);
+});
+
+test("the AI chat suggests changes to the shopping list and the meal plan, and makes them after a tap", async ({ page }) => {
+  const api = await adminApi();
+  const settings = { provider: "custom", address: ai.address, model: "test-model", enabled: true };
+  expect((await api.put("/api/v1/admin/ai", { data: settings })).ok()).toBe(true);
+  const ask = async (text: string, ...answers: { calls: { tool: string; input: object }[]; text: string }[]) => {
+    ai.answers.push(...answers.map((answer) => ({ ...chatAnswer, ...answer, calls: answer.calls.map(({ tool, input }) => ({ tool, input: JSON.stringify(input) })) })));
+    await page.getByRole("textbox", { name: "Message" }).fill(text);
+    await page.getByRole("button", { name: "Send" }).click();
+  };
+  const listed = async () => ((await (await api.get("/api/v1/shopping-list")).json()) as { manual: { id: string; name: string }[] }).manual.filter(({ name }) => name === "Oat milk");
+  // Far away from the other tests, on a Friday and a Saturday
+  const [friday, saturday] = ["2031-03-07", "2031-03-08"];
+  const meals = async () => ((await (await api.get(`/api/v1/meal-plan?from=${friday}&to=${saturday}`)).json()) as { plan: { slots: { id: string }[] }; entries: { id: string; date: string; title: string }[] });
+  await signInThroughUi(page, admin.email, admin.password);
+  await page.goto("/ai-chat");
+
+  await test.step("an item is on the list after a tap", async () => {
+    await ask("Add oat milk", { text: "One thing for your list.", calls: [{ tool: "add_shopping_items", input: { items: [{ name: "Oat milk", amount: 2, unit: "l" }] } }] });
+    const card = page.getByRole("group", { name: "Add to shopping list" });
+    await expect(card.getByText("2 l Oat milk")).toBeVisible();
+    expect(await listed()).toEqual([]);
+    await card.getByRole("button", { name: "Add" }).click();
+    await expect(card.getByRole("status")).toHaveText("On your shopping list");
+    expect(await listed()).toHaveLength(1);
+    await api.delete(`/api/v1/shopping-list/items/${(await listed())[0]!.id}`);
+  });
+
+  await test.step("a planned meal is found and moved", async () => {
+    const slotId = (await meals()).plan.slots[0]!.id;
+    expect((await api.post("/api/v1/meal-plan/entries", { data: { date: friday, slotId, title: "Pasta" } })).ok()).toBe(true);
+    await ask("Move Friday's pasta to Saturday", { text: "", calls: [{ tool: "get_meal_plan", input: { from: friday, to: saturday } }] }, { text: "Like this?", calls: [{ tool: "move_meal_plan_entry", input: { id: "meal1", date: saturday } }] });
+    const card = page.getByRole("group", { name: "Move in the meal plan" });
+    await expect(card.getByText("Pasta")).toBeVisible();
+    await card.getByRole("button", { name: "Move" }).click();
+    await expect(card.getByRole("link", { name: "Open meal plan" })).toBeVisible();
+    const { entries } = await meals();
+    expect(entries.map(({ date, title }) => [date, title])).toEqual([[saturday, "Pasta"]]);
+    await api.delete(`/api/v1/meal-plan/entries/${entries[0]!.id}`);
+  });
 });

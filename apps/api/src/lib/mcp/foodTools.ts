@@ -1,5 +1,4 @@
-import type { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
-import type { McpCaller } from "./defineTool";
+import type { McpCaller, ToolServer } from "./defineTool";
 import { foodInputSchema, foodSpellingInputSchema, inputNamesSchema } from "@risu/shared/foods/foodApi";
 import { foodAisles, foodIdSchema, foodSchema, foodUnitsSchema, nutritionSchema } from "@risu/shared/foods/foodData";
 import { fallbackFoodLanguage, foodLanguages } from "@risu/shared/foods/foodLanguage";
@@ -62,7 +61,7 @@ const createFoodInput = z.object({
   keepsDays: foodSchema.shape.keepsDays.optional().describe("Roughly how many days it keeps at home"),
 });
 
-export function registerFoodTools(server: McpServer, caller: McpCaller): void {
+export function registerFoodTools(server: ToolServer, caller: McpCaller): void {
   const { ctx, user } = caller;
 
   defineTool(
@@ -121,7 +120,7 @@ export function registerFoodTools(server: McpServer, caller: McpCaller): void {
   );
 }
 
-export function registerAdminFoodTools(server: McpServer, caller: McpCaller): void {
+export function registerAdminFoodTools(server: ToolServer, caller: McpCaller): void {
   const { ctx, user } = caller;
 
   defineTool(

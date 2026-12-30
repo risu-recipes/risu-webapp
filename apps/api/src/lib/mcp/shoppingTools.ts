@@ -1,5 +1,4 @@
-import type { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
-import type { McpCaller } from "./defineTool";
+import type { McpCaller, ToolServer } from "./defineTool";
 import { addRecipeSchema, checkItemsSchema, manualItemPatchSchema, manualItemSchema, recipeServingsSchema, restoreSchema } from "@risu/shared/shopping";
 import { z } from "zod";
 import { addManualItems, addRecipe, checkItems, clearAll, clearChecked, deleteItem, editManualItem, getShoppingList, removeRecipe, restoreRemoved, setRecipeServings } from "../shopping/shoppingList";
@@ -20,7 +19,7 @@ const updateItemInput = z.object({
 
 const removalNote = "Returns the list and `removed`, which restore_shopping_list takes to undo it.";
 
-export function registerShoppingTools(server: McpServer, caller: McpCaller): void {
+export function registerShoppingTools(server: ToolServer, caller: McpCaller): void {
   const { ctx, user } = caller;
 
   defineTool(

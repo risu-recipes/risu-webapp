@@ -137,7 +137,7 @@ describe("filling the plan in the AI chat", () => {
     await click("Add 1 meal to plan");
     await screen.findByRole("link", { name: "Open meal plan" });
 
-    mocks.chatWithAi.mockResolvedValue({ text: "Sure.", recipe: null, found: [] });
+    mocks.chatWithAi.mockResolvedValue({ text: "Sure.", recipe: null, found: [], actions: [] });
     await send("Thanks");
     await screen.findByText("Sure.");
     expect(mocks.planWithAi).toHaveBeenCalledTimes(2);

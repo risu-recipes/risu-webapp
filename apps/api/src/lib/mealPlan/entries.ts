@@ -43,7 +43,7 @@ export function getPlanView(ctx: ServiceCtx, userId: string, from: string, to: s
 }
 
 /** Every member must be able to read it (404 for the adder, 400 for others) */
-function recipeForPlan(ctx: ServiceCtx, plan: MealPlanRow, userId: string, recipeId: string): RecipeRow {
+export function recipeForPlan(ctx: ServiceCtx, plan: MealPlanRow, userId: string, recipeId: string): RecipeRow {
   const row = readableRow(ctx, { id: userId }, recipeId);
   if (memberIdsOfOwner(ctx.db, plan).some((memberId) => !canRead(ctx, { id: memberId }, row))) {
     throw new CodedHttpException(400, "recipe_not_shared", "Everyone in the household must be able to see this recipe: its visibility has to be household or public");
@@ -57,6 +57,11 @@ function findEntry(db: Reader, plan: MealPlanRow, id: string): MealPlanEntryRow 
     throw notFound("Entry");
   }
   return row;
+}
+
+export function viewEntry(ctx: ServiceCtx, userId: string, id: string): MealPlanEntry {
+  const plan = planFor(ctx, userId);
+  return toEntries(ctx, userId, plan, [findEntry(ctx.db, plan, id)])[0];
 }
 
 /** Another server may have been asked since `plan` was read: the person may use another household's plan now, or the slot be gone */
