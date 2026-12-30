@@ -15,7 +15,7 @@ const mocks = vi.hoisted(() => ({
   toast: { success: vi.fn(), danger: vi.fn() },
 }));
 
-vi.mock("@/api/ai", () => ({ getAdminAi: mocks.getAdminAi, saveAdminAi: mocks.saveAdminAi, listAiModels: mocks.listAiModels, removeAdminAi: mocks.removeAdminAi }));
+vi.mock("@/api/ai", () => ({ getAi: vi.fn(), getAdminAi: mocks.getAdminAi, saveAdminAi: mocks.saveAdminAi, listAiModels: mocks.listAiModels, removeAdminAi: mocks.removeAdminAi }));
 vi.mock("@/api/admin", () => ({ listUsers: mocks.listUsers }));
 vi.mock("@heroui/react", async (importOriginal) => ({ ...(await importOriginal<object>()), toast: mocks.toast }));
 
@@ -118,7 +118,7 @@ describe("admin AI assistant", () => {
   it("says that a model cannot read images", async () => {
     mocks.getAdminAi.mockResolvedValue({ ...on, setup: { ...on.setup!, readsImages: false } });
     await renderPage();
-    expect(screen.getByText("This model can't read images, so people can only import texts and links.")).toBeTruthy();
+    expect(screen.getByText("This model can't read images, so it only takes texts and links.")).toBeTruthy();
   });
 
   it("removes the key after asking", async () => {

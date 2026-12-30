@@ -5,7 +5,7 @@ import { isAdmin } from "@risu/shared/user";
 /** These stay reachable when everything else is closed */
 const AUTH_PATHS = ["/login", "/register", "/forgot-password", "/setup"];
 
-const USER_ONLY_PATHS = ["/what-can-i-cook", "/meal-plan", "/shopping-list", "/add-recipe", "/edit", "/connect", "/household", "/notifications", "/communities", "/admin"];
+const USER_ONLY_PATHS = ["/what-can-i-cook", "/meal-plan", "/shopping-list", "/add-recipe", "/edit", "/ai-chat", "/connect", "/household", "/notifications", "/communities", "/admin"];
 
 /** Settings are open to visitors (theme, language); every page below them needs an account */
 const SETTINGS_PAGE = /^\/settings\/./;

@@ -3,6 +3,7 @@ import type { FC } from "react";
 import { useTranslation } from "react-i18next";
 import { getAdminAi, removeAdminAi } from "@/api/ai";
 import { ConfirmDialog } from "@/components/dialogs/confirmDialog/confirmDialog";
+import { refreshAi } from "@/hooks/useAi";
 import { useToastAction } from "@/hooks/useToastAction";
 
 interface RemoveKeyDialogProps {
@@ -17,6 +18,7 @@ export const RemoveKeyDialog: FC<RemoveKeyDialogProps> = ({ isOpen, onClose, onR
   const remove = async () => {
     const isRemoved = await run(async () => {
       await removeAdminAi();
+      refreshAi();
       onRemoved(await getAdminAi());
     }, { success: t("admin.remove.done"), failure: t("admin.remove.failed") });
     if (isRemoved) onClose();

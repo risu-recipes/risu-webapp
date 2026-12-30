@@ -196,6 +196,7 @@ POST /api/v1/admin/users/:id/revoke-sessions -> admin:write
 POST /api/v1/admin/users/:id/turn-off-two-factor -> closed
 POST /api/v1/admin/users/:id/unban -> admin:write
 POST /api/v1/admin/users/:id/verify-email -> closed
+POST /api/v1/ai/chat -> closed
 POST /api/v1/ai/import -> closed
 POST /api/v1/api-keys -> closed
 POST /api/v1/collections -> recipes:write

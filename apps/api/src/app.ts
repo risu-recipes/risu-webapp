@@ -56,7 +56,7 @@ import { webhookRoutes } from "./routes/webhooks";
 
 /** These limit themselves: they may exceed the image upload size */
 const importUploadPath = "/api/v1/me/imports";
-const aiImportPath = "/api/v1/ai/import";
+const aiPaths = ["/api/v1/ai/import", "/api/v1/ai/chat"];
 
 const megabytes = (value: number) => Math.ceil(value * 1024 * 1024);
 
@@ -81,7 +81,7 @@ export function createApp(ctx: AppContext): Hono<AppEnv> {
   }
   // The admin plugin's HTTP routes would skip the rules in lib/admin; only call them via ctx.auth.api
   app.all("/api/auth/admin/*", (c) => c.notFound());
-  app.use("*", limitOtherBodies(megabytes(ctx.config.storage.max_upload_mb + 1), [importUploadPath, aiImportPath], ctx.config.storage.max_upload_mb));
+  app.use("*", limitOtherBodies(megabytes(ctx.config.storage.max_upload_mb + 1), [importUploadPath, ...aiPaths], ctx.config.storage.max_upload_mb));
   app.use("/api/auth/*", jsonBodyLimit(maxAuthBodyBytes));
   app.on(["GET", "POST"], "/api/auth/*", authHandler(ctx));
   app.route("/", oauthRoutes(ctx));

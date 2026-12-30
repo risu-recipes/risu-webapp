@@ -1,5 +1,5 @@
 import type { AiSettingsInput } from "@risu/shared/ai";
-import type { AiRecipe } from "../lib/ai/import/aiRecipe";
+import type { AiRecipe } from "../lib/ai/recipe/aiRecipe";
 import type { AiTransportDeps } from "../lib/ai/transport";
 
 export interface AiCall {

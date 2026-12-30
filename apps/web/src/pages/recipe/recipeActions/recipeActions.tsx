@@ -10,6 +10,7 @@ import { ShareDialog } from "@/components/links/shareLinks/shareDialog";
 import { SettingsRow } from "@/components/lists/settingsRow/settingsRow";
 import { LabelOptions } from "@/components/recipe/labelOptions/labelOptions";
 import { VisibilitySheet } from "@/components/recipe/visibilitySheet/visibilitySheet";
+import { useHasAi } from "@/hooks/useAi";
 import { useLabels } from "@/hooks/useLabels";
 import { useToastAction } from "@/hooks/useToastAction";
 import { wasLoggedRecently, wasLoggedToday } from "@/utils/recipeUtils/cookedToday";
@@ -17,7 +18,7 @@ import { AddToMealPlanSheet } from "../addToMealPlan/addToMealPlanSheet";
 import { useRecipeCommunity } from "../community/useRecipeCommunity";
 import { requestPrint } from "../print/printRequest";
 import { ActionTile } from "./actionTile";
-import { CopyRows } from "./copyRows";
+import { ChangeRows } from "./changeRows";
 import { useRecipeActions } from "./useRecipeActions";
 
 interface RecipeActionsProps {
@@ -46,6 +47,9 @@ export const RecipeActions: FC<RecipeActionsProps> = ({ recipe, isOwner, isOpen,
   const isOthersPublic = !isOwner && recipe.visibility === "public";
   // Household members treat each other's household recipes like public ones, except for saving and reporting
   const isOthersHousehold = !isOwner && recipe.visibility === "household";
+  // Others' recipes as a copy
+  const canChange = isOwner || recipe.visibility !== "private";
+  const hasAi = useHasAi();
   const [sheet, setSheet] = useState<Sheet | null>(null);
   const sheetProps = (name: Sheet) => ({ isOpen: sheet === name, onOpenChange: (open: boolean) => setSheet(open ? name : null) });
 
@@ -93,7 +97,7 @@ export const RecipeActions: FC<RecipeActionsProps> = ({ recipe, isOwner, isOpen,
                   onPress={then(() => setSheet("visibility"))}
                 />
               )}
-              {(isOwner || isOthersPublic || isOthersHousehold) && <CopyRows recipe={recipe} isDisabled={community.isPending} then={then} onCopy={() => void community.copy()} />}
+              {canChange && <ChangeRows recipe={recipe} hasAi={hasAi} isDisabled={community.isPending} then={then} onCopy={() => void community.copy()} />}
               <SettingsRow id="print" icon={<Printer />} title={t("print.menuRow")} hideChevron onPress={then(requestPrint)} />
               {isOwner && <SettingsRow id="export" icon={<FileJson />} title={t("actions.export")} hideChevron onPress={actions.exportJson} />}
             </ListBox>

@@ -1,3 +1,4 @@
+import { clearChat } from "./aiChat/chatStore";
 import { clearCookTimers } from "./cookTimers/timerStorage";
 import { readText, removeStored, writeText } from "./deviceStorage";
 import { clearCookedToday } from "./recipeUtils/cookedToday";
@@ -15,6 +16,7 @@ function clearSharedStores() {
   clearCookedToday();
   clearListCounts();
   rememberedPlanMonth.clear();
+  clearChat();
 }
 
 /** The next account on this device must not see these drafts, timers or searches. View and language stay. */

@@ -6,6 +6,7 @@ import { render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { MemoryRouter, Route, Routes, useLocation } from "react-router";
 import { beforeEach, describe, expect, it, vi } from "vitest";
+import { refreshAi } from "@/hooks/useAi";
 import { i18n } from "@/i18n/i18n";
 import { kitchenFoodList } from "@/test/foodFixtures";
 import { makeOverview, makeRecipe } from "@/test/recipeFixtures";
@@ -14,6 +15,7 @@ import { PRINT_REQUEST_EVENT } from "./print/printRequest";
 import { RecipeRoute } from "./recipe";
 
 const mocks = vi.hoisted(() => ({
+  getAi: vi.fn(async () => ({ available: false })),
   user: null as Partial<PublicUser> | null,
   useRecipe: vi.fn(),
   deleteRecipe: vi.fn(),
@@ -70,6 +72,7 @@ vi.mock("@/api/saved", () => ({
   copyRecipe: mocks.copyRecipe,
   requestPublic: vi.fn(),
 }));
+vi.mock("@/api/ai", () => ({ getAi: mocks.getAi }));
 vi.mock("@/api/collections", () => ({
   listRecipeCollections: mocks.listRecipeCollections,
   addCollectionRecipe: vi.fn(),
@@ -98,6 +101,7 @@ const renderPage = (before: string[] = [], at = "/recipe/r1") =>
       <Routes>
         <Route path="/" element={<SearchOf />} />
         <Route path="/discover" element={<p>Discover</p>} />
+        <Route path="/ai-chat" element={<p>AI chat</p>} />
         <Route path="/recipe/:id" element={<RecipeRoute />} />
       </Routes>
     </MemoryRouter>
@@ -510,6 +514,22 @@ describe("recipeView", () => {
     await userEvent.click(screen.getByRole("button", { name: "More" }));
     await userEvent.click(await screen.findByRole("option", { name: /Make a copy/ }));
     expect(mocks.copyRecipe).toHaveBeenCalledWith("r1");
+  });
+
+  it("opens the AI chat with the recipe, only where the server has AI", async () => {
+    refreshAi();
+    const first = renderPage();
+    await userEvent.click(screen.getByRole("button", { name: "More" }));
+    await screen.findByRole("option", { name: /Make a copy/ });
+    expect(screen.queryByRole("option", { name: "Edit with AI" })).toBeNull();
+    first.unmount();
+    mocks.getAi.mockResolvedValue({ available: true });
+    refreshAi();
+    renderPage();
+    await userEvent.click(screen.getByRole("button", { name: "More" }));
+    await userEvent.click(await screen.findByRole("option", { name: "Edit with AI" }));
+    expect(screen.getByText("AI chat")).toBeTruthy();
+    expect(JSON.parse(localStorage.getItem("risu.aiChat")!).attached).toMatchObject({ id: "r1", ownerName: null });
   });
 
   it("prints from the actions sheet", async () => {

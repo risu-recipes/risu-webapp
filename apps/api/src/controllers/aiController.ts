@@ -3,6 +3,8 @@ import type { AppContext } from "../context";
 import type { AppEnv } from "../lib/auth/types";
 import { aiConnectionSchema, aiSettingsSchema } from "@risu/shared/ai";
 import { aiAvailability, requireAi } from "../lib/ai/access";
+import { answerChat } from "../lib/ai/chat/answerChat";
+import { readChatForm } from "../lib/ai/chat/readChatForm";
 import { importWithAi } from "../lib/ai/import/importWithAi";
 import { readImportForm } from "../lib/ai/import/readImportForm";
 import { adminAi, connectionFrom, readAiSetup, removeAi, saveAiSettings } from "../lib/ai/settings";
@@ -50,5 +52,15 @@ export function postAiImport(ctx: AppContext) {
     const input = await readImportForm(c.req.raw, reads);
     c.env?.answersLate?.();
     return c.json(await importWithAi(ctx, importer, user, input, c.req.raw.signal));
+  };
+}
+
+export function postAiChat(ctx: AppContext) {
+  return async (c: Context<AppEnv>) => {
+    const user = currentUser(c);
+    const reads = requireAi(ctx, user.id);
+    const input = await readChatForm(c.req.raw, reads);
+    c.env?.answersLate?.();
+    return c.json(await answerChat(ctx, user, input, c.req.raw.signal));
   };
 }

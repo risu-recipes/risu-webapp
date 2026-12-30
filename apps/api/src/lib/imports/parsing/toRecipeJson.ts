@@ -1,3 +1,4 @@
+import type { StepTimer } from "@risu/shared/stepTimer";
 import type { FoundRecipe } from "./schemaRecipe";
 import { recipeLimits } from "@risu/shared/recipe";
 import { isObject } from "../../json";
@@ -17,9 +18,9 @@ export interface ImportedRecipeJson {
   rating: number;
   prepTime: number;
   cookingTime: number;
-  ingredientCategories: { name: string; ingredients: { id: string; name: string; amount: number; unit: string; info?: string; scales?: boolean }[] }[];
+  ingredientCategories: { name: string; ingredients: { id: string; name: string; amount: number; unit: string; info?: string; scales?: boolean; food?: string }[] }[];
   amountsTo: { amount: number; unit: string };
-  stepCategories: { name: string; steps: { id: string; text: string; ingredientRefs: string[] }[] }[];
+  stepCategories: { name: string; steps: { id: string; text: string; ingredientRefs: string[]; timer?: StepTimer }[] }[];
   note: string;
   sources: { name: string; url: string }[];
 }

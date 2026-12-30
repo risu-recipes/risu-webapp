@@ -9,6 +9,7 @@ import { useTranslation } from "react-i18next";
 import { ChipGroup } from "@/components/fields/chipGroup/chipGroup";
 import { SearchBox } from "@/components/fields/searchBox/searchBox";
 import { FilterSheetButton } from "@/components/fields/searchFieldButton/filterSheetButton";
+import { AiChatLink } from "@/components/lists/listLinks/aiChatLink";
 import { CollectionsChip } from "@/components/lists/listLinks/collectionsChip";
 import { CookLink } from "@/components/lists/listLinks/cookLink";
 import { DiscoverLink } from "@/components/lists/listLinks/discoverLink";
@@ -74,6 +75,7 @@ export const RecipeFilter: FC<RecipeFilterProps> = ({
             <FilterSheetButton isActive={hasSheetFilters(filter)} onPress={sheet.open} />
           </SearchBox>
           {isSignedIn && <DiscoverLink />}
+          {isSignedIn && <AiChatLink />}
         </div>
       )}
       {(!isEmpty || isSignedIn) && (isEmpty || isLoading
