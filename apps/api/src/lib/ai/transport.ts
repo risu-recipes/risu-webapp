@@ -20,7 +20,15 @@ const maxAnswerBytes = 8 * 1024 * 1024;
 const maxLoggedLength = 300;
 /** Overloaded, the second one is Anthropic's. Not 429: another try would use up more of the limit */
 const overloaded = [503, 529];
-const defaultRetryDelaysMs = [1000, 3000];
+const defaultRetryDelaysMs = [2000, 8000];
+
+interface SendOptions {
+  signal?: AbortSignal;
+  /** For the log; nothing about the content */
+  details?: { model: string; files: number };
+  /** Easier to answer, for the further tries at an overloaded provider */
+  plainRequest?: ProviderRequest;
+}
 
 export interface AiTransportDeps {
   /** For tests */
@@ -102,21 +110,26 @@ export function createAiTransport({ log }: Pick<AppContext, "log">, deps: AiTran
   }
 
   /** Throws AiError, or `blocked_target` and `invalid_url` for the admin's own address */
-  return async function send(connection: AiConnection, adapter: ProviderAdapter, request: ProviderRequest, signal?: AbortSignal): Promise<unknown> {
+  return async function send(connection: AiConnection, adapter: ProviderAdapter, request: ProviderRequest, { signal, details, plainRequest }: SendOptions = {}): Promise<unknown> {
+    const startedAt = performance.now();
+    let tries = 1;
     let { status, answer } = await sendOnce(connection, request, signal);
     for (const delay of deps.retryDelaysMs ?? defaultRetryDelaysMs) {
       if (!overloaded.includes(status)) break;
       await wait(delay, undefined, { signal }).catch(() => {
         throw new AiError("ai_unreachable");
       });
-      ({ status, answer } = await sendOnce(connection, request, signal));
+      tries++;
+      ({ status, answer } = await sendOnce(connection, plainRequest ?? request, signal));
     }
+    const facts = { provider: connection.provider, ...details, ...(request.body === undefined ? {} : { kilobytes: Math.ceil(JSON.stringify(request.body).length / 1024) }), seconds: Math.round((performance.now() - startedAt) / 100) / 10, tries };
     if (status >= 200 && status < 300) {
+      log.info("ai", "The AI provider answered", facts);
       return answer;
     }
     const code = codeOf(adapter, status, answer);
     // A provider may repeat part of a refused key
-    log.warn("ai", "The AI provider refused a request", { provider: connection.provider, status, reason: code, ...(code === "ai_key_refused" ? {} : { message: messageOf(answer, connection.apiKey) }) });
+    log.warn("ai", "The AI provider refused a request", { ...facts, status, reason: code, ...(code === "ai_key_refused" ? {} : { message: messageOf(answer, connection.apiKey) }) });
     throw new AiError(code);
   };
 }
