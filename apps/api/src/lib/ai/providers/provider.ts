@@ -17,7 +17,7 @@ export interface AiQuestion {
   messages: AiMessage[];
   /** JSON schema the answer follows, within what all providers support (see answerSchema.ts) */
   schema: Record<string, unknown>;
-  /** Without the provider's own support for schemas, for servers that refuse it */
+  /** Without the provider's own support for schemas, where `mayRefuseSchema` */
   promptOnly?: boolean;
 }
 
@@ -38,6 +38,8 @@ export interface ProviderRequest {
 /** Only shapes requests and reads answers; sending is in transport.ts */
 export interface ProviderAdapter {
   readsPdf: boolean;
+  /** Then it is asked again with the schema only in the text */
+  mayRefuseSchema?: boolean;
   models: (connection: AiConnection) => ProviderRequest;
   readModels: (answer: unknown) => AiModel[];
   ask: (connection: AiConnection, model: string, question: AiQuestion) => ProviderRequest;

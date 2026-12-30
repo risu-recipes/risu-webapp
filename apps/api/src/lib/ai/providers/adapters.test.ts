@@ -105,6 +105,12 @@ describe("Gemini", () => {
     expect(ask(known("gemini"), "gemini-4", pdf).body).toMatchObject({ input: [{ content: [{ type: "document", mime_type: "application/pdf", data: "cGRm" }] }] });
   });
 
+  it("can leave out the format, with the schema in the text", () => {
+    const body = ask(known("gemini"), "gemini-4", { ...question, promptOnly: true }).body as Record<string, unknown>;
+    expect(body).not.toHaveProperty("response_format");
+    expect(body.system_instruction).toContain(JSON.stringify(schema));
+  });
+
   it("reads models, answers and a refused key", () => {
     const supportedGenerationMethods = ["generateContent"];
     expect(

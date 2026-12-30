@@ -9,8 +9,8 @@ import { adapters } from "./providers/adapters";
 import { createAiTransport } from "./transport";
 
 /** Talks to the provider; who may ask and how often is in access.ts */
-export function createAiService(ctx: Pick<AppContext, "log">, deps: AiTransportDeps = {}) {
-  const send = createAiTransport(ctx, deps);
+export function createAiService({ log }: Pick<AppContext, "log">, deps: AiTransportDeps = {}) {
+  const send = createAiTransport({ log }, deps);
 
   /** An answer in another shape than documented is no answer */
   function read<T>(reader: () => T): T {
@@ -31,15 +31,22 @@ export function createAiService(ctx: Pick<AppContext, "log">, deps: AiTransportD
     async ask<T extends z.ZodType>(connection: AiConnection, model: string, question: Pick<AiQuestion, "system" | "messages">, answerSchema: T, signal?: AbortSignal): Promise<z.output<T>> {
       const adapter = adapters[connection.provider];
       const schema = jsonSchemaOf(answerSchema);
-      const sendQuestion = (promptOnly: boolean) => send(connection, adapter, adapter.ask(connection, model, { ...question, schema, promptOnly }), signal);
-      const answer = await sendQuestion(false).catch((error) => {
-        // Some servers refuse the format, but follow the schema in the text
-        if (connection.provider === "custom" && error instanceof AiError && error.aiCode === "ai_model_refused") {
-          return sendQuestion(true);
+      const details = { model, files: question.messages.flatMap(({ parts }) => parts).filter(({ type }) => type !== "text").length };
+      const request = adapter.ask(connection, model, { ...question, schema });
+      const plainRequest = adapter.mayRefuseSchema ? adapter.ask(connection, model, { ...question, schema, promptOnly: true }) : undefined;
+      const answer = await send(connection, adapter, request, { signal, details, plainRequest }).catch((error) => {
+        // Some refuse the format, but follow the schema in the text
+        if (plainRequest && error instanceof AiError && error.aiCode === "ai_model_refused") {
+          return send(connection, adapter, plainRequest, { signal, details });
         }
         throw error;
       });
-      return parseAnswer(answerSchema, read(() => adapter.readAnswer(answer)));
+      try {
+        return parseAnswer(answerSchema, read(() => adapter.readAnswer(answer)));
+      } catch (error) {
+        log.warn("ai", "The answer of the AI could not be used", { provider: connection.provider, ...details });
+        throw error;
+      }
     },
   };
 }

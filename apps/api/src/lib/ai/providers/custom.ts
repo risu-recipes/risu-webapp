@@ -1,6 +1,7 @@
 import type { AiMessage, AiPart, ProviderAdapter } from "./provider";
 import { z } from "zod";
 import { AiError } from "../aiError";
+import { withSchema } from "../answerSchema";
 
 const modelsSchema = z.object({ data: z.array(z.object({ id: z.string() })) });
 const answerSchema = z.object({ choices: z.array(z.object({ finish_reason: z.string().nullish(), message: z.object({ content: z.string().nullish() }) })).min(1) });
@@ -28,6 +29,7 @@ function messageOf({ role, parts }: AiMessage) {
 /** OpenAI's Chat Completions format, which Ollama, LM Studio, vLLM and many services speak */
 export const custom: ProviderAdapter = {
   readsPdf: false,
+  mayRefuseSchema: true,
   models: ({ apiKey, address }) => ({ url: `${address}/models`, headers: headersOf(apiKey) }),
   readModels: (answer) => modelsSchema.parse(answer).data.map(({ id }) => ({ id, name: id })),
   ask: ({ apiKey, address }, model, { system, messages, schema, promptOnly }) => ({
@@ -38,7 +40,7 @@ export const custom: ProviderAdapter = {
       stream: false,
       messages: [
         // In the text as well, as a server may ignore the format without a word
-        { role: "system", content: `${system}\n\nAnswer only with JSON that follows this JSON schema:\n${JSON.stringify(schema)}` },
+        { role: "system", content: withSchema(system, schema) },
         ...messages.map(messageOf),
       ],
       ...(promptOnly ? {} : { response_format: { type: "json_schema", json_schema: { name: "answer", strict: true, schema } } }),

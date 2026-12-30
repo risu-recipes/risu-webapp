@@ -1,6 +1,7 @@
 import type { AiPart, ProviderAdapter } from "./provider";
 import { z } from "zod";
 import { AiError } from "../aiError";
+import { withSchema } from "../answerSchema";
 
 const base = "https://generativelanguage.googleapis.com/v1beta";
 
@@ -30,6 +31,8 @@ function contentOf(part: AiPart) {
 /** Interactions API */
 export const gemini: ProviderAdapter = {
   readsPdf: true,
+  // Google says it may refuse large or deeply nested ones
+  mayRefuseSchema: true,
   models: ({ apiKey }) => ({ url: `${base}/models?pageSize=1000`, headers: headersOf(apiKey) }),
   readModels: (answer) =>
     modelsSchema
@@ -38,15 +41,15 @@ export const gemini: ProviderAdapter = {
       .map((model) => ({ ...model, id: model.name.replace(/^models\//, "") }))
       .filter(({ id, supportedGenerationMethods }) => id.startsWith("gemini-") && !otherModel.test(id) && supportedGenerationMethods.includes("generateContent"))
       .map(({ id, displayName }) => ({ id, name: displayName ?? id })),
-  ask: ({ apiKey }, model, { system, messages, schema }) => ({
+  ask: ({ apiKey }, model, { system, messages, schema, promptOnly }) => ({
     url: `${base}/interactions`,
     headers: headersOf(apiKey),
     body: {
       model,
       store: false,
-      system_instruction: system,
+      system_instruction: promptOnly ? withSchema(system, schema) : system,
       input: messages.map(({ role, parts }) => ({ type: role === "user" ? "user_input" : "model_output", content: parts.map(contentOf) })),
-      response_format: { type: "text", mime_type: "application/json", schema },
+      ...(promptOnly ? {} : { response_format: { type: "text", mime_type: "application/json", schema } }),
     },
   }),
   readAnswer(answer) {
