@@ -9,7 +9,7 @@ Paths of the web app start at `apps/web/src`, those of the API at `apps/api/src`
 
 | To change | Start at | Also |
 | --- | --- | --- |
-| A field of a recipe | `recipeFieldsSchema` (`packages/shared/src/recipe.ts`); the API document and the MCP tools follow it | Web: `getDefaultRecipe` (`models/recipe.ts`), a section of `pages/addRecipe`, `recipeJson.ts` and `recipeSchema.ts` in `pages/addRecipe/utils`, `aiInstructions.ts` and `exampleRecipe.ts` in `utils/recipeUtils`, `testRecipeJson.ts` (`packages/shared/src`, what both readers of the JSON must read alike), `pages/recipe` with `print`, `pages/shared/utils/sharedRecipe.ts`. Share links: `SharedRecipe` (`packages/shared/src/share.ts`). API: `db/schema/recipes.ts` and a migration, `recipes.ts` (saving) and `recipeView.ts` (reading) in `lib/recipes`, `lib/shares/sharedRecipe.ts`, `recipeDraft.ts` (`fromFile`) and `toRecipeJson.ts` (`parsing`) in `lib/imports` |
+| A field of a recipe | `recipeFieldsSchema` (`packages/shared/src/recipe.ts`); the API document and the MCP tools follow it | Web: `getDefaultRecipe` (`models/recipe.ts`), a section of `pages/addRecipe`, `recipeJson.ts` and `recipeSchema.ts` in `pages/addRecipe/utils`, `aiInstructions.ts` and `exampleRecipe.ts` in `utils/recipeUtils`, `testRecipeJson.ts` (`packages/shared/src`, what both readers of the JSON must read alike), `pages/recipe` with `print`, `pages/shared/utils/sharedRecipe.ts`. Share links: `SharedRecipe` (`packages/shared/src/share.ts`). API: `db/schema/recipes.ts` and a migration, `recipes.ts` (saving) and `recipeView.ts` (reading) in `lib/recipes`, `lib/shares/sharedRecipe.ts`, `recipeDraft.ts` (`fromFile`) and `toRecipeJson.ts` (`parsing`) in `lib/imports`. AI: `aiRecipe.ts`, `changedRecipe.ts` and `recipeGroups.ts` in `lib/ai/recipe`, `recipeChanges.ts` (`utils/aiChat` in the web app) |
 | A recipe in a list | How it looks: `components/recipe/recipeRow` (list) and `components/recipe/recipeTile` (cards). Which facts it shows: `components/recipe/recipeCard`, `pages/discover/discoverRecipeCard.tsx` | `components/loading/resultRowsLoading.tsx`, `components/lists/cardGrid/cardGridLoading.tsx`; the lists with a smaller row of their own (see [ui-components.md](ui-components.md)) |
 | A filter of the recipe list | `recipeFilterUrlUtils.ts` (`pages/home/recipeFilter`) | `applyRecipeFilter.ts` and `filterSheet/filterSheet.tsx` there. Total time and difficulty are shared with Discover: `utils/recipeUtils/recipeFactFilter.ts` and `components/recipe/recipeFactChips` |
 | A filter of Discover | `discoverQuerySchema` (`packages/shared/src/recipe.ts`) and `discoverFilter.ts` (`pages/discover`) | `discoverSheet.tsx` there. API: `lib/recipes/recipeList.ts` for the own recipes, `lib/communities/discoverList.ts` for those of other servers, `lib/recipes/library.ts` (gone recipes match no filter), the inputs in `lib/mcp` |
@@ -23,7 +23,9 @@ Paths of the web app start at `apps/web/src`, those of the API at `apps/api/src`
 `pnpm typecheck` finds most places you forgot. It misses the following, and whatever is missing there is lost without an
 error:
 
-- A field of a recipe: the import from a web page (`toRecipeJson.ts`), and the rules and the example for AIs. If lists
+- A field of a recipe: the import from a web page (`toRecipeJson.ts`), and the rules and the example for AIs. A field of
+  an ingredient or a step is lost when the AI chat changes the recipe (`recipeGroups.ts`), and a change of any field is
+  saved without being shown (`recipeChanges.ts`). If lists
   do not need the field, leave it out of `RecipeSummary`, and then out of `summaryOf` (`utils/recipeUtils/library.ts`)
   as well.
 - A filter: `applyRecipeFilter` (it narrows nothing) and `filterAndSortToSearchParams` (it is gone after a reload).
@@ -73,7 +75,7 @@ same specificity, the later one wins.
   (category and label colours, and the photo placeholder, tiles, badges and chips drawn in them), `lists.css` (list cards,
   their rows, reordering, rows to tick), `layout.css` (page column, navigation, footers), `loading.css`, `toasts.css`.
 - One part of the app each: `recipe.css` (cards, rows and the recipe page), `cook.css`, `nutrition.css`, `editor.css`,
-  `foods.css` (food pictures and fields), `mealPlan.css`, `find.css` ("What can I cook?"), `settings.css` (also codes and
+  `foods.css` (food pictures and fields), `mealPlan.css`, `aiChat.css`, `find.css` ("What can I cook?"), `settings.css` (also codes and
   links to copy, and connecting apps), `admin.css`. The print layout stays with its page (`pages/recipe/print/print.css`).
 
 A new rule goes into the file for its part of the app, next to related rules. Once a second part uses it, move it to a

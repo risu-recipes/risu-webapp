@@ -415,7 +415,8 @@ A link alone, to a page with readable recipe data, is read without AI and does n
 
 `POST /api/v1/ai/chat` talks about recipes. It takes `multipart/form-data` with `chat` as JSON and any number of `files`
 for the last message, with the same limits. `chat` has the `messages` so far, oldest first and at most 30, each with a
-`role` (`user` or `assistant`) and a `text`; the last one is the user's. Its optional `recipe` is what the talk is about, in
+`role` (`user` or `assistant`) and a `text`; the last one is the user's. Of a very
+long talk, the oldest messages are left out, and more than a million characters are refused. Its optional `recipe` is what the talk is about, in
 the format of `POST /api/v1/recipes`. The server keeps nothing of a chat, so every request brings all of it. The answer has:
 
 - `text`: what the AI says
