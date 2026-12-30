@@ -1,24 +1,32 @@
 import type { CreateSourceInput, SourceKind, SourcePreview } from "@risu/shared/source";
 import type { FormEvent } from "react";
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { useNavigate } from "react-router";
 import { createSource, previewSource } from "@/api/sources";
 import { useToastAction } from "@/hooks/useToastAction";
 import { parseHttpUrl } from "@/utils/recipeUtils/normalizeSources";
 
 const noErrors = { address: "", apiKey: "" };
 
+/** `isLate`: the form was closed before the answer came */
+export type OnSourceAdded = (key: string, isLate: boolean) => void;
+
 /** An address is checked first and added with the second press */
-export function useAddSource() {
+export function useAddSource(onAdded: OnSourceAdded) {
   const { t } = useTranslation("sources");
-  const navigate = useNavigate();
   const { isPending, run } = useToastAction();
   const [kind, setKind] = useState<SourceKind>("themealdb");
   const [address, setAddress] = useState("");
   const [apiKey, setApiKey] = useState("");
   const [errors, setErrors] = useState(noErrors);
   const [checked, setChecked] = useState<{ address: string; apiKey: string; preview: SourcePreview } | null>(null);
+  const isClosedRef = useRef(false);
+  useEffect(() => {
+    isClosedRef.current = false;
+    return () => {
+      isClosedRef.current = true;
+    };
+  }, []);
 
   const values = { address: address.trim(), apiKey: apiKey.trim() };
   // Only what was shown can be added
@@ -34,7 +42,7 @@ export function useAddSource() {
     run(
       async () => {
         const { key } = await createSource(source);
-        await navigate(`/admin/sources/${key}`, { replace: true });
+        onAdded(key, isClosedRef.current);
       },
       { success: t("add.added", { name: preview?.name ?? t("add.theMealDb") }), failure: t("add.failed") }
     );

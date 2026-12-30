@@ -85,8 +85,8 @@ test("the admin links an ingredient name that matches no food", async ({ page })
     await expect(page).toHaveURL(/\/admin\/foods\?/);
 
     await page.goto("/admin/foods");
-    await page.getByRole("option", { name: /Not checked yet/ }).click();
-    await expect(page).toHaveURL(/\/admin\/foods\/unchecked$/);
+    await page.getByRole("radio", { name: /^Not checked/ }).click();
+    await expect(page).toHaveURL(/\/admin\/foods\?filter=unchecked$/);
     await page.getByRole("option", { name: new RegExp(own) }).click();
     await page.getByRole("button", { name: "Contains Not checked yet" }).click();
     const contents = page.getByRole("dialog", { name: `${own} contains` });
@@ -95,8 +95,8 @@ test("the admin links an ingredient name that matches no food", async ({ page })
     await contents.getByRole("button", { name: "Done" }).click();
     await expect(page.getByRole("button", { name: "Contains Milk" })).toBeVisible();
     await page.getByRole("button", { name: "Save" }).click();
-    await expect(page).toHaveURL(/\/admin\/foods(\/unchecked|\?.*)?$/);
-    await page.goto("/admin/foods/unchecked");
+    await expect(page).toHaveURL(/\/admin\/foods(\?.*)?$/);
+    await page.goto("/admin/foods?filter=unchecked");
     await expect(page.getByRole("option", { name: new RegExp(own) })).toHaveCount(0);
   });
 });
