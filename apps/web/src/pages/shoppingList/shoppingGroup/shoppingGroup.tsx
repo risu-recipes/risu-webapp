@@ -8,6 +8,7 @@ import { Link } from "react-router";
 import { formatIngredientAmount } from "@/utils/recipeUtils/ingredientAmount";
 import { ShoppingRow } from "../shoppingRow/shoppingRow";
 import { groupServingsText } from "../utils/amountText";
+import { listedRecipePath } from "../utils/listedRecipePath";
 
 interface ShoppingGroupProps {
   group: ShoppingRecipeGroup;
@@ -20,18 +21,19 @@ interface ShoppingGroupProps {
 export const ShoppingGroup: FC<ShoppingGroupProps> = ({ group, system, onToggle, onOptions }) => {
   const { t } = useTranslation("shopping");
   const { recipeTitle } = group;
+  const path = listedRecipePath(group);
   const title = (
     <>
       <span className="truncate">{recipeTitle}</span>
-      {group.recipeId && <ChevronRight className="list-chevron ms-0" aria-hidden />}
+      {path && <ChevronRight className="list-chevron ms-0" aria-hidden />}
     </>
   );
 
   return (
     <Card className="list-card mb-3 break-inside-avoid md:mb-4">
       <div className="flex min-h-13 items-center gap-2 pr-2 pl-4">
-        {group.recipeId
-          ? <Link to={`/recipe/${group.recipeId}`} className="section-title flex min-w-0 items-center gap-0.5">{title}</Link>
+        {path
+          ? <Link to={path} className="section-title flex min-w-0 items-center gap-0.5">{title}</Link>
           : <span className="section-title flex min-w-0 items-center">{title}</span>}
         <span className="hint ms-auto max-w-[40%] shrink-0 truncate">{groupServingsText(group)}</span>
         <Button isIconOnly variant="ghost" size="sm" aria-label={t("group.options", { title: recipeTitle })} aria-haspopup="dialog" onPress={() => onOptions(group)}>

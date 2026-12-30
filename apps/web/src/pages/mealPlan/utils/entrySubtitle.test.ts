@@ -9,6 +9,7 @@ const entry = (patch: Partial<MealPlanEntry>): MealPlanEntry => ({
   slotId: "s",
   title: "Soup",
   recipeId: "r1",
+  copy: null,
   available: true,
   recipe: null,
   servings: null,

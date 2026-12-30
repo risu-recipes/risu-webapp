@@ -2,7 +2,7 @@ import type { CookingHistoryEntry } from "@risu/shared/recipe";
 import { describe, expect, it } from "vitest";
 import { countsByDay, dayName, groupByDay, monthFromParam, monthRange, selectedDay, shiftMonthKey } from "./cookingDays";
 
-const entry = (id: string, cookedAt: Date): CookingHistoryEntry => ({ id, cookedAt: cookedAt.toISOString(), cook: { userId: "u", name: "Ada", username: "ada", own: true }, recipe: {} as CookingHistoryEntry["recipe"] });
+const entry = (id: string, cookedAt: Date): CookingHistoryEntry => ({ id, title: id, cookedAt: cookedAt.toISOString(), cook: { userId: "u", name: "Ada", username: "ada", own: true }, recipe: null });
 // Local times, so the tests hold in any zone
 const at = (day: number, hour: number) => new Date(2026, 11, day, hour, 0);
 

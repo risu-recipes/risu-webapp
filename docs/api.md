@@ -346,8 +346,11 @@ On request:
   pictures). A collection whose name one of yours already has gets the recipes added instead of making a second one, and
   keeps its picture. Importing a file again therefore creates no duplicate collections, and only new collections count
   in `imported`.
-- The cooking history and stars.
-- The meal plan and shopping list, which **replace** your personal plan and list.
+- The cooking history and stars. Entries for recipes of other servers and sources that are already there are not added
+  twice.
+- The meal plan and shopping list, which **replace** your personal plan and list. Planned recipes from other servers and sources
+  come back whole. Their pictures are not in the file, so they show only where this server knows the source or the other
+  server.
 
 Saved references to other people's recipes and collections stay on the old server. Notifications, reports, webhooks and
 share links of a Risu export are not imported.
@@ -623,8 +626,13 @@ begin (the web app sends the month in the browser's time zone). `scope=me` (defa
 adds those of your current household members.
 
 It answers `{ "scope", "items", "totals": { "meals", "recipes" } }`, latest first. Each item has `id`, `cookedAt`,
-`cook` (`userId`, `name`, `username`, `own`) and the `recipe` as a list summary. Entries of recipes you cannot read are
-left out (and not counted), so a household member's private recipe never shows up.
+`cook` (`userId`, `name`, `username`, `own`), the `title` and the `recipe` as a list summary. Entries of recipes you
+cannot read are left out (and not counted), so a household member's private recipe never shows up.
+
+`POST /api/v1/cooked` (`recipes:write`) with `{ "serverKey", "recipeId", "cookedAt" }` logs a recipe of another server or
+a source that you cooked without a copy; `serverKey` is the `key` of its `server`. It has to be in Discover or in your
+plan, else `404`. The answer is `{ "id", "cookedAt" }`, and `DELETE /api/v1/cooked/:id` takes the entry back. In the
+history its `recipe` has a `server`, as in Discover, or is null when Discover no longer has it.
 
 Setting the meal slots (`PUT /api/v1/meal-plan/slots`) takes an optional `baseVersion`: the plan `version` you read. A
 list that leaves out a slot (which deletes it with its entries) is refused with `409 plan_changed` when the plan changed
@@ -649,20 +657,36 @@ and `avoids` come on top. With `ignoreDietaryNeeds: true` only its own two count
 `{ "userId", "displayName", "contents" }`: whom the recipe does not suit, and why. It is empty for a pick of a rule that
 ignores dietary needs. Planning such a recipe by hand is not refused.
 
+With `includeDiscover: true` a rule also picks recipes from Discover that nobody in the plan saved.
+
+To plan a recipe of another server or a source, send its `server.key` as `serverKey` beside the `recipeId`. The plan then
+keeps a copy of it, which stays when the server or source is gone, until no meal uses it. Such an entry has
+`recipeId: null` and a `copy`: `{ "id", "server", "recipeId", "myCopyId" }`. That server is
+asked first; when you joined or left a household in the meantime, the answer is `409 plan_changed` and nothing is planned.
+
+- `GET /api/v1/meal-plan/recipes/:id` (`meal_plan:read` and `recipes:read`) with the id of the `copy` is the whole recipe. `isInDiscover` is
+  false when its server or source is gone or no longer has it.
+- `GET /api/v1/meal-plan/recipes/:id/images/cover`, `/cover-thumb` and `/steps/:stepId` are its pictures. They are not kept
+  but passed on, so they go with the server or website they are on.
+- `POST /api/v1/meal-plan/recipes/:id/copy` (`recipes:write` and `meal_plan:read`) makes a private recipe of your own out of it.
+
+The `servings` of an entry whose recipe gives none (`amountsTo.amount` 0) say how often it is made: 1 unless set.
+
 `POST /api/v1/meal-plan/shopping-list` (`shopping_list:write`, `meal_plan:read` and `recipes:read`) takes
 `{ "from", "to", "servings" }` and puts the recipes planned in those days (62 at most) on the shopping list, each scaled
 to the servings of its entries. It answers `{ "list", "added", "skipped" }`. An entry is counted once: one that an
 earlier call put on the list comes back in `skipped` with the reason `counted`.
 
 `servings` is optional, a list of `{ "recipeId", "servings" }`: the total servings to shop for of that recipe over the
-whole range. Entries of the recipe that are already counted stand for their planned servings (their own, else the
-recipe's), and only what the number has beyond them is added. If they cover the number, nothing is added, and the other
+whole range (for a `copy`, `recipeId` is the id of the copy). Entries of the recipe that are already counted stand for
+their planned servings (their own, else the recipe's), and only what the number has beyond them is added. If they cover the number, nothing is added, and the other
 entries of the recipe in the range are then counted and `skipped` as well. `added` names per recipe the `servings` this
 call put on the list and their `amountMultiplier`.
 
 `GET /api/v1/meal-plan/matches?date=2026-12-25&slotId=...&limit=5` (`meal_plan:read` and `recipes:read`) answers
 `{ "matches": [{ "recipe", "useUp" }], "total" }`: the recipes the plan's rules allow for that slot and day, exactly
-what the fill picks from (categories, label, time, difficulty, diets and allergies, no repeats, not cooked recently), as recipe summaries.
+what the fill picks from (categories, label, time, difficulty, diets and allergies, no repeats, not cooked
+recently), as recipe summaries. One with a `server` is from another server or a source.
 
 - The recipe the slot holds is left out, and so are recipes a member of the household may not read.
 - While the plan uses up ingredients, the recipes that share fresh foods with the days before come first, scored as

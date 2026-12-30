@@ -25,9 +25,10 @@ export function localCategories(db: Db) {
   };
 }
 
+const imagesOf = (key: string, id: string) => `/api/v1/${isSourceKey(key) ? "sources" : "communities/servers"}/${key}/recipes/${encodeURIComponent(id)}/images`;
+
 /** Served via this server (`communityPicture`, `sourcePicture`) */
-export function peerImageUrls(key: string, info: { id: string; hasCover: boolean; stepPictureIds: string[]; imageVersion: number }) {
-  const base = `/api/v1/${isSourceKey(key) ? "sources" : "communities/servers"}/${key}/recipes/${encodeURIComponent(info.id)}/images`;
+export function peerImageUrls(key: string, info: { id: string; hasCover: boolean; stepPictureIds: string[]; imageVersion: number }, base = imagesOf(key, info.id)) {
   const version = `?v=${info.imageVersion}`;
   return {
     coverUrl: info.hasCover ? `${base}/cover${version}` : null,
@@ -36,7 +37,7 @@ export function peerImageUrls(key: string, info: { id: string; hasCover: boolean
   };
 }
 
-export function toCommunityRecipe(ctx: DbCtx, viewer: Viewer, server: CommunityServer, recipe: PeerRecipe, originalUrl: string | null = null): CommunityRecipe {
+export function toCommunityRecipe(ctx: DbCtx, viewer: Viewer, server: CommunityServer, recipe: PeerRecipe, { originalUrl = null, images }: { originalUrl?: string | null; images?: string } = {}): CommunityRecipe {
   const catalog = getCatalog(ctx);
   const { categories: names, hasCover: _hasCover, stepPictureIds: _stepPictureIds, imageVersion: _imageVersion, ownerName, ...fields } = recipe;
   return {
@@ -48,7 +49,7 @@ export function toCommunityRecipe(ctx: DbCtx, viewer: Viewer, server: CommunityS
     owner: { displayName: ownerName },
     totalTime: recipe.prepTime + recipe.cookingTime,
     ...localCategories(ctx.db).match(names),
-    ...peerImageUrls(server.key, recipe),
+    ...peerImageUrls(server.key, recipe, images),
     // Matched here: foreign food ids mean nothing
     ...recipeFoodFields(catalog, recipe),
     unsuitable: unsuitableForViewer(ctx, viewer, catalog)(recipe),

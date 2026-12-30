@@ -1,14 +1,16 @@
-import type { CommunityRecipeMeta } from "@risu/shared/community";
+import type { Recipe } from "@risu/shared/recipe";
 import { toast } from "@heroui/react";
 import { BookOpen } from "lucide-react";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useNavigate } from "react-router";
-import { copyCommunityRecipe } from "@/api/communities";
 import { toastAction } from "@/utils/toastAction";
 import { useToastAction } from "./useToastAction";
 
-export function useCommunityCopy({ server, id, myCopyId }: Pick<CommunityRecipeMeta, "server" | "id" | "myCopyId">) {
+export type CommunityCopy = ReturnType<typeof useCommunityCopy>;
+
+/** The viewer's own copy of a recipe from elsewhere. `makeCopy` takes it from there, or from the meal plan */
+export function useCommunityCopy(myCopyId: string | null, makeCopy: () => Promise<Pick<Recipe, "id">>) {
   const { t } = useTranslation("communities");
   const navigate = useNavigate();
   const { isPending, run } = useToastAction();
@@ -19,7 +21,7 @@ export function useCommunityCopy({ server, id, myCopyId }: Pick<CommunityRecipeM
   const save = () =>
     run(
       async () => {
-        const copy = await copyCommunityRecipe(server.key, id);
+        const copy = await makeCopy();
         setSavedId(copy.id);
         toast.success(t("copy.saved"), { actionProps: toastAction(BookOpen, t("copy.open"), () => navigate(`/recipe/${copy.id}`)) });
       },

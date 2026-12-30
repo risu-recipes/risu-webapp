@@ -33,6 +33,8 @@ export const shoppingListRecipes = sqliteTable(
       .notNull()
       .references(() => shoppingLists.id, { onDelete: "cascade" }),
     recipeId: text("recipe_id").references(() => recipes.id, { onDelete: "set null" }),
+    /** Instead of `recipeId` for recipes from elsewhere, see `recipeRef` */
+    outsideRef: text("outside_ref"),
     recipeTitle: text("recipe_title").notNull(),
     amountMultiplier: real("amount_multiplier").notNull(),
     amountsTo: text("amounts_to", { mode: "json" }).$type<RecipeInput["amountsTo"]>().notNull(),

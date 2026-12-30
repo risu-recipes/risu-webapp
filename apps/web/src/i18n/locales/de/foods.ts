@@ -12,12 +12,14 @@ const foods: Translation<typeof en> = {
     filter: {
       label: "Anzeigen",
       all: "Alle",
+      unchecked: "Nicht geprüft",
       own: "Eigene",
       changed: "Geändert",
       deleted: "Gelöscht",
     },
     filterCount: {
       all: "Alle {{count}}",
+      unchecked: "Nicht geprüft {{count}}",
       own: "Eigene {{count}}",
       changed: "Geändert {{count}}",
       deleted: "Gelöscht {{count}}",
@@ -25,9 +27,6 @@ const foods: Translation<typeof en> = {
     unmatched_one: "Noch nicht zugeordnet · {{count}} Name",
     unmatched_other: "Noch nicht zugeordnet · {{count}} Namen",
     unmatchedDescription: "Zutatennamen, die zu keinem Lebensmittel passen",
-    unchecked_one: "Noch nicht geprüft · {{count}} Lebensmittel",
-    unchecked_other: "Noch nicht geprüft · {{count}} Lebensmittel",
-    uncheckedDescription: "Für Ernährungsformen und Allergien",
     toDo: "Zu erledigen",
     count_one: "{{count}} Lebensmittel",
     count_other: "{{count}} Lebensmittel",
@@ -35,6 +34,7 @@ const foods: Translation<typeof en> = {
     empty: "Keine Lebensmittel gefunden",
     emptyFilter: {
       all: "Noch keine Lebensmittel",
+      unchecked: "Alle Lebensmittel sind geprüft",
       own: "Noch keine eigenen Lebensmittel",
       changed: "Keine geänderten eingebauten Lebensmittel",
       deleted: "Keine gelöschten Lebensmittel",
@@ -193,11 +193,6 @@ const foods: Translation<typeof en> = {
       unignored: "„{{name}}“ ist wieder in der Liste",
       unignoreFailed: "Der Name konnte nicht zurückgeholt werden",
     },
-  },
-  unchecked: {
-    title: "Noch nicht geprüft",
-    intro: "Bei diesen Lebensmitteln hat noch niemand angegeben, was sie enthalten. Das zählt für Ernährungsformen und Allergien.",
-    empty: "Alle Lebensmittel sind geprüft.",
   },
   errors: {
     nameTaken: "Ein anderes Lebensmittel hat schon diesen Namen",

@@ -20,6 +20,7 @@ const rule = (overrides: Partial<FillRule> = {}): FillRule => ({
   noRepeatDays: null,
   notCookedDays: null,
   leavesOut: [],
+  includeDiscover: false,
   matchNothing: false,
   ...overrides,
 });
@@ -228,5 +229,33 @@ describe("using up ingredients", () => {
     expect(placements).toHaveLength(21);
     // Usually about 170 ms; the limit catches a fill that got many times slower
     expect((user + system) / 1000).toBeLessThan(1000);
+  });
+});
+
+describe("recipes from Discover", () => {
+  const unsaved = Array.from({ length: 99 }, (_, index) => candidate(`k/${index}`, { isUnsaved: true }));
+
+  it("only match a rule that includes them", () => {
+    expect(matchesRule(rule(), unsaved[0]!, monday)).toBe(false);
+    expect(matchesRule(rule({ includeDiscover: true }), unsaved[0]!, monday)).toBe(true);
+  });
+
+  it("have the same chance as saved ones", () => {
+    const random = createRandom(1);
+    const candidates = [candidate("saved"), candidate("k/1", { isUnsaved: true }), candidate("k/2", { isUnsaved: true }), candidate("k/3", { isUnsaved: true })];
+    const picks = Array.from({ length: 1000 }, () => pickForSlot({ rules: [rule({ includeDiscover: true })], slotId: "dinner", date: monday, candidates, planned: [], random })!.recipeId);
+    for (const { id } of candidates) {
+      const share = picks.filter((pick) => pick === id).length / picks.length;
+      expect(share).toBeGreaterThan(0.2);
+      expect(share).toBeLessThan(0.3);
+    }
+  });
+
+  it("count as planned when their copy is, and the other way round", () => {
+    const copy = candidate("copy", { original: "k/1" });
+    const planned = plannedDatesOf([{ date: monday, recipeId: "k/1" }]);
+    expect(matchesRule(rule({ noRepeatDays: 7 }), copy, "2026-12-15", planned)).toBe(false);
+    const plannedCopy = plannedDatesOf([{ date: monday, recipeId: "copy", original: "k/1" }]);
+    expect(matchesRule(rule({ noRepeatDays: 7, includeDiscover: true }), unsaved[1]!, "2026-12-15", plannedCopy)).toBe(false);
   });
 });

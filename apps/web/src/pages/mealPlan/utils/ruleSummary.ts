@@ -39,6 +39,7 @@ export interface RuleContext {
 
 export function filterChips(rule: MealPlanRule, { categories, labels, householdName, viewerId }: RuleContext): { id: string; text: string }[] {
   const chips: { id: string; text: string }[] = [];
+  if (rule.includeDiscover) chips.push({ id: "discover", text: i18n.t("mealPlan:rules.chip.withDiscover") });
   const names = rule.categoryIds.map((id) => categories.find((category) => category.id === id)?.name).filter((name): name is string => name !== undefined);
   if (names.length > 0) chips.push({ id: "categories", text: i18n.t("mealPlan:rules.chip.categories", { count: names.length, names: names.join(", ") }) });
   if (rule.diet) chips.push({ id: "diet", text: dietName(rule.diet) });

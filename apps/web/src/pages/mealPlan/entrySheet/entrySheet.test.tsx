@@ -2,11 +2,11 @@ import { render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { MemoryRouter } from "react-router";
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { makeEntry, makePlan } from "@/test/mealPlanFixtures";
+import { makeEntry, makePlan, plannedCopy } from "@/test/mealPlanFixtures";
 import { EntrySheet } from "./entrySheet";
 
 const slot = makePlan().slots[2];
-const handlers = { onReroll: vi.fn(), onSwap: vi.fn(), onMove: vi.fn(), onClear: vi.fn(), onSaveDetails: vi.fn(), onClose: vi.fn() };
+const handlers = { onReroll: vi.fn(), onSwap: vi.fn(), onMove: vi.fn(), onClear: vi.fn(), onSaveCopy: vi.fn(), onSaveDetails: vi.fn(), onClose: vi.fn() };
 
 const renderSheet = (entry = makeEntry(), isShared = false) =>
   render(
@@ -97,10 +97,35 @@ describe("entry sheet", () => {
     expect(handlers.onSaveDetails).toHaveBeenCalledWith({ servings: 6, note: "Guests" });
   });
 
-  it("has no servings for a recipe that does not say what it makes", async () => {
-    renderSheet(makeEntry({ recipe: { title: "Soup", totalTime: 0, difficulty: 0, servings: 0, hasCover: false, coverPosition: { x: 50, y: 50 }, imageVersion: 0, categoryIds: [] } }));
-    await screen.findByRole("textbox", { name: "Note" });
+  it("asks how often to make a recipe that gives no servings", async () => {
+    renderSheet(makeEntry({ recipe: { ...makeEntry().recipe!, servings: 0 } }));
+    const field = await screen.findByRole<HTMLInputElement>("textbox", { name: "Amount" });
+    expect(field.value).toBe("1");
+    expect(screen.getByText("This recipe gives no servings")).toBeTruthy();
     expect(screen.queryByRole("textbox", { name: "Servings" })).toBeNull();
+    await userEvent.click(screen.getByRole("button", { name: /^Increase/ }));
+    await userEvent.click(screen.getByRole("button", { name: "Save" }));
+    expect(handlers.onSaveDetails).toHaveBeenCalledWith({ servings: 1.5, note: "" });
+  });
+
+  describe("for a recipe from elsewhere", () => {
+    const planned = (myCopyId: string | null = null) => makeEntry({ recipeId: null, copy: { ...plannedCopy, myCopyId } });
+
+    it("names the source and saves a copy, which can be opened from then on", async () => {
+      handlers.onSaveCopy.mockResolvedValue({ id: "mine" });
+      renderSheet(planned());
+      expect((await screen.findByText("TheMealDB")).closest("p")!.textContent).toBe("TheMealDB· not saved");
+      await userEvent.click(screen.getByRole("option", { name: /Save a copy/ }));
+      expect(handlers.onSaveCopy).toHaveBeenCalledExactlyOnceWith("copy1");
+      expect(await screen.findByRole("option", { name: "Open your copy" })).toBeTruthy();
+      expect(screen.queryByText(/not saved/)).toBeNull();
+    });
+
+    it("offers no second copy", async () => {
+      renderSheet(planned("mine"));
+      expect(await screen.findByRole("option", { name: "Open your copy" })).toBeTruthy();
+      expect(screen.queryByRole("option", { name: /Save a copy/ })).toBeNull();
+    });
   });
 
   it("has no servings for an own text", async () => {

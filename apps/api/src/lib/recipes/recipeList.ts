@@ -21,7 +21,7 @@ export function relevanceMatchOf(query: RecipeListQuery): string | null {
 }
 
 /** `communities/discoverList.ts` applies the same to other servers' recipes */
-export function factsMatch(query: RecipeListQuery, totalTime: SQLWrapper, difficulty: SQLWrapper): SQL | undefined {
+export function factsMatch(query: Pick<RecipeListQuery, "totalTimeUnder" | "difficulty">, totalTime: SQLWrapper, difficulty: SQLWrapper): SQL | undefined {
   const range = query.difficulty && difficultyRanges[query.difficulty];
   return and(
     // 0 is unknown, not quick

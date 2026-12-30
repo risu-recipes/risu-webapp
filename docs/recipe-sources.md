@@ -8,12 +8,12 @@ format below. Nothing is read until an admin adds a source under Settings › Ad
 - The server reads the whole list once a day and keeps it. After a failure it tries again six hours later and keeps the
   recipes it had; the admin page shows what went wrong.
 - What people type into the search is looked up in the kept list and never sent to a source.
-- The recipes are only shown to people with an account. They can be read, cooked and printed. "Copy" makes a private
-  recipe of your own out of one.
+- The recipes are only shown to people with an account. They can be read, planned, cooked and printed. "Copy"
+  makes a private recipe of your own out of one.
 - Every recipe names its source and links to the original where there is one.
 - Pictures are not kept. The server passes them on, so the source does not learn who looks at them.
 - Turning off "Show in Discover" hides the recipes and stops the daily update. Removing a source deletes its recipes from
-  this server; copies people made stay.
+  this server; copies people made stay, and planned meals keep theirs.
 - API keys are stored encrypted and are sent only to the site they were entered for.
 
 ## TheMealDB

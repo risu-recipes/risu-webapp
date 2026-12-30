@@ -41,7 +41,7 @@ const rules: Rule[] = [
   { prefix: "/api/v1/recipes/batch/read", requirement: "recipes", exact: true, asRead: true },
   { prefix: "/api/v1/recipes", requirement: "recipes" },
   { prefix: "/api/v1/saved", requirement: "recipes" },
-  { prefix: "/api/v1/cooked", requirement: "recipes", readOnly: true },
+  { prefix: "/api/v1/cooked", requirement: "recipes" },
   { prefix: "/api/v1/cook", requirement: "recipes", readOnly: true },
   { prefix: "/api/v1/library", requirement: "recipes", readOnly: true },
   { prefix: "/api/v1/collections", requirement: "recipes" },
@@ -66,6 +66,9 @@ const rules: Rule[] = [
   // Lists recipes, so plan read alone is not enough
   { prefix: "/api/v1/meal-plan/matches", requirement: "meal_plan", readOnly: true, alsoNeeds: ["recipes:read"] },
   { prefix: "/api/v1/meal-plan/rules/preview", requirement: "meal_plan", exact: true, asRead: true },
+  // Whole recipes kept in the plan; saving one makes a recipe
+  { prefix: "/api/v1/meal-plan/recipes", methods: ["POST"], requirement: "recipes", alsoNeeds: ["meal_plan:read"] },
+  { prefix: "/api/v1/meal-plan/recipes", requirement: "meal_plan", readOnly: true, alsoNeeds: ["recipes:read"] },
   { prefix: "/api/v1/meal-plan", requirement: "meal_plan" },
   // Joining by invite link stays in the browser
   { prefix: "/api/v1/household/invites/lookup", requirement: "household", closed: true },

@@ -4,7 +4,7 @@ import { toast } from "@heroui/react";
 import { ListTodo } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import { useNavigate } from "react-router";
-import { addEntry, deleteEntry, fillPlan, patchEntry, rerollEntry } from "@/api/mealPlan";
+import { addEntry, copyPlannedRecipe, deleteEntry, fillPlan, patchEntry, rerollEntry } from "@/api/mealPlan";
 import { useToastAction } from "@/hooks/useToastAction";
 import { apiErrorMessage } from "@/utils/apiErrorMessage";
 import { toastAction } from "@/utils/toastAction";
@@ -14,7 +14,13 @@ export interface Place {
   slotId: string;
 }
 
-export type EntryContent = { recipeId: string } | { title: string };
+/** `serverKey` for a recipe from another server or a source */
+export interface PickedRecipe {
+  recipeId: string;
+  serverKey?: string;
+}
+
+export type EntryContent = PickedRecipe | { title: string };
 
 /** Each toasts the outcome and reloads the plan on success */
 export function useEntryActions(reload: () => void) {
@@ -36,6 +42,12 @@ export function useEntryActions(reload: () => void) {
     move: (entry: MealPlanEntry, { date, slotId }: Place) => act(() => patchEntry(entry.id, { date, slotId }), { success: t("toast.moved"), failure: t("toast.saveFailed") }),
     /** Servings to shop for (null: the recipe's own) and the note */
     saveDetails: (entry: MealPlanEntry, details: { servings: number | null; note: string }) => act(() => patchEntry(entry.id, details), { success: t("toast.saved"), failure: t("toast.saveFailed") }),
+    /** Loads the plan again: its entries say who has a copy. Failure is left to the caller */
+    saveCopy: async (copyId: string) => {
+      const recipe = await copyPlannedRecipe(copyId);
+      reload();
+      return recipe;
+    },
     clear: (entry: MealPlanEntry) => act(() => deleteEntry(entry.id), { failure: t("toast.saveFailed") }),
     reroll: (entry: MealPlanEntry) =>
       act(() => rerollEntry(entry.id), {

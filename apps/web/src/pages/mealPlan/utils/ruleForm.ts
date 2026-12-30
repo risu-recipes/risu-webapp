@@ -18,6 +18,7 @@ export interface RuleForm {
   diet: Diet | null;
   avoids: FoodContent[];
   ignoreDietaryNeeds: boolean;
+  includeDiscover: boolean;
 }
 
 export type RuleNeeds = Pick<RuleForm, "diet" | "avoids" | "ignoreDietaryNeeds">;
@@ -48,6 +49,7 @@ export function emptyRuleForm(firstSlotId: string | undefined): RuleForm {
     diet: null,
     avoids: [],
     ignoreDietaryNeeds: false,
+    includeDiscover: false,
   };
 }
 
@@ -56,8 +58,8 @@ export function emptyRuleForm(firstSlotId: string | undefined): RuleForm {
  * a list that failed to load cannot strip them.
  */
 export function ruleToForm(rule: MealPlanRule, known: { categoryIds: readonly string[]; labelIds: readonly string[] }): RuleForm {
-  const { name, slotIds, weekdays, categoryIds, labelId, labelScope, maxTotalMinutes, maxDifficulty, noRepeatDays, notCookedDays, diet, avoids, ignoreDietaryNeeds } = rule;
-  const form = { name, slotIds, weekdays, categoryIds, labelId, labelScope, maxTotalMinutes, maxDifficulty, noRepeatDays, notCookedDays, diet, avoids, ignoreDietaryNeeds };
+  const { name, slotIds, weekdays, categoryIds, labelId, labelScope, maxTotalMinutes, maxDifficulty, noRepeatDays, notCookedDays, diet, avoids, ignoreDietaryNeeds, includeDiscover } = rule;
+  const form = { name, slotIds, weekdays, categoryIds, labelId, labelScope, maxTotalMinutes, maxDifficulty, noRepeatDays, notCookedDays, diet, avoids, ignoreDietaryNeeds, includeDiscover };
   if (!rule.broken) return form;
   return {
     ...form,

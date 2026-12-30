@@ -4,62 +4,79 @@ import type { Db, Reader } from "../../db/connection";
 import type { MealPlanRow, MealPlanRuleRow } from "../../db/schema";
 import type { readerFor } from "../permissions/reader";
 import type { Candidate, FillRule } from "./planFill";
-import { dateInZone } from "@risu/shared/calendarDate";
 import { contentsLeftOut } from "@risu/shared/foods/dietaryNeeds";
-import { and, eq, inArray, max } from "drizzle-orm";
-import { categories, cookedEvents, labels, mealPlanRules, recipeCategories, recipes, userRecipeLabels } from "../../db/schema";
+import { and, eq, inArray, notInArray } from "drizzle-orm";
+import { chunksOf } from "../../db/chunksOf";
+import { categories, labels, mealPlanRules, recipeCategories, recipes, userRecipeLabels } from "../../db/schema";
+import { discoverWhere } from "../communities/discoverList";
 import { dietaryNeedsOf } from "../foods/dietaryNeeds";
 import { recipeBatchSize } from "../foods/recipeBatches";
 import { storedContentsOf } from "../foods/recipeFoods";
 import { memberIdsOfOwner } from "../households/activeOwner";
 import { sharedByMembers } from "../recipes/readerScopes";
+import { isOutsideRef, originalRefOf } from "../recipes/recipeRef";
 import { availableSavedIds } from "../recipes/saved";
+import { outsideCandidates } from "./discoverPool";
+import { lastCookedOn } from "./lastCooked";
 import { timezoneOf } from "./plans";
 
-/** Members' own (households: `sharedByMembers`) and public recipes they saved */
-export function loadCandidates(ctx: ServiceCtx, plan: MealPlanRow): Candidate[] {
+const inBatches = <Row>(ids: readonly string[], read: (batch: string[]) => Row[]): Row[] => chunksOf([...ids], recipeBatchSize).flatMap(read);
+
+function categoriesOf(db: Db, ids: readonly string[]): Map<string, Set<string>> {
+  const found = new Map<string, Set<string>>();
+  for (const row of inBatches(ids, (batch) => db.select().from(recipeCategories).where(inArray(recipeCategories.recipeId, batch)).all())) {
+    found.set(row.recipeId, (found.get(row.recipeId) ?? new Set()).add(row.categoryId));
+  }
+  return found;
+}
+
+function labelsOf(db: Db, ids: readonly string[], memberIds: string[]): Map<string, Map<string, Set<string>>> {
+  const found = new Map<string, Map<string, Set<string>>>();
+  for (const row of inBatches(ids, (batch) => db.select().from(userRecipeLabels).where(and(inArray(userRecipeLabels.recipeId, batch), inArray(userRecipeLabels.userId, memberIds))).all())) {
+    const byUser = found.get(row.recipeId) ?? new Map<string, Set<string>>();
+    byUser.set(row.userId, (byUser.get(row.userId) ?? new Set()).add(row.labelId));
+    found.set(row.recipeId, byUser);
+  }
+  return found;
+}
+
+const candidateColumns = { id: recipes.id, ownerId: recipes.ownerId, prepTime: recipes.prepTime, cookingTime: recipes.cookingTime, difficulty: recipes.difficulty, basedOnPeerKey: recipes.basedOnPeerKey, basedOnRecipeId: recipes.basedOnRecipeId };
+
+/**
+ * Members' own (households: `sharedByMembers`) and public recipes they saved. With Discover also those nobody saved or
+ * copied, marked `isUnsaved`
+ */
+export function loadCandidates(ctx: ServiceCtx, plan: MealPlanRow, { withDiscover }: { withDiscover: boolean }): Candidate[] {
   const { db } = ctx;
   const memberIds = memberIdsOfOwner(db, plan);
-  const ids = candidateIdsOf(ctx, plan, memberIds);
-  if (ids.length === 0) {
-    return [];
-  }
-  const rows = db.select({ id: recipes.id, prepTime: recipes.prepTime, cookingTime: recipes.cookingTime, difficulty: recipes.difficulty }).from(recipes).where(inArray(recipes.id, ids)).all();
-  const categoryIds = new Map<string, Set<string>>();
-  for (const row of db.select().from(recipeCategories).where(inArray(recipeCategories.recipeId, ids)).all()) {
-    categoryIds.set(row.recipeId, (categoryIds.get(row.recipeId) ?? new Set()).add(row.categoryId));
-  }
-  const labelsByRecipe = new Map<string, Map<string, Set<string>>>();
-  for (const row of db
-    .select()
-    .from(userRecipeLabels)
-    .where(and(inArray(userRecipeLabels.recipeId, ids), inArray(userRecipeLabels.userId, memberIds)))
-    .all()) {
-    const byUser = labelsByRecipe.get(row.recipeId) ?? new Map<string, Set<string>>();
-    byUser.set(row.userId, (byUser.get(row.userId) ?? new Set()).add(row.labelId));
-    labelsByRecipe.set(row.recipeId, byUser);
-  }
-  const timezone = timezoneOf(ctx, plan);
-  const cooked = new Map(
-    db
-      .select({ recipeId: cookedEvents.recipeId, last: max(cookedEvents.cookedAt) })
-      .from(cookedEvents)
-      .where(and(inArray(cookedEvents.recipeId, ids), inArray(cookedEvents.userId, memberIds)))
-      .groupBy(cookedEvents.recipeId)
-      .all()
-      .flatMap((row) => (row.last ? [[row.recipeId, dateInZone(new Date(row.last), timezone)] as const] : []))
-  );
+  const saved = inBatches(candidateIdsOf(ctx, plan, memberIds), (batch) => db.select(candidateColumns).from(recipes).where(inArray(recipes.id, batch)).all());
+  const known = new Set(saved.flatMap((row) => [row.id, originalRefOf(row), ...(row.basedOnRecipeId && !row.basedOnPeerKey ? [row.basedOnRecipeId] : [])]));
+  const discover = withDiscover ? discoverWhere(ctx) : undefined;
+  const unsaved = discover ? db.select(candidateColumns).from(recipes).where(and(discover.local, notInArray(recipes.ownerId, memberIds))).all().filter(({ id }) => !known.has(id)) : [];
+  const ids = [...saved, ...unsaved].map(({ id }) => id);
+  const categoryIds = categoriesOf(db, ids);
+  const labels = labelsOf(db, ids, memberIds);
+  const lastCooked = lastCookedOn(db, memberIds, timezoneOf(ctx, plan));
   const contents = storedContentsOf(ctx, ids);
-  return rows.map((row) => ({
-    id: row.id,
-    totalMinutes: (row.prepTime + row.cookingTime) / 60,
-    difficulty: row.difficulty,
-    categoryIds: categoryIds.get(row.id) ?? new Set(),
-    labelsByUser: labelsByRecipe.get(row.id) ?? new Map(),
-    lastCookedOn: cooked.get(row.id) ?? null,
-    contents: contents.get(row.id) ?? new Set(),
-  }));
+  const toCandidate = (row: typeof saved[number], isUnsaved: boolean): Candidate => {
+    const original = originalRefOf(row);
+    return {
+      id: row.id,
+      original,
+      isUnsaved,
+      totalMinutes: (row.prepTime + row.cookingTime) / 60,
+      difficulty: row.difficulty,
+      categoryIds: categoryIds.get(row.id) ?? new Set(),
+      labelsByUser: labels.get(row.id) ?? new Map(),
+      lastCookedOn: lastCooked.get(original) ?? null,
+      contents: contents.get(row.id) ?? new Set(),
+    };
+  };
+  return [...saved.map((row) => toCandidate(row, false)), ...unsaved.map((row) => toCandidate(row, true)), ...(discover ? outsideCandidates(ctx, discover.peers, known, lastCooked) : [])];
 }
+
+/** For the rules of a slot, or for all */
+export const wantsDiscover = (rules: readonly Pick<FillRule, "includeDiscover">[]): boolean => rules.some((rule) => rule.includeDiscover);
 
 export function candidateIdsOf(ctx: ServiceCtx, plan: MealPlanRow, memberIds = memberIdsOfOwner(ctx.db, plan)): string[] {
   const owned = ctx.db
@@ -71,6 +88,7 @@ export function candidateIdsOf(ctx: ServiceCtx, plan: MealPlanRow, memberIds = m
   return [...new Set([...owned, ...memberIds.flatMap((id) => availableSavedIds(ctx, id))])];
 }
 
+/** Recipes from elsewhere are for everyone with an account */
 export function readableIds(ctx: ServiceCtx, ids: readonly string[], readers: readonly ReturnType<typeof readerFor>[]): string[] {
   const readable = new Set<string>();
   for (let start = 0; start < ids.length; start += recipeBatchSize) {
@@ -79,7 +97,7 @@ export function readableIds(ctx: ServiceCtx, ids: readonly string[], readers: re
       if (readers.every((canRead) => canRead(row))) readable.add(row.id);
     }
   }
-  return ids.filter((id) => readable.has(id));
+  return ids.filter((id) => isOutsideRef(id) || readable.has(id));
 }
 
 export function existingIds(db: Db): { categories: Set<string>; labels: Set<string> } {

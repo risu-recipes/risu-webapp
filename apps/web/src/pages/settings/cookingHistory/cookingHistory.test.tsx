@@ -4,6 +4,7 @@ import { fireEvent, render, screen, waitFor, within } from "@testing-library/rea
 import { MemoryRouter, Route, Routes, useLocation } from "react-router";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { i18n } from "@/i18n/i18n";
+import { makeCommunitySummary } from "@/test/communityFixtures";
 import { CookingHistory as CookingHistoryPage } from "./cookingHistory";
 
 const mocks = vi.hoisted(() => ({ getCookingHistory: vi.fn(), household: null as object | null }));
@@ -18,6 +19,7 @@ const at = (day: number, hour: number) => new Date(now.getFullYear(), now.getMon
 
 const entry = (id: string, title: string, when: Date, overrides: Partial<CookingHistoryEntry> = {}): CookingHistoryEntry => ({
   id,
+  title,
   cookedAt: when.toISOString(),
   cook: { userId: "u1", name: "Ada", username: "ada", own: true },
   recipe: { id: `r-${title}`, title, hasCover: false, imageVersion: 0, categoryIds: [], owner: { id: "u1", username: "ada", displayName: "Ada" } } as unknown as CookingHistoryEntry["recipe"],
@@ -27,7 +29,7 @@ const entry = (id: string, title: string, when: Date, overrides: Partial<Cooking
 const history = (items: CookingHistoryEntry[], scope: CookingHistory["scope"] = "me"): CookingHistory => ({
   scope,
   items,
-  totals: { meals: items.length, recipes: new Set(items.map((item) => item.recipe.id)).size },
+  totals: { meals: items.length, recipes: new Set(items.map((item) => item.title)).size },
 });
 
 function Where() {
@@ -148,5 +150,20 @@ describe("cooking history page", () => {
     renderPage();
     fireEvent.click(await screen.findByRole("button", { name: "Try again" }));
     expect(await screen.findByText("1 meal · 1 recipe")).toBeTruthy();
+  });
+
+  it("leads to a recipe from elsewhere on its server's page and names the server", async () => {
+    mocks.getCookingHistory.mockResolvedValue(history([entry("a", "Miso ramen", at(1, 12), { recipe: makeCommunitySummary({ id: "m1", title: "Miso ramen", server: { key: "mias-key", name: "Mia's kitchen" } }) })]));
+    renderPage();
+    const link = await screen.findByRole("link", { name: /Miso ramen/ });
+    expect(link.getAttribute("href")).toBe("/communities/mias-key/recipe/m1");
+    expect(link.textContent).toContain("Mia's kitchen");
+  });
+
+  it("shows a recipe from elsewhere that is gone by its name, without a link", async () => {
+    mocks.getCookingHistory.mockResolvedValue(history([entry("a", "Beef pie", at(1, 12), { recipe: null })]));
+    renderPage();
+    expect(await screen.findByText("Beef pie")).toBeTruthy();
+    expect(screen.queryByRole("link", { name: /Beef pie/ })).toBeNull();
   });
 });

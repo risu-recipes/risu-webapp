@@ -1,4 +1,6 @@
 import type { CommunityRecipe, CommunityRecipeSummary } from "@risu/shared/community";
+import type { PlannedRecipeView } from "@risu/shared/mealPlan";
+import type { CookingHistory } from "@risu/shared/recipe";
 import { picturePositionSchema } from "@risu/shared/image";
 import { recipeFieldsSchema } from "@risu/shared/recipe";
 import { z } from "zod";
@@ -27,8 +29,28 @@ const communityRecipeSummarySchema = answer<CommunityRecipeSummary>()(
   recipeFieldsSchema.pick({ title: true, description: true, language: true, difficulty: true, prepTime: true, cookingTime: true }).extend({ ...communityRecipeMeta, ...pictures, totalTime: z.number().int(), createdAt: z.iso.datetime() })
 );
 
+/** One with a `server` is from another server or a source */
+export const discoverRecipeSchema = z.union([recipeSummarySchema, communityRecipeSummarySchema]);
+
 /** With `from`, recipes of other servers */
-export const discoverPageSchema = pageOf("DiscoverPage", z.union([recipeSummarySchema, communityRecipeSummarySchema]));
+export const discoverPageSchema = pageOf("DiscoverPage", discoverRecipeSchema);
+
+export const cookingHistorySchema = answer<CookingHistory>()(
+  "CookingHistory",
+  z.object({
+    scope: z.enum(["me", "household"]),
+    items: z.array(
+      z.object({
+        id: z.string(),
+        cookedAt: z.iso.datetime(),
+        cook: z.object({ userId: z.string(), name: z.string(), username: z.string().nullable().describe("For the link to /u/:username; null for the placeholder of deleted accounts"), own: z.boolean() }),
+        title: z.string(),
+        recipe: discoverRecipeSchema.nullable().describe("Null for a recipe of another server or a source that Discover no longer has"),
+      })
+    ),
+    totals: z.object({ meals: z.number().int(), recipes: z.number().int().describe("Distinct recipes") }),
+  })
+);
 
 export const communityRecipeSchema = answer<CommunityRecipe>()(
   "CommunityRecipe",
@@ -45,4 +67,9 @@ export const communityRecipeSchema = answer<CommunityRecipe>()(
     nutrition: recipeNutritionSchema,
     unsuitable: unsuitableSchema,
   })
+);
+
+export const plannedRecipeSchema = answer<PlannedRecipeView>()(
+  "PlannedRecipe",
+  communityRecipeSchema.extend({ isInDiscover: z.boolean().describe("False when its server or source is gone or no longer has it") })
 );

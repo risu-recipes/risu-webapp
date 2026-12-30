@@ -1,15 +1,17 @@
 import type { MealPlanSuggestion } from "@risu/shared/mealPlan";
 import type { FC } from "react";
+import type { PickedRecipe } from "../useEntryActions";
 import { Button } from "@heroui/react";
 import { Info } from "lucide-react";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
+import { discoverRecipeKey } from "@/utils/recipeUtils/discoverRecipe";
 import { IdeaRow } from "./ideaRow";
 
 interface UseUpSuggestionsProps {
   suggestions: readonly MealPlanSuggestion[];
   isPending: boolean;
-  onPick: (recipeId: string) => void;
+  onPick: (picked: PickedRecipe) => void;
 }
 
 /** Recipes sharing fresh foods with the days before */
@@ -28,7 +30,7 @@ export const UseUpSuggestions: FC<UseUpSuggestionsProps> = ({ suggestions, isPen
       {showsHint && <p className="hint px-1">{t("picker.suggestionsHint")}</p>}
       <ul className="flex flex-col" aria-label={t("picker.suggestions")}>
         {suggestions.map(({ recipe, ...useUp }, index) => (
-          <IdeaRow key={recipe.id} idea={{ recipe, useUp }} isBest={index === 0} isPending={isPending} onPick={onPick} />
+          <IdeaRow key={discoverRecipeKey(recipe)} idea={{ recipe, useUp }} isBest={index === 0} isPending={isPending} onPick={onPick} />
         ))}
       </ul>
     </section>

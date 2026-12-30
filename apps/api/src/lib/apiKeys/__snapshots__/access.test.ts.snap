@@ -16,6 +16,7 @@ DELETE /api/v1/collections/:id -> recipes:write
 DELETE /api/v1/collections/:id/cover -> recipes:write
 DELETE /api/v1/collections/:id/recipes/:recipeId -> recipes:write
 DELETE /api/v1/collections/:id/save -> recipes:write
+DELETE /api/v1/cooked/:id -> recipes:write
 DELETE /api/v1/household/invites/:id -> household:write
 DELETE /api/v1/household/members/:userId -> household:write
 DELETE /api/v1/me/avatar -> profile:write
@@ -104,6 +105,10 @@ GET /api/v1/me/share-links -> share_links:read
 GET /api/v1/meal-plan -> meal_plan:read
 GET /api/v1/meal-plan/calendar-feed -> closed
 GET /api/v1/meal-plan/matches -> meal_plan:read and recipes:read
+GET /api/v1/meal-plan/recipes/:id -> meal_plan:read and recipes:read
+GET /api/v1/meal-plan/recipes/:id/images/cover -> meal_plan:read and recipes:read
+GET /api/v1/meal-plan/recipes/:id/images/cover-thumb -> meal_plan:read and recipes:read
+GET /api/v1/meal-plan/recipes/:id/images/steps/:stepId -> meal_plan:read and recipes:read
 GET /api/v1/meal-plan/rules -> meal_plan:read
 GET /api/v1/meal-plan/suggestions -> meal_plan:read
 GET /api/v1/notifications -> notifications:read
@@ -193,6 +198,7 @@ POST /api/v1/collections/batch/delete -> recipes:write
 POST /api/v1/collections/batch/visibility -> recipes:write
 POST /api/v1/communities/servers/:key/recipes/:id/copy -> recipes:write
 POST /api/v1/communities/servers/:key/recipes/:id/report -> recipes:write
+POST /api/v1/cooked -> recipes:write
 POST /api/v1/household -> household:write
 POST /api/v1/household/invites -> household:write
 POST /api/v1/household/invites/:id/accept -> household:write
@@ -209,6 +215,7 @@ POST /api/v1/meal-plan/calendar-feed -> closed
 POST /api/v1/meal-plan/entries -> meal_plan:write
 POST /api/v1/meal-plan/entries/:id/reroll -> meal_plan:write
 POST /api/v1/meal-plan/fill -> meal_plan:write
+POST /api/v1/meal-plan/recipes/:id/copy -> recipes:write and meal_plan:read
 POST /api/v1/meal-plan/rules -> meal_plan:write
 POST /api/v1/meal-plan/rules/preview -> meal_plan:read
 POST /api/v1/meal-plan/shopping-list -> shopping_list:write and meal_plan:read and recipes:read

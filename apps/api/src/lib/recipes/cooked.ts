@@ -34,19 +34,24 @@ export function lastCookedFor(db: Db, viewer: Viewer, recipeIds: string[]): Map<
   return new Map(rows.flatMap((row) => (row.last ? [[row.recipeId, new Date(row.last).toISOString()] as const] : [])));
 }
 
-function publishCookedChanged(ctx: ServiceCtx, userId: string, recipeId: string): void {
+export function publishCookedChanged(ctx: ServiceCtx, userId: string, recipeId: string): void {
   tellDevices(ctx, { userIds: [userId], householdId: householdIdOf(ctx.db, userId) }, { resource: "recipe", id: recipeId });
 }
 
 /** Clock difference between device and server */
 const futureToleranceMs = 60_000;
 
-export function logCooked(ctx: ServiceCtx, viewer: { id: string }, recipeId: string, cookedAt: string | undefined): CookedEvent {
-  const recipe = readableRow(ctx, viewer, recipeId);
+export function cookedTime(cookedAt: string | undefined): Date {
   const when = cookedAt ? new Date(cookedAt) : new Date();
   if (when.getTime() > Date.now() + futureToleranceMs) {
     throw new CodedHttpException(400, "validation_failed", "A recipe cannot be cooked in the future");
   }
+  return when;
+}
+
+export function logCooked(ctx: ServiceCtx, viewer: { id: string }, recipeId: string, cookedAt: string | undefined): CookedEvent {
+  const recipe = readableRow(ctx, viewer, recipeId);
+  const when = cookedTime(cookedAt);
   const row = ctx.db.insert(cookedEvents).values({ userId: viewer.id, recipeId: recipe.id, cookedAt: when }).returning().get();
   publishCookedChanged(ctx, viewer.id, recipe.id);
   emitCooked(ctx, viewer.id, recipe, when);

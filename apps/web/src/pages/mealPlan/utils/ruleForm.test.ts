@@ -21,6 +21,7 @@ const rule: MealPlanRule = {
   diet: null,
   avoids: [],
   ignoreDietaryNeeds: false,
+  includeDiscover: false,
 };
 
 const known = { categoryIds: ["c1", "c2"], labelIds: ["l1"] };

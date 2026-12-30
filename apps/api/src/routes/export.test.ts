@@ -373,7 +373,7 @@ describe("GET /me/export planning and community data", () => {
     const { mealPlan } = await exportOf(alice);
     expect(mealPlan!.slots.map((slot) => slot.name)).toEqual(view.plan.slots.map((slot) => slot.name));
     expect(mealPlan!.rules.at(-1)).toMatchObject({ name: "Quick", slotIds: [breakfast!.id], weekdays: [1, 2], maxTotalMinutes: 20, diet: "vegan", avoids: ["nuts"], ignoreDietaryNeeds: true });
-    expect(mealPlan!.entries).toEqual([{ date: "2026-12-15", slotId: dinner!.id, title: "Pasta", recipeId: recipe.id, servings: 3, note: "Extra cheese", source: { type: "manual", ruleName: null } }]);
+    expect(mealPlan!.entries).toEqual([{ date: "2026-12-15", slotId: dinner!.id, title: "Pasta", recipeId: recipe.id, servings: 3, note: "Extra cheese", copy: null, source: { type: "manual", ruleName: null } }]);
   });
 
   it("leaves out the household's plan, but still exports the personal one of a member", async () => {

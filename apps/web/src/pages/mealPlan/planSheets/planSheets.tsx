@@ -36,6 +36,7 @@ export const PlanSheets: FC<PlanSheetsProps> = ({ sheet, plan, entries, range, l
           slot={slotOf(entry.slotId)}
           isShared={plan.household !== null}
           onReroll={() => closeAfter(actions.reroll(entry))}
+          onSaveCopy={actions.saveCopy}
           onClear={() => closeAfter(actions.clear(entry))}
           onSaveDetails={(details) => closeAfter(actions.saveDetails(entry, details))}
           isPending={actions.isPending}

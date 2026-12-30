@@ -1,7 +1,7 @@
-import type { ExportedCollection, ExportedMealPlan, ExportedRating } from "@risu/shared/export";
+import type { ExportedCollection, ExportedCookedElsewhere, ExportedMealPlan, ExportedRating } from "@risu/shared/export";
 import type { Db } from "../../db/connection";
 import { and, asc, eq } from "drizzle-orm";
-import { collectionRecipes, collections, mealPlanEntries, mealPlanRules, mealPlans, mealPlanSlots, recipeRatings } from "../../db/schema";
+import { collectionRecipes, collections, cookedElsewhere, mealPlanEntries, mealPlanRules, mealPlans, mealPlanSlots, plannedRecipes, recipeRatings } from "../../db/schema";
 import { ownedBy } from "../households/activeOwner";
 
 type ExportedCover = Pick<ExportedCollection, "coverFile" | "coverPosition">;
@@ -39,6 +39,16 @@ export function exportRatings(db: Db, userId: string): ExportedRating[] {
     .orderBy(asc(recipeRatings.updatedAt), asc(recipeRatings.recipeId))
     .all()
     .map((row) => ({ recipeId: row.recipeId, stars: row.stars, updatedAt: row.updatedAt.toISOString() }));
+}
+
+export function exportCookedElsewhere(db: Db, userId: string): ExportedCookedElsewhere[] {
+  return db
+    .select()
+    .from(cookedElsewhere)
+    .where(eq(cookedElsewhere.userId, userId))
+    .orderBy(asc(cookedElsewhere.cookedAt), asc(cookedElsewhere.id))
+    .all()
+    .map(({ id, peerKey, recipeId, title, cookedAt }) => ({ id, serverKey: peerKey, recipeId, title, cookedAt: cookedAt.toISOString() }));
 }
 
 /** The own plan (untouched while in a household); emptied slots are skipped */
@@ -82,18 +92,21 @@ export function exportMealPlan(db: Db, userId: string): ExportedMealPlan | null 
         diet: rule.diet,
         avoids: rule.avoids,
         ignoreDietaryNeeds: rule.ignoreDietaryNeeds,
+        includeDiscover: rule.includeDiscover,
       })),
     entries: db
-      .select()
+      .select({ entry: mealPlanEntries, copy: plannedRecipes })
       .from(mealPlanEntries)
+      .leftJoin(plannedRecipes, eq(plannedRecipes.id, mealPlanEntries.plannedRecipeId))
       .where(and(eq(mealPlanEntries.planId, plan.id), eq(mealPlanEntries.cleared, false)))
       .orderBy(asc(mealPlanEntries.date), asc(mealPlanEntries.slotId))
       .all()
-      .map((entry) => ({
+      .map(({ entry, copy }) => ({
         date: entry.date,
         slotId: entry.slotId,
         title: entry.title,
         recipeId: entry.recipeId,
+        copy: copy && { server: { key: copy.peerKey, name: copy.peerName }, originalUrl: copy.originalUrl, recipe: copy.recipe },
         servings: entry.servings,
         note: entry.note,
         source: { type: entry.sourceType, ruleName: entry.ruleName },

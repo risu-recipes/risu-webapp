@@ -19,7 +19,7 @@ import { listSaved } from "../recipes/saved";
 import { readList } from "../shopping/shoppingList";
 import { imageKey } from "../storage/keys";
 import { exportNotifications, exportReports, exportShareLinks, exportWebhooks } from "./exportAccount";
-import { exportCollections, exportMealPlan, exportRatings } from "./exportContent";
+import { exportCollections, exportCookedElsewhere, exportMealPlan, exportRatings } from "./exportContent";
 import { getNutritionProfile } from "./nutritionProfile";
 
 export interface ExportFile {
@@ -102,6 +102,7 @@ export function buildUserExport(ctx: ServiceCtx, user: AuthUser, now = new Date(
     labels: usedLabels.map((row) => ({ id: row.id, text: row.text, color: row.color, icon: row.icon })),
     labelAssignments: assignments,
     cooked,
+    cookedElsewhere: exportCookedElsewhere(db, user.id),
     saved: listSaved(ctx, user.id),
     shoppingList: list && { recipes: list.recipes, manual: list.manual },
     household: household ? { name: household.name, role: household.manager === user.id ? "manager" : "member" } : null,

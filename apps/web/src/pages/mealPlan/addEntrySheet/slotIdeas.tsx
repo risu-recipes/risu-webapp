@@ -1,4 +1,5 @@
 import type { FC } from "react";
+import type { PickedRecipe } from "../useEntryActions";
 import type { useSlotIdeas } from "./useSlotIdeas";
 import { useTranslation } from "react-i18next";
 import { FittingRecipes } from "./fittingRecipes";
@@ -9,7 +10,7 @@ interface SlotIdeasProps {
   /** Hidden while searching, but kept, so clearing the search shows them again as they were */
   isHidden: boolean;
   isPending: boolean;
-  onPick: (recipeId: string) => void;
+  onPick: (picked: PickedRecipe) => void;
 }
 
 export const SlotIdeas: FC<SlotIdeasProps> = ({ slotIdeas: { ideas, isLoadingAll, loadAll }, isHidden, isPending, onPick }) => {

@@ -1,14 +1,16 @@
 import type { MealPlanMatch, MealPlanSuggestion } from "@risu/shared/mealPlan";
+import { theMealDbKey } from "@risu/shared/source";
 import { screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { resetFoodIndexCache } from "@/hooks/useFoodIndex";
+import { makeCommunitySummary } from "@/test/communityFixtures";
 import { kitchenFoodList } from "@/test/foodFixtures";
 import { makeOverview } from "@/test/recipeFixtures";
 import { renderWithProviders } from "@/test/renderWithProviders";
 import { AddEntrySheet } from "./addEntrySheet";
 
-const mocks = vi.hoisted(() => ({ getMatches: vi.fn(), getSuggestions: vi.fn(), getFoodNames: vi.fn(), libraryRetry: vi.fn(), libraryFails: false }));
+const mocks = vi.hoisted(() => ({ getMatches: vi.fn(), getSuggestions: vi.fn(), getFoodNames: vi.fn(), listDiscover: vi.fn(), libraryRetry: vi.fn(), libraryFails: false }));
 
 vi.mock("@/hooks/useLibrary", () => ({
   useLibrary: () => ({
@@ -20,6 +22,7 @@ vi.mock("@/hooks/useLibrary", () => ({
   }),
 }));
 vi.mock("@/api/mealPlan", () => ({ getMatches: mocks.getMatches, getSuggestions: mocks.getSuggestions }));
+vi.mock("@/api/discover", () => ({ listDiscover: mocks.listDiscover }));
 vi.mock("@/api/foods", () => ({ getFoodNames: mocks.getFoodNames }));
 vi.mock("@/api/categories", () => ({ listCategories: () => Promise.resolve([]) }));
 
@@ -49,6 +52,7 @@ describe("the add sheet's recipe picker", () => {
     mocks.getFoodNames.mockResolvedValue(kitchenFoodList);
     mocks.getSuggestions.mockResolvedValue({ suggestions: [] });
     mocks.getMatches.mockResolvedValue({ matches: [], total: 0 });
+    mocks.listDiscover.mockResolvedValue({ items: [] });
   });
 
   it("shows the recipes that fit the slot's rules first, with what they use up or their time", async () => {
@@ -98,7 +102,7 @@ describe("the add sheet's recipe picker", () => {
     const search = screen.getByRole("searchbox", { name: "Search recipes" });
     await userEvent.type(search, "nothing like it");
     expect(list()).toBeNull();
-    expect(screen.getByText("No recipe matches.")).toBeTruthy();
+    expect(await screen.findByText("No recipe matches.")).toBeTruthy();
     await userEvent.clear(search);
     expect(within(list()!).getAllByRole("button")).toHaveLength(7);
   });
@@ -184,5 +188,33 @@ describe("the add sheet's recipe picker", () => {
     expect(await screen.findByRole("button", { name: /Spinach pie/ })).toBeTruthy();
     expect(mocks.getSuggestions).not.toHaveBeenCalled();
     expect(screen.queryByText("Uses what you're buying")).toBeNull();
+  });
+
+  it("says where an idea from Discover is from, and plans it with its server", async () => {
+    mocks.getMatches.mockResolvedValue({ matches: [{ recipe: makeCommunitySummary({ id: "r1", title: "Paella", prepTime: 0, cookingTime: 0, server: { key: theMealDbKey, name: "TheMealDB" } }), useUp: { shared: ["spinach"], days: ["2026-12-24"], toBuy: 6 } }, match("r1", "Soup")], total: 2 });
+    const onPlace = vi.fn(() => Promise.resolve(true));
+    renderSheet({ onPlace });
+    const paella = await screen.findByRole("button", { name: /Paella/ });
+    expect(paella.textContent).toBe("PaellaTheMealDB+6 to buy");
+    await userEvent.click(paella);
+    expect(onPlace).toHaveBeenCalledWith({ recipeId: "r1", serverKey: theMealDbKey });
+  });
+
+  it("finds recipes of Discover below the viewer's own, each once", async () => {
+    mocks.listDiscover.mockResolvedValue({ items: [makeOverview({ id: "r1", title: "Soup" }), makeOverview({ id: "r8", title: "Soup of the day" }), makeCommunitySummary({ id: "r1", title: "Miso soup" })] });
+    renderSheet();
+    await userEvent.type(await screen.findByRole("searchbox", { name: "Search recipes" }), "soup");
+    const found = within(await screen.findByRole("list", { name: "From Discover" }));
+    expect(mocks.listDiscover).toHaveBeenCalledExactlyOnceWith({ q: "soup", from: "everywhere", pageSize: 20 });
+    expect(found.getAllByRole("button").map((row) => row.textContent)).toEqual([expect.stringContaining("Soup of the day"), expect.stringContaining("Miso soup")]);
+    expect(within(screen.getByRole("list", { name: "Recipes" })).getAllByRole("button")).toHaveLength(1);
+  });
+
+  it("goes on with the viewer's own recipes when Discover does not answer", async () => {
+    vi.spyOn(console, "error").mockImplementation(() => {});
+    mocks.listDiscover.mockRejectedValue(new Error("down"));
+    renderSheet();
+    await userEvent.type(await screen.findByRole("searchbox", { name: "Search recipes" }), "nothing");
+    expect(await screen.findByText("No recipe matches.")).toBeTruthy();
   });
 });

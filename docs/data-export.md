@@ -17,6 +17,7 @@ New fields can appear without a new version, so readers should ignore fields the
 | `categories` | The categories the exported recipes are in; recipes refer to them by id |
 | `labels`, `labelAssignments` | The labels the user used, and which recipe each was put on (own and saved recipes) |
 | `cooked` | The user's own "cooked it" entries (id, recipe id, time), not their household's |
+| `cookedElsewhere` | The same for recipes of other servers and sources that were cooked without a copy (`serverKey`, recipe id there, title, time) |
 | `saved` | References to other people's public recipes the user saved (no content) |
 | `shoppingList` | The user's personal list; null if there is none. A household list belongs to the household and is not included |
 | `household` | Name and role of the user's household, nothing about the other members |
@@ -29,7 +30,7 @@ New fields can appear without a new version, so readers should ignore fields the
 | `notifications` | The user's notifications, newest first |
 | `reports` | The reports the user sent, without the moderators' notes |
 | `webhooks` | The user's webhooks (address, events, state), without the signing secrets |
-| `mealPlan` | The user's own plan: slots, fill rules and planned entries; null if they never opened it. A household plan belongs to the household and is not included |
+| `mealPlan` | The user's own plan: slots, fill rules and planned entries, with the whole recipe (`copy`, without pictures) for one from another server or a source; null if they never opened it. A household plan belongs to the household and is not included |
 | `shareLinks` | The user's share links that are not revoked (recipe, when made, when they expire), without the links themselves: whoever holds the file could open the recipes with them. They are not imported |
 
 ## Backups (admins)

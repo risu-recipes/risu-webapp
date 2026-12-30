@@ -9,6 +9,7 @@ import { createGiveWay } from "../../../jobs/giveWay";
 import { isObject } from "../../../json";
 import { emptyBundle, warn } from "../bundle";
 import { addRecipe } from "../recipeDraft";
+import { cookedElsewhereSchema, outsideRefSchema, plannedCopySchema } from "./risuExportElsewhere";
 
 // Untrusted: an invalid part is left out instead of failing all
 const list = <T extends z.ZodType>(item: T) => z.array(z.unknown()).catch([]).transform((entries) => entries.flatMap((entry) => {
@@ -61,12 +62,14 @@ const planSchema = z.object({
     diet: rule.diet.catch(null),
     avoids: rule.avoids.catch([]),
     ignoreDietaryNeeds: rule.ignoreDietaryNeeds.catch(false),
+    includeDiscover: rule.includeDiscover.catch(false),
   })).transform((rules) => rules.slice(0, maxRules)),
   entries: list(z.object({
     date: calendarDateSchema,
     slotId: id,
     title: z.string().max(maxEntryTitleLength).catch(""),
     recipeId: z.string().nullish().catch(null),
+    copy: z.unknown().optional(),
     servings: servingsSchema.nullish().catch(null),
     note: z.string().catch("").transform((note) => note.slice(0, maxEntryNoteLength)),
     source: z.object({ type: z.enum(entrySourceTypes).catch("manual"), ruleName: z.string().nullish().catch(null) }).catch({ type: "manual", ruleName: null }),
@@ -81,12 +84,13 @@ const exportSchema = z.object({
   labels: list(z.object({ id, text: z.string() })),
   labelAssignments: list(z.object({ recipeId: id, labelId: id })),
   cooked: list(z.object({ recipeId: id, cookedAt: z.string() })),
+  cookedElsewhere: list(cookedElsewhereSchema),
   saved: z.array(z.unknown()).catch([]),
   savedCollections: z.array(z.unknown()).catch([]),
   ratings: z.array(z.unknown()).catch([]),
   collections: list(z.object({ name: z.string().min(1).max(maxCollectionNameLength), description: z.string().max(maxCollectionDescriptionLength).catch(""), recipeIds: z.array(z.string()).catch([]), coverFile: optionalText, coverPosition })),
   shoppingList: z.object({
-    recipes: list(z.object({ recipeId: z.string().nullish().catch(null), recipeTitle: z.string().max(recipeLimits.title), amountMultiplier: z.number().positive().catch(1), amountsTo: z.object({ amount: z.number().min(0), unit: z.string().max(recipeLimits.unit) }).catch({ amount: 0, unit: "" }), partial: z.boolean().catch(false), items: list(itemSchema) })),
+    recipes: list(z.object({ recipeId: z.string().nullish().catch(null), outsideRef: outsideRefSchema, recipeTitle: z.string().max(recipeLimits.title), amountMultiplier: z.number().positive().catch(1), amountsTo: z.object({ amount: z.number().min(0), unit: z.string().max(recipeLimits.unit) }).catch({ amount: 0, unit: "" }), partial: z.boolean().catch(false), items: list(itemSchema) })),
     manual: list(itemSchema),
   }).nullish().catch(null),
   mealPlan: planSchema.nullish().catch(null),
@@ -102,7 +106,12 @@ function shoppingItem(item: z.output<typeof itemSchema>): BundleShoppingItem {
   return { ingredientId: item.ingredientId ?? null, name: item.name, amount: item.amount ?? null, unit: item.unit, scales: item.scales, checked: item.checked };
 }
 
-function mealPlanOf(plan: NonNullable<ExportData["mealPlan"]>, categoryNames: Map<string, string>, labelTexts: Map<string, string>): BundleMealPlan {
+async function mealPlanOf(plan: NonNullable<ExportData["mealPlan"]>, categoryNames: Map<string, string>, labelTexts: Map<string, string>, giveWay: () => Promise<void>): Promise<BundleMealPlan> {
+  const entries: BundleMealPlan["entries"] = [];
+  for (const entry of plan.entries) {
+    await giveWay();
+    entries.push({ date: entry.date, slotKey: entry.slotId, title: entry.title, recipeKey: entry.recipeId ?? null, outside: plannedCopySchema.parse(entry.copy), servings: entry.servings ?? null, note: entry.note, sourceType: entry.source.type, ruleName: entry.source.ruleName ?? null });
+  }
   return {
     fillDays: plan.fillDays,
     useUpIngredients: plan.useUpIngredients,
@@ -121,14 +130,15 @@ function mealPlanOf(plan: NonNullable<ExportData["mealPlan"]>, categoryNames: Ma
       diet: rule.diet,
       avoids: rule.avoids,
       ignoreDietaryNeeds: rule.ignoreDietaryNeeds,
+      includeDiscover: rule.includeDiscover,
     })),
-    entries: plan.entries.map((entry) => ({ date: entry.date, slotKey: entry.slotId, title: entry.title, recipeKey: entry.recipeId ?? null, servings: entry.servings ?? null, note: entry.note, sourceType: entry.source.type, ruleName: entry.source.ruleName ?? null })),
+    entries,
   };
 }
 
 function shoppingListOf(list: NonNullable<ExportData["shoppingList"]>): BundleShoppingList {
   return {
-    recipes: list.recipes.map((group) => ({ recipeKey: group.recipeId ?? null, recipeTitle: group.recipeTitle, amountMultiplier: group.amountMultiplier, amountsTo: group.amountsTo, partial: group.partial, items: group.items.map(shoppingItem) })),
+    recipes: list.recipes.map((group) => ({ recipeKey: group.recipeId ?? null, outsideRef: group.outsideRef, recipeTitle: group.recipeTitle, amountMultiplier: group.amountMultiplier, amountsTo: group.amountsTo, partial: group.partial, items: group.items.map(shoppingItem) })),
     manual: list.manual.map(shoppingItem),
   };
 }
@@ -195,11 +205,12 @@ export async function readRisuExport(value: unknown, pictureAt: (path: string) =
       bundle.references.otherEntries += 1;
     }
   }
+  bundle.cookedElsewhere = data.cookedElsewhere;
   // Own stars are part of the recipe; this list is for others'
   bundle.references.otherEntries += data.ratings.length;
   bundle.references.savedRecipes = data.saved.length;
   bundle.references.savedCollections = data.savedCollections.length;
-  bundle.mealPlan = data.mealPlan ? mealPlanOf(data.mealPlan, categoryNames, labelTexts) : null;
+  bundle.mealPlan = data.mealPlan ? await mealPlanOf(data.mealPlan, categoryNames, labelTexts, giveWay) : null;
   bundle.shoppingList = data.shoppingList ? shoppingListOf(data.shoppingList) : null;
   return bundle;
 }

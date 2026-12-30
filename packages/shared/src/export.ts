@@ -1,11 +1,13 @@
 import type { Category } from "./category";
 import type { CollectionVisibility } from "./collection";
+import type { CommunityServer } from "./community";
 import type { DietaryNeeds } from "./foods/dietaryNeeds";
 import type { PicturePosition } from "./image";
 import type { Label } from "./label";
 import type { EntrySourceType, MealPlanSlot, RuleInput } from "./mealPlan";
 import type { Notification, NotificationPreferences } from "./notification";
 import type { NutritionProfile } from "./nutrition/profile";
+import type { PeerRecipe } from "./peer";
 import type { Recipe, RecipeOwner, SavedRecipe } from "./recipe";
 import type { ReportReason, ReportResolution, ReportStatus, ReportTargetType } from "./report";
 import type { ExportedShareLink } from "./share";
@@ -28,6 +30,16 @@ export type ExportedRecipe = Omit<Recipe, "lastCookedAt" | "saved" | "nutrition"
 export interface ExportedCookedEvent {
   id: string;
   recipeId: string;
+  /** ISO */
+  cookedAt: string;
+}
+
+/** A recipe of another server or a source, cooked without a copy */
+export interface ExportedCookedElsewhere {
+  id: string;
+  serverKey: string;
+  recipeId: string;
+  title: string;
   /** ISO */
   cookedAt: string;
 }
@@ -69,8 +81,10 @@ export interface ExportedPlanEntry {
   slotId: string;
   /** The recipe's title when planned, or the manual text */
   title: string;
-  /** Null for manual text */
+  /** Null for manual text and for a `copy` */
   recipeId: string | null;
+  /** What the plan keeps of a recipe from another server or a source, without pictures */
+  copy: { server: CommunityServer; originalUrl: string | null; recipe: PeerRecipe } | null;
   servings: number | null;
   note: string;
   source: { type: EntrySourceType; ruleName: string | null };
@@ -121,6 +135,7 @@ export interface UserExport {
   labelAssignments: { recipeId: string; labelId: string }[];
   /** Not the household's */
   cooked: ExportedCookedEvent[];
+  cookedElsewhere: ExportedCookedElsewhere[];
   /** References only, no content */
   saved: SavedRecipe[];
   /** Personal list only, not the household's; null if none */

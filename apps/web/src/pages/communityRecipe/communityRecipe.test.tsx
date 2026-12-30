@@ -4,14 +4,25 @@ import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { ApiRequestError } from "@/api/client";
 import { makeCommunityRecipe } from "@/test/communityFixtures";
+import { makeView } from "@/test/mealPlanFixtures";
 import { makeCategory } from "@/test/recipeFixtures";
 import { renderWithProviders } from "@/test/renderWithProviders";
 import { CommunityCook } from "./communityCook";
 import { CommunityRecipeRoute } from "./communityRecipe";
 
-const mocks = vi.hoisted(() => ({ getCommunityRecipe: vi.fn(), copyCommunityRecipe: vi.fn(), reportCommunityRecipe: vi.fn() }));
+const mocks = vi.hoisted(() => ({
+  getCommunityRecipe: vi.fn(),
+  copyCommunityRecipe: vi.fn(),
+  reportCommunityRecipe: vi.fn(),
+  getMealPlan: vi.fn(),
+  addEntry: vi.fn(),
+  listCooked: vi.fn(),
+  logCookedElsewhere: vi.fn(),
+}));
 
 vi.mock("@/api/communities", () => mocks);
+vi.mock("@/api/mealPlan", () => mocks);
+vi.mock("@/api/cooked", () => mocks);
 vi.mock("@/contexts/authContext", () => ({ useAuth: () => ({ user: { id: "u1" }, isLoading: false }) }));
 vi.mock("@/hooks/useUnitSystem", () => ({ useUnitSystem: () => "original" }));
 vi.mock("@/hooks/useCategories", () => {
@@ -128,8 +139,40 @@ describe("a recipe of another server", () => {
     expect(screen.getByRole("link", { name: "Open Discover" }).getAttribute("href")).toBe("/discover");
   });
 
-  it("cooks without logging it, as it is not a recipe of this server", async () => {
-    renderWithProviders(<CommunityCook />, { route: `${route}/cook`, path: "/communities/:key/recipe/:id/cook" });
-    expect(await screen.findByRole("heading", { name: "Miso ramen" })).toBeTruthy();
+  it("plans it with its server", async () => {
+    mocks.getMealPlan.mockResolvedValue(makeView([]));
+    mocks.addEntry.mockResolvedValue({});
+    renderPage();
+    await userEvent.click(await screen.findByRole("button", { name: "Add to meal plan" }));
+    await userEvent.click(await screen.findByRole("radio", { name: "Dinner" }));
+    await userEvent.click(screen.getByRole("button", { name: "Add to plan" }));
+    expect(mocks.addEntry).toHaveBeenCalledWith(expect.objectContaining({ slotId: "dinner", recipeId: "m1", serverKey: "mias-key" }));
+  });
+
+  describe("cooked to the end", () => {
+    const cookIt = async () => {
+      renderWithProviders(<CommunityCook />, { route: `${route}/cook`, path: "/communities/:key/recipe/:id/cook", otherRoutes: { "/communities/:key/recipe/:id": "Recipe page", "/recipe/copy": "My copy" } });
+      await screen.findByRole("heading", { name: "Miso ramen" });
+      for (let next = screen.queryByRole("button", { name: /^(Next step|Finish)$/ }); next; next = screen.queryByRole("button", { name: /^(Next step|Finish)$/ })) await userEvent.click(next);
+    };
+
+    it("offers to save a copy, and to open it after that", async () => {
+      await cookIt();
+      expect(screen.getByText("Liked it? It is not in your recipes yet.")).toBeTruthy();
+      await userEvent.click(screen.getByRole("button", { name: "Save a copy" }));
+      expect(mocks.copyCommunityRecipe).toHaveBeenCalledExactlyOnceWith("mias-key", "m1");
+      expect(screen.queryByText(/not in your recipes yet/)).toBeNull();
+      await userEvent.click(await screen.findByRole("button", { name: "Open your copy" }));
+      expect(await screen.findByText("My copy")).toBeTruthy();
+    });
+
+    it("counts as cooked without a copy", async () => {
+      mocks.logCookedElsewhere.mockResolvedValue({ id: "c1" });
+      await cookIt();
+      await userEvent.click(screen.getByRole("button", { name: "Cooked it" }));
+      expect(mocks.logCookedElsewhere).toHaveBeenCalledExactlyOnceWith({ serverKey: "mias-key", recipeId: "m1" });
+      expect(await screen.findByText("Recipe page")).toBeTruthy();
+      expect(mocks.listCooked).not.toHaveBeenCalled();
+    });
   });
 });

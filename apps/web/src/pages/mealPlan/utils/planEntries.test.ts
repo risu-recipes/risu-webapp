@@ -16,6 +16,7 @@ const entry = (id: string, date: string, slotId: string): MealPlanEntry => ({
   slotId,
   title: id,
   recipeId: null,
+  copy: null,
   available: true,
   recipe: null,
   servings: null,

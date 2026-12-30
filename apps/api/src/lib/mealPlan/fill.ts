@@ -1,62 +1,65 @@
 import type { FillInput, MealPlanFillResult } from "@risu/shared/mealPlan";
 import type { ServiceCtx } from "../../context";
 import type { MealPlanRow } from "../../db/schema";
-import type { Candidate, FillUseUp } from "./planFill";
 import { addDays, dateInZone, datesBetween } from "@risu/shared/calendarDate";
-import { and, between, eq, inArray, or } from "drizzle-orm";
-import { mealPlanEntries, mealPlans, recipes } from "../../db/schema";
+import { and, between, eq, or } from "drizzle-orm";
+import { mealPlanEntries, mealPlans } from "../../db/schema";
 import { activeOwnerOf } from "../households/activeOwner";
 import { every } from "../jobs/every";
+import { choosePlacements, entryValuesOf } from "./choosePlacements";
 import { getPlanView } from "./entries";
 import { markPlanChanged } from "./planEvents";
-import { planFill, takenKey } from "./planFill";
+import { takenKey } from "./planFill";
 import { plannedRecipesOf } from "./plannedRecipes";
 import { planFor, slotsOf, timezoneOf, toPlanInfo } from "./plans";
-import { fillRulesOf, loadCandidates } from "./pool";
+import { fillRulesOf, loadCandidates, wantsDiscover } from "./pool";
 import { useUpFor } from "./useUp";
 
 /** For the no-repeat filter (max setting one year) */
 const repeatWindowDays = 366;
 
-/**
- * Running it again changes nothing. Slots someone emptied stay empty unless a person asked for the fill
- * (`isAskedFor`); `regenerate` also refills rule picks nobody edited or moved
- */
-export function fillRange(ctx: ServiceCtx, plan: MealPlanRow, from: string, to: string, options: { isAskedFor?: boolean; regenerate?: boolean; random?: () => number; now?: Date } = {}): number {
+interface FillOptions {
+  /** Slots someone emptied stay empty unless a person asked for the fill */
+  isAskedFor?: boolean;
+  /** Also refills rule picks nobody edited or moved */
+  regenerate?: boolean;
+  random?: () => number;
+  now?: Date;
+}
+
+/** Running it again changes nothing. Returns how many slots it filled */
+export async function fillRange(ctx: ServiceCtx, plan: MealPlanRow, from: string, to: string, { isAskedFor = false, regenerate = false, random = Math.random, now }: FillOptions = {}): Promise<number> {
   const { db } = ctx;
-  const slotIds = slotsOf(db, plan.id).map((slot) => slot.id);
   const rules = fillRulesOf(ctx, plan);
-  const candidates = loadCandidates(ctx, plan);
-  const useUp = plan.useUpIngredients ? useUpForFill(ctx, plan, candidates, to, options.now) : undefined;
+  const candidates = loadCandidates(ctx, plan, { withDiscover: wantsDiscover(rules) });
   const inRange = and(eq(mealPlanEntries.planId, plan.id), between(mealPlanEntries.date, from, to));
-  const { created, freed } = db.transaction((tx) => {
-    let freedCount = 0;
-    if (options.isAskedFor) {
-      const untouchedPick = options.regenerate ? and(eq(mealPlanEntries.sourceType, "rule"), eq(mealPlanEntries.touched, false)) : undefined;
-      freedCount = tx.delete(mealPlanEntries).where(and(inRange, or(eq(mealPlanEntries.cleared, true), untouchedPick))).returning({ id: mealPlanEntries.id }).all().length;
-    }
-    const taken = new Set(tx.select({ date: mealPlanEntries.date, slotId: mealPlanEntries.slotId }).from(mealPlanEntries).where(inRange).all().map((row) => takenKey(row.date, row.slotId)));
-    const planned = plannedRecipesOf(tx, plan.id, { from: addDays(from, -repeatWindowDays), to: addDays(to, repeatWindowDays) });
-    const placements = planFill({ dates: datesBetween(from, to), slotIds, rules, taken, planned, candidates, random: options.random ?? Math.random, useUp });
-    if (placements.length > 0) {
-      const titles = new Map(tx.select({ id: recipes.id, title: recipes.title }).from(recipes).where(inArray(recipes.id, [...new Set(placements.map((placement) => placement.recipeId))])).all().map((row) => [row.id, row.title]));
-      tx.insert(mealPlanEntries)
-        .values(placements.map((placement) => ({ planId: plan.id, date: placement.date, slotId: placement.slotId, recipeId: placement.recipeId, title: titles.get(placement.recipeId) ?? "", sourceType: "rule" as const, ruleId: placement.ruleId, ruleName: placement.ruleName })))
-        .run();
-    }
-    return { created: placements.length, freed: freedCount };
+  const untouchedPick = regenerate ? and(eq(mealPlanEntries.sourceType, "rule"), eq(mealPlanEntries.touched, false)) : undefined;
+  const freed = isAskedFor ? db.select({ id: mealPlanEntries.id, updatedAt: mealPlanEntries.updatedAt }).from(mealPlanEntries).where(and(inRange, or(eq(mealPlanEntries.cleared, true), untouchedPick))).all() : [];
+  const freedIds = new Set(freed.map(({ id }) => id));
+  const taken = db.select({ id: mealPlanEntries.id, date: mealPlanEntries.date, slotId: mealPlanEntries.slotId }).from(mealPlanEntries).where(inRange).all().filter(({ id }) => !freedIds.has(id));
+  const planned = plannedRecipesOf(db, plan.id, { from: addDays(from, -repeatWindowDays), to: addDays(to, repeatWindowDays) }).filter(({ entryId }) => !freedIds.has(entryId));
+  const chosen = await choosePlacements(ctx, {
+    dates: datesBetween(from, to),
+    slotIds: slotsOf(db, plan.id).map((slot) => slot.id),
+    rules,
+    taken: new Set(taken.map((row) => takenKey(row.date, row.slotId))),
+    planned,
+    candidates,
+    random,
+    useUp: plan.useUpIngredients ? useUpFor(ctx, plan, candidates, planned, now) : undefined,
   });
-  if (created > 0 || freed > 0) {
+  // Other servers were asked in between: what somebody changed since then stays
+  const created = db.transaction((tx) => {
+    for (const { id, updatedAt } of freed) tx.delete(mealPlanEntries).where(and(eq(mealPlanEntries.id, id), eq(mealPlanEntries.updatedAt, updatedAt))).run();
+    const slotIds = new Set(slotsOf(tx, plan.id).map((slot) => slot.id));
+    const values = entryValuesOf(tx, plan.id, chosen).filter(({ slotId }) => slotIds.has(slotId));
+    return values.length === 0 ? 0 : tx.insert(mealPlanEntries).values(values).onConflictDoNothing().returning({ id: mealPlanEntries.id }).all().length;
+  });
+  // Also when somebody took the slots meanwhile: that leaves copies no meal uses
+  if (chosen.length > 0 || freed.length > 0) {
     markPlanChanged(ctx, plan);
   }
   return created;
-}
-
-/** Foods of candidates and of plans from today */
-function useUpForFill(ctx: ServiceCtx, plan: MealPlanRow, candidates: readonly Candidate[], to: string, now = new Date()): FillUseUp {
-  const today = dateInZone(now, timezoneOf(ctx, plan));
-  const planned = plannedRecipesOf(ctx.db, plan.id, { from: today, to });
-  return useUpFor(ctx, plan, [...candidates.map((candidate) => candidate.id), ...planned.map((entry) => entry.recipeId)], now);
 }
 
 export function defaultFillRange(ctx: ServiceCtx, plan: MealPlanRow, now = new Date()): { from: string; to: string } {
@@ -65,7 +68,7 @@ export function defaultFillRange(ctx: ServiceCtx, plan: MealPlanRow, now = new D
 }
 
 /** Fills each plan once per local day in its time zone; skips personal plans of household members */
-export function runDailyFill(ctx: ServiceCtx, now = new Date(), random?: () => number): number {
+export async function runDailyFill(ctx: ServiceCtx, now = new Date(), random?: () => number): Promise<number> {
   let filled = 0;
   for (const plan of ctx.db.select().from(mealPlans).all()) {
     if (plan.ownerType === "user" && activeOwnerOf(ctx.db, plan.ownerId).ownerType === "household") {
@@ -76,7 +79,7 @@ export function runDailyFill(ctx: ServiceCtx, now = new Date(), random?: () => n
       if (plan.lastFilledOn === range.from) {
         continue;
       }
-      fillRange(ctx, plan, range.from, range.to, { random, now });
+      await fillRange(ctx, plan, range.from, range.to, { random, now });
       ctx.db.update(mealPlans).set({ lastFilledOn: range.from }).where(eq(mealPlans.id, plan.id)).run();
       filled += 1;
     } catch (error) {
@@ -88,9 +91,9 @@ export function runDailyFill(ctx: ServiceCtx, now = new Date(), random?: () => n
 
 /** Returns the stop function */
 export function startDailyFill(ctx: ServiceCtx, intervalMs = 60 * 60 * 1000): () => void {
-  const run = () => {
+  const run = async () => {
     const started = Date.now();
-    const filled = runDailyFill(ctx);
+    const filled = await runDailyFill(ctx);
     // Runs every hour and usually fills nothing, which is only worth a line at debug
     ctx.log.log(filled > 0 ? "info" : "debug", "meal_plan", "Daily meal plan fill done", { filled, durationMs: Date.now() - started });
   };
@@ -98,9 +101,9 @@ export function startDailyFill(ctx: ServiceCtx, intervalMs = 60 * 60 * 1000): ()
 }
 
 /** For `POST /meal-plan/fill` and MCP; default today and the next days */
-export function fillPlan(ctx: ServiceCtx, userId: string, input: FillInput): MealPlanFillResult {
+export async function fillPlan(ctx: ServiceCtx, userId: string, input: FillInput): Promise<MealPlanFillResult> {
   const plan = planFor(ctx, userId);
   const { from, to } = input.from !== undefined && input.to !== undefined ? { from: input.from, to: input.to } : defaultFillRange(ctx, plan);
-  const filled = fillRange(ctx, plan, from, to, { isAskedFor: true, regenerate: input.regenerate });
+  const filled = await fillRange(ctx, plan, from, to, { isAskedFor: true, regenerate: input.regenerate });
   return { ...getPlanView(ctx, userId, from, to), plan: toPlanInfo(ctx, planFor(ctx, userId)), filled };
 }

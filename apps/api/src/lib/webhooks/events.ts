@@ -19,8 +19,9 @@ export function emitRecipeEvents(ctx: ServiceCtx, event: RecipeEvent, ownerId: s
   }
 }
 
-export function emitCooked(ctx: ServiceCtx, userId: string, recipe: { id: string; title: string }, cookedAt: Date): void {
-  ctx.webhooks.emit({ event: "recipe.cooked", userIds: [userId], data: { id: recipe.id, title: recipe.title, cookedAt: cookedAt.toISOString() } });
+/** `serverKey` when the recipe is from another server or a source */
+export function emitCooked(ctx: ServiceCtx, userId: string, { id, title, serverKey }: { id: string; title: string; serverKey?: string }, cookedAt: Date): void {
+  ctx.webhooks.emit({ event: "recipe.cooked", userIds: [userId], data: { id, title, ...(serverKey ? { serverKey } : {}), cookedAt: cookedAt.toISOString() } });
 }
 
 /** All users of the list; no content in the payload */

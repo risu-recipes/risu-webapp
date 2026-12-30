@@ -5,13 +5,13 @@ import { foodSchema } from "@risu/shared/foods/foodData";
 import { foodLanguages } from "@risu/shared/foods/foodLanguage";
 import { picturePositionSchema } from "@risu/shared/image";
 import { recipeLabelsSchema } from "@risu/shared/label";
-import { cookedInputSchema, cookingHistoryQuerySchema, discoverQuerySchema, importedRecipeSchema, importUrlInputSchema, ratingInputSchema, recipeBaseSchema, recipeCreateSchema, recipeInputSchema, recipeLimits, recipeListQuerySchema, recipeVisibilities } from "@risu/shared/recipe";
+import { cookedElsewhereInputSchema, cookedInputSchema, cookingHistoryQuerySchema, discoverQuerySchema, importedRecipeSchema, importUrlInputSchema, ratingInputSchema, recipeBaseSchema, recipeCreateSchema, recipeInputSchema, recipeLimits, recipeListQuerySchema, recipeVisibilities } from "@risu/shared/recipe";
 import { batchCollectionsSchema, batchLinksSchema, batchRecipesSchema, batchVisibilitySchema, maxBatchRecipes } from "@risu/shared/recipeBatch";
 import { createShareLinkSchema } from "@risu/shared/share";
 import { z } from "zod";
-import { discoverPageSchema } from "../communitySchemas";
+import { cookingHistorySchema, discoverPageSchema } from "../communitySchemas";
 import { tagged } from "../routeDoc";
-import { answer, anyObject, cookedEventSchema, cookingHistorySchema, createdShareLinkSchema, itemsOf, libraryPageSchema, named, recipeSchema, recipeSummarySchema, savedRecipeSchema, shareLinkSchema, wholeLibrarySchema } from "../schemas";
+import { answer, anyObject, cookedEventSchema, createdShareLinkSchema, itemsOf, libraryPageSchema, named, recipeSchema, recipeSummarySchema, savedRecipeSchema, shareLinkSchema, wholeLibrarySchema } from "../schemas";
 
 const recipes = tagged("Recipes");
 const library = tagged("Discover and library");
@@ -100,6 +100,13 @@ export const recipeRoutes = [
     query: cookingHistoryQuerySchema,
     response: cookingHistorySchema,
   }),
+  recipes.post("/api/v1/cooked", "Log that you cooked a recipe from elsewhere", "session", {
+    description: "For a recipe of another server or a source you have no copy of: `serverKey` is its `server.key`. It must be in Discover or in your meal plan. For recipes on this server use `POST /api/v1/recipes/:id/cooked`.",
+    body: cookedElsewhereInputSchema,
+    response: named("CookedElsewhere", z.object({ id: z.string(), cookedAt: z.iso.datetime() })),
+    status: 201,
+  }),
+  recipes.delete("/api/v1/cooked/:id", "Delete one of your entries for a recipe from elsewhere", "session"),
   library.get("/api/v1/cook", "Recipes for what you have at home", "session", {
     description:
       "`foods` are food ids, comma separated (at most 50). Lists the recipes that use at least one of them and miss at most two of their counted foods (ingredients with an amount that is not a small measure), grouped into `ready`, `almost` (one missing) and `twoMissing`; when these hold fewer than 5 together, `closest` adds the recipes that use one of the foods and miss the fewest others, up to 10 in all. A food you have stands for a needed one when it is the same food or one is a kind of the other; your staples count as there. `scope=mine` (default) is your own, household and saved recipes, `everyone` adds the public ones.",

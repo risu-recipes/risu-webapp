@@ -1,8 +1,10 @@
 import type { MealPlanMatches } from "@risu/shared/mealPlan";
 import type { FC } from "react";
+import type { PickedRecipe } from "../useEntryActions";
 import { Button } from "@heroui/react";
 import { useEffect, useRef } from "react";
 import { useTranslation } from "react-i18next";
+import { discoverRecipeKey } from "@/utils/recipeUtils/discoverRecipe";
 import { IdeaRow } from "./ideaRow";
 import { matchesShown } from "./useSlotIdeas";
 
@@ -11,7 +13,7 @@ interface FittingRecipesProps {
   isPending: boolean;
   isLoadingAll: boolean;
   onShowAll: () => void;
-  onPick: (recipeId: string) => void;
+  onPick: (picked: PickedRecipe) => void;
 }
 
 export const FittingRecipes: FC<FittingRecipesProps> = ({ fits: { matches, total }, isPending, isLoadingAll, onShowAll, onPick }) => {
@@ -32,7 +34,7 @@ export const FittingRecipes: FC<FittingRecipesProps> = ({ fits: { matches, total
       <h3 className="section-label px-1">{t("picker.fits")}</h3>
       <ul ref={listRef} className="flex flex-col" aria-label={t("picker.fits")}>
         {matches.map((match, index) => (
-          <IdeaRow key={match.recipe.id} idea={match} isBest={index === 0} isPending={isPending} onPick={onPick} />
+          <IdeaRow key={discoverRecipeKey(match.recipe)} idea={match} isBest={index === 0} isPending={isPending} onPick={onPick} />
         ))}
       </ul>
       {isShort && total > matches.length && (

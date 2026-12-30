@@ -49,7 +49,7 @@ describe("GET /cooked", () => {
     const { status, body } = await history(alice);
     expect(status).toBe(200);
     expect(body.scope).toBe("me");
-    expect(body.items.map((item) => [item.recipe.title, item.cookedAt])).toEqual([
+    expect(body.items.map((item) => [item.recipe!.title, item.cookedAt])).toEqual([
       ["Soup", "2026-12-09T18:00:00.000Z"],
       ["Stew", "2026-12-05T18:00:00.000Z"],
       ["Soup", "2026-12-02T18:00:00.000Z"],
@@ -84,10 +84,10 @@ describe("GET /cooked", () => {
     const mine = await createRecipe(app, alice, { title: "Alice's soup", visibility: "household" });
     await cook(alice, mine.id, "2026-12-03T12:00:00Z");
     await cook(bob, shared.id, "2026-12-04T12:00:00Z");
-    expect((await history(alice)).body.items.map((item) => item.recipe.title)).toEqual(["Alice's soup"]);
+    expect((await history(alice)).body.items.map((item) => item.recipe!.title)).toEqual(["Alice's soup"]);
     const { body } = await history(alice, { scope: "household" });
     expect(body.scope).toBe("household");
-    expect(body.items.map((item) => [item.recipe.title, item.cook.userId === bob.id ? "bob" : "alice", item.cook.own])).toEqual([
+    expect(body.items.map((item) => [item.recipe!.title, item.cook.userId === bob.id ? "bob" : "alice", item.cook.own])).toEqual([
       ["Bob's pasta", "bob", false],
       ["Alice's soup", "alice", true],
     ]);
@@ -113,7 +113,7 @@ describe("GET /cooked", () => {
     await cook(bob, secret.id, "2026-12-04T12:00:00Z");
     await cook(bob, open.id, "2026-12-05T12:00:00Z");
     const { body } = await history(alice, { scope: "household" });
-    expect(body.items.map((item) => item.recipe.title)).toEqual(["Open sauce"]);
+    expect(body.items.map((item) => item.recipe!.title)).toEqual(["Open sauce"]);
     expect(body.totals).toEqual({ meals: 1, recipes: 1 });
     expect(JSON.stringify(body)).not.toContain("Secret");
   });

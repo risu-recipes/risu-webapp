@@ -50,7 +50,7 @@ const sources: Translation<typeof en> = {
     saved: "Gespeichert",
     saveFailed: "Das Speichern hat nicht geklappt.",
     removeTitle: "{{name}} entfernen?",
-    removeText: "Die Rezepte verschwinden aus Entdecken. Gespeicherte Kopien bleiben.",
+    removeText: "Die Rezepte verschwinden aus Entdecken. Gespeicherte Kopien und geplante Gerichte bleiben.",
     removed: "{{name}} entfernt",
     removeFailed: "Die Quelle konnte nicht entfernt werden.",
     notFoundTitle: "Diese Quelle gibt es nicht",

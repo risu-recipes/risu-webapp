@@ -122,7 +122,7 @@ export interface UseUpScore {
   days: string[];
 }
 
-export function shareScore(foodIds: readonly string[], slot: SlotUseUp): UseUpScore {
+function sharedFoods(foodIds: readonly string[], slot: SlotUseUp): FreshFood[] {
   const used = new Set<string>();
   const sharing: FreshFood[] = [];
   for (const id of new Set(foodIds)) {
@@ -131,9 +131,18 @@ export function shareScore(foodIds: readonly string[], slot: SlotUseUp): UseUpSc
     used.add(match.foodId);
     sharing.push(match);
   }
-  sharing.sort(byUrgency);
+  return sharing;
+}
+
+const scoreOf = (sharing: readonly FreshFood[]): number => sharing.reduce((sum, food) => sum + 1 + 1 / food.daysLeft, 0);
+
+/** Only the `score` of `shareScore`: a fill needs it for every recipe and slot, and Discover can have thousands */
+export const shareScoreAlone = (foodIds: readonly string[], slot: SlotUseUp): number => scoreOf(sharedFoods(foodIds, slot));
+
+export function shareScore(foodIds: readonly string[], slot: SlotUseUp): UseUpScore {
+  const sharing = sharedFoods(foodIds, slot).sort(byUrgency);
   return {
-    score: sharing.reduce((sum, food) => sum + 1 + 1 / food.daysLeft, 0),
+    score: scoreOf(sharing),
     shared: sharing.map((food) => food.foodId),
     days: [...new Set(sharing.flatMap((food) => food.dates))].sort(),
   };

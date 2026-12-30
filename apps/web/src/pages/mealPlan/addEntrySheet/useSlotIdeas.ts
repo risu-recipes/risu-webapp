@@ -6,6 +6,7 @@ import { useTranslation } from "react-i18next";
 import { getMatches, getSuggestions } from "@/api/mealPlan";
 import { useAsync } from "@/hooks/useAsync";
 import { useToastAction } from "@/hooks/useToastAction";
+import { discoverRecipeKey } from "@/utils/recipeUtils/discoverRecipe";
 
 export const matchesShown = 5;
 
@@ -41,8 +42,8 @@ export function useSlotIdeas({ date, slotId }: Place, suggestsUseUp: boolean) {
   let ideas: SlotIdeas | undefined;
   if (data) {
     const fits = all ?? data[0];
-    const shown = new Set(fits.matches.map((match) => match.recipe.id));
-    ideas = { fits, suggestions: data[1].suggestions.filter((suggestion) => !shown.has(suggestion.recipe.id)) };
+    const shown = new Set(fits.matches.map((match) => discoverRecipeKey(match.recipe)));
+    ideas = { fits, suggestions: data[1].suggestions.filter((suggestion) => !shown.has(discoverRecipeKey(suggestion.recipe))) };
   }
   return {
     /** Undefined while they load */

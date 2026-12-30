@@ -11,6 +11,7 @@ import { useTranslation } from "react-i18next";
 import { DeleteDialog } from "@/components/dialogs/deleteDialog/deleteDialog";
 import { LeaveDialog } from "@/components/dialogs/discardDialog/leaveDialog";
 import { ChipGroup } from "@/components/fields/chipGroup/chipGroup";
+import { SwitchRow } from "@/components/fields/switchRow/switchRow";
 import { ActionFooter } from "@/components/layouts/actionFooter/actionFooter";
 import { SubPage } from "@/components/layouts/subPage/subPage";
 import { useFormGuard } from "@/hooks/useFormGuard";
@@ -97,6 +98,7 @@ export const RuleEditForm: FC<RuleEditFormProps> = ({ ruleId, initial, plan, cat
           onChange={(ids) => update({ weekdays: toNumbers(ids) })}
           note={showErrors && errors.weekdays && <p className="text-danger text-sm">{t("rules.form.weekdaysError")}</p>}
         />
+        <SwitchRow label={t("rules.form.discover")} description={t("rules.form.discoverHint")} isSelected={form.includeDiscover} onChange={(includeDiscover) => update({ includeDiscover })} />
         <section className="flex flex-col gap-4">
           <div>
             <p className="section-label">{t("rules.form.filters")}</p>
