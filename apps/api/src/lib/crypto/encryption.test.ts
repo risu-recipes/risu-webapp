@@ -18,6 +18,10 @@ describe("encryption", () => {
     expect(decrypt(secret, "calendar-feed", "")).toBeNull();
   });
 
+  it("still reads calendar links stored by older versions", () => {
+    expect(decrypt(secret, "calendar-feed", "bu1nIgY8RLFyhKQHodSpMKF2tBq8WCJ9Deck6zjzdj232XKO")).toBe("tok-en_1");
+  });
+
   it("cannot be read for another purpose", () => {
     expect(decrypt(secret, "source-api-key", encrypt(secret, "calendar-feed", "token"))).toBeNull();
   });
