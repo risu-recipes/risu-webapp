@@ -179,7 +179,7 @@ const ai: Translation<typeof en> = {
     failed: "Die KI hat keine brauchbare Antwort gegeben. Versuche es noch einmal.",
     nothingToFill: "Diese Mahlzeiten sind alle schon geplant.",
     noRecipes: "Kein Rezept passt zu diesen Mahlzeiten. Ändere die Optionen oder füge Rezepte hinzu.",
-    withoutRecipes: "Es gibt noch keine Rezepte zum Planen. Füge erst welche hinzu oder nimm Entdecken dazu.",
+    withoutRecipes: "Es gibt noch keine Rezepte zum Planen. Füge erst welche hinzu, oder nimm Entdecken dazu, falls es aus ist.",
   },
   admin: {
     title: "KI-Assistent",
