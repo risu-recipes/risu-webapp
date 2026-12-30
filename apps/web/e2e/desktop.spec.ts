@@ -30,6 +30,17 @@ test.describe("on a desktop screen", { tag: "@desktop" }, () => {
     await expect(page.locator(".tab-bar")).toBeHidden();
   });
 
+  test("the squirrel in the top bar looks up while hovered", async ({ page }) => {
+    await signInThroughUi(page, person.email, person.password);
+    const logo = page.getByRole("banner").getByRole("link", { name: "Risu" }).locator("svg");
+    const head = logo.locator("path").nth(1);
+    const rest = await head.getAttribute("d");
+    await logo.hover();
+    await expect(head).not.toHaveAttribute("d", rest!);
+    await page.mouse.move(700, 500);
+    await expect(head).toHaveAttribute("d", rest!);
+  });
+
   test("the recipe list searches and opens a recipe in the wide layout", async ({ page }) => {
     await signInThroughUi(page, person.email, person.password);
     await expect(page.getByRole("link", { name: /Desktop Pasta/ })).toBeVisible();
