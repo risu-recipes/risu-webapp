@@ -1,5 +1,6 @@
 import type { Ingredient, RecipeDraft, Step } from "@/models/recipe";
 import { i18n } from "@/i18n/i18n";
+import { languageName } from "../languageName";
 import { formatNumber } from "../numberUtils";
 import { formatIngredientAmount } from "../recipeUtils/ingredientAmount";
 import { difficultyLabel, formatDuration } from "../recipeUtils/recipeFacts";
@@ -26,6 +27,19 @@ function ingredientText(ingredient: Ingredient): string {
   return info ? `${text}, ${info}` : text;
 }
 
+const ingredientScales = ({ scales = true }: Ingredient) => scales;
+
+type Group = { id: string }[];
+
+/** Also when something moved between groups. New, gone and renamed ones are listed by themselves */
+function isRearranged(before: Group[], after: Group[]): boolean {
+  const arrangement = (groups: Group[], others: Group[]) => {
+    const known = new Set(others.flat().map(({ id }) => id));
+    return JSON.stringify(groups.map((group) => group.flatMap(({ id }) => (known.has(id) ? id : []))).filter((ids) => ids.length > 0));
+  };
+  return arrangement(before, after) !== arrangement(after, before);
+}
+
 const sentencesOf = (text: string) => text.split(/(?<=[.!?])\s+/);
 
 /** Only the sentences that differ, as steps can be long */
@@ -39,6 +53,8 @@ export function changedSentences(before: string, after: string): Pick<Change, "f
     from.pop();
     to.pop();
   }
+  // Other line breaks between the same sentences
+  if (from.length === 0 && to.length === 0) return { from: before, to: after };
   return { from: from.join(" ") || undefined, to: to.join(" ") || undefined };
 }
 
@@ -51,6 +67,7 @@ function detailChanges(before: RecipeDraft, after: RecipeDraft): Change[] {
   const texts: Record<string, (recipe: RecipeDraft) => string> = {
     title: ({ title }) => title,
     description: ({ description }) => description,
+    language: ({ language }) => labelled(t("ai:chat.changes.language"), languageName(language)),
     makes: (recipe) => labelled(t("ai:chat.changes.makes"), makes(recipe)),
     prepTime: ({ prepTime }) => labelled(t("ai:chat.changes.prepTime"), minutes(prepTime)),
     cookingTime: ({ cookingTime }) => labelled(t("ai:chat.changes.cookingTime"), minutes(cookingTime)),
@@ -71,10 +88,23 @@ function ingredientChanges(before: RecipeDraft, after: RecipeDraft): Change[] {
   const byId = new Map(now.map((ingredient) => [ingredient.id, ingredient]));
   const kept = old.map((ingredient) => {
     const next = byId.get(ingredient.id);
-    return { id: ingredient.id, from: ingredientText(ingredient), to: next && ingredientText(next) };
+    // Named only where it differs
+    const textOf = (one: Ingredient) => (next && ingredientScales(ingredient) !== ingredientScales(next) && !ingredientScales(one) ? `${ingredientText(one)} (${i18n.t("ai:chat.changes.fixedAmount")})` : ingredientText(one));
+    return { id: ingredient.id, from: textOf(ingredient), to: next && textOf(next) };
   });
   const added = now.filter(({ id }) => !oldIds.has(id)).map((ingredient) => ({ id: ingredient.id, to: ingredientText(ingredient) }));
-  return [...kept.filter(({ from, to }) => from !== to), ...added];
+  const isMoved = isRearranged(before.ingredientCategories.map(({ ingredients }) => ingredients), after.ingredientCategories.map(({ ingredients }) => ingredients));
+  return [...kept.filter(({ from, to }) => from !== to), ...added, ...(isMoved ? [{ id: "order", to: i18n.t("ai:chat.changes.newOrder") }] : [])];
+}
+
+/** Only ingredients in both recipes, as new and gone ones are listed already */
+function usedIngredients(before: RecipeDraft, after: RecipeDraft) {
+  const oldIds = new Set(ingredientsOf(before).map(({ id }) => id));
+  const shared = ingredientsOf(after).filter(({ id }) => oldIds.has(id));
+  return ({ ingredientRefs }: Step): string => {
+    const names = shared.filter(({ id }) => ingredientRefs.includes(id)).map(({ name }) => name).join(", ");
+    return names && i18n.t("ai:chat.changes.uses", { names });
+  };
 }
 
 function stepChanges(before: RecipeDraft, after: RecipeDraft): ChangeGroup[] {
@@ -83,15 +113,19 @@ function stepChanges(before: RecipeDraft, after: RecipeDraft): ChangeGroup[] {
   const now = stepsOf(after);
   const byId = new Map<string, Step>(old.map((step) => [step.id, step]));
   const nowIds = new Set(now.map(({ id }) => id));
-  const groups = now.flatMap((step, index): ChangeGroup[] => {
+  const usesOf = usedIngredients(before, after);
+  const groups = now.map((step, index): ChangeGroup => {
     const previous = byId.get(step.id);
-    if (previous?.text === step.text) return [];
-    const change = previous ? changedSentences(previous.text, step.text) : { to: step.text };
-    return [{ id: step.id, title: t("ai:chat.changes.step", { number: index + 1 }), changes: [{ id: step.id, ...change }] }];
+    const text = previous ? changedSentences(previous.text, step.text) : { to: step.text };
+    const uses = previous && { from: usesOf(previous), to: usesOf(step) };
+    const changes = [
+      ...(previous?.text === step.text ? [] : [{ id: "text", ...text }]),
+      ...(uses && uses.from !== uses.to ? [{ id: "uses", from: uses.from || undefined, to: uses.to || undefined }] : []),
+    ];
+    return { id: step.id, title: t("ai:chat.changes.step", { number: index + 1 }), changes };
   });
   const removed = old.filter(({ id }) => !nowIds.has(id)).map(({ id, text }) => ({ id, from: text }));
-  const keptIds = old.filter(({ id }) => nowIds.has(id)).map(({ id }) => id);
-  const isMoved = now.filter(({ id }) => byId.has(id)).some(({ id }, index) => id !== keptIds[index]);
+  const isMoved = isRearranged(before.stepCategories.map(({ steps }) => steps), after.stepCategories.map(({ steps }) => steps));
   return [
     ...groups,
     ...(removed.length > 0 ? [{ id: "removed", title: t("ai:chat.changes.removedSteps"), changes: removed }] : []),

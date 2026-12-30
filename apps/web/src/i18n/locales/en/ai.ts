@@ -130,6 +130,11 @@ const ai = {
       removedSteps: "Removed steps",
       newOrder: "In a new order",
       makes: "Makes",
+      language: "Language",
+      /** The ingredients linked to a step */
+      uses: "With {{names}}",
+      /** Behind an ingredient */
+      fixedAmount: "same amount for more servings",
       prepTime: "Preparation",
       cookingTime: "Cooking",
       groups: "Parts",

@@ -40,6 +40,26 @@ describe("recipeChanges", () => {
     expect(changesOf({ stepCategories: [{ name: "", steps }] })).toEqual([["Steps", [undefined, "In a new order"]]]);
   });
 
+  it("says when something moved to another group", () => {
+    const [group] = recipe.ingredientCategories;
+    const [pork, chili] = group!.ingredients;
+    const [boil, ...others] = recipe.stepCategories[0]!.steps;
+    const before = { ...recipe, ingredientCategories: [{ name: "A", ingredients: [pork!, chili!] }, { name: "B", ingredients: [{ id: "i9", name: "salt", amount: 0, unit: "" }] }], stepCategories: [{ name: "A", steps: [boil!] }, { name: "B", steps: others }] };
+    const after = { ...before, ingredientCategories: [{ name: "A", ingredients: [pork!] }, { name: "B", ingredients: [chili!, before.ingredientCategories[1]!.ingredients[0]!] }], stepCategories: [{ name: "A", steps: [boil!, others[0]!] }, { name: "B", steps: others.slice(1) }] };
+    expect(recipeChanges(before, after).map(({ title, changes }) => [title, changes.map(({ to }) => to)])).toEqual([["Ingredients", ["In a new order"]], ["Steps", ["In a new order"]]]);
+  });
+
+  it("shows what the recipe page does not write out: scaling, links of steps and the language", () => {
+    const [group] = recipe.ingredientCategories;
+    const [pork, chili] = group!.ingredients;
+    const linked = (ingredientRefs: string[]): RecipeDraft => ({ ...recipe, stepCategories: [{ name: "", steps: [{ ...step("s1", "Fry."), ingredientRefs }] }] });
+    expect(changesOf({ language: "de", ingredientCategories: [{ name: "", ingredients: [{ ...pork!, scales: false }, chili!] }] })).toEqual([
+      ["Details", ["Language: English", "Language: German"]],
+      ["Ingredients", ["450 g ground pork", "450 g ground pork (same amount for more servings)"]],
+    ]);
+    expect(recipeChanges(linked(["i1", "i2"]), linked(["i2"]))).toEqual([{ id: "s1", title: "Step 1", changes: [{ id: "uses", from: "With ground pork, chili", to: "With chili" }] }]);
+  });
+
   it("lists the details, also those that are gone", () => {
     expect(changesOf({ title: "Tofu noodles", difficulty: 3, prepTime: 0, amountsTo: { amount: 4, unit: "servings" }, note: "Mild", categoryIds: ["c1"] })).toEqual([
       ["Details", ["Noodles", "Tofu noodles"], ["Makes: 2 servings", "Makes: 4 servings"], ["Preparation: 10 min", undefined], ["Easy", "Medium"], [undefined, "Notes: Mild"], [undefined, "New categories"]],
@@ -50,6 +70,7 @@ describe("recipeChanges", () => {
 describe("changedSentences", () => {
   it("leaves out what is the same before and after", () => {
     expect(changedSentences("A. B. C.", "A. C.")).toEqual({ from: "B.", to: undefined });
+    expect(changedSentences("A. B.", "A.\nB.")).toEqual({ from: "A. B.", to: "A.\nB." });
     expect(changedSentences("A.", "A. B.")).toEqual({ from: undefined, to: "B." });
   });
 });
