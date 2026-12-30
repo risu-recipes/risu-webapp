@@ -50,12 +50,12 @@ project:
   - Answers are signed too, so a wrong address in a list leads nowhere.
   - `communities.allow_insecure_targets` (off by default) also allows plain http and the local network. Turn it on only
     if you trust every server in your communities with your internal network.
+  - The admin server of a community decides who joins, so only join communities whose admin you trust, or turn the
+    feature off with `communities.enabled`.
 - An admin can add [recipe sources](docs/recipe-sources.md), whose recipes the server reads once a day. The same address
   rules apply, with a switch of their own (`sources.allow_insecure_targets`, off by default). Answers are limited in time
   and size, and an API key is stored encrypted and sent only to the site it was entered for. What people type is never
   sent to a source.
-  - The admin server of a community decides who joins, so only join communities whose admin you trust, or turn the
-    feature off with `communities.enabled`.
 - Known and accepted: the password lockout is per email address, so someone who knows an address can lock password
   sign-in for it for 15 minutes (a reset link lifts the lock). Sign-up also shows whether an email already has an
   account. See [docs/configuration.md](docs/configuration.md) for details. HSTS is only sent when the instance's public
