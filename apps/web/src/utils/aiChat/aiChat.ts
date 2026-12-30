@@ -2,6 +2,7 @@ import type { AiChatAnswer, AiChatInput } from "@risu/shared/ai";
 import type { Recipe, RecipeMeta, RecipeSummary } from "@risu/shared/recipe";
 import type { RecipeDraft } from "@/models/recipe";
 import { aiChatMessages } from "@risu/shared/ai";
+import { recipeInputSchema } from "@risu/shared/recipe";
 import { generateId } from "../idUtils";
 import { ownerName } from "../ownerName";
 import { toRecipeInput } from "../recipeUtils/recipeInput";
@@ -39,7 +40,31 @@ export interface AiMessage {
   recipe?: SuggestedRecipe;
 }
 
+/** A recipe that was opened from the chat, which keeps it, so leaving loses nothing */
+export interface ChatOrigin {
+  /** The same for each way to save it, so it is saved once */
+  createId: string;
+  onSaved: (recipeId: string) => Promise<void>;
+}
+
 export type ChatMessage = UserMessage | AiMessage;
+
+/** What an older version of the app stored must not break the page */
+export function isChatMessage(value: unknown): value is ChatMessage {
+  const message = value as Partial<ChatMessage> | null;
+  if (typeof message?.id !== "string" || typeof message.text !== "string") return false;
+  if (message.role === "user") return message.attached === undefined || isAttachedRecipe(message.attached);
+  if (message.role !== "assistant" || !Array.isArray(message.found)) return false;
+  const { recipe } = message;
+  return recipe === undefined || (isDraft(recipe?.content) && [recipe.of, recipe.saved].every((stored) => stored === undefined || isAttachedRecipe(stored)));
+}
+
+export function isAttachedRecipe(value: unknown): value is AttachedRecipe {
+  const recipe = value as Partial<AttachedRecipe> | null;
+  return typeof recipe?.id === "string" && isDraft(recipe.content);
+}
+
+const isDraft = (value: unknown): value is RecipeDraft => recipeInputSchema.safeParse(value).success;
 
 export function attachedRecipe(recipe: Recipe, viewerId: string | undefined): AttachedRecipe {
   const { id, updatedAt, hasCover, coverPosition, imageVersion, owner } = recipe;
@@ -68,14 +93,15 @@ export function chatRequest(messages: ChatMessage[]): AiChatInput {
   };
 }
 
-/** `messages` are those the answer is for */
+/** `messages` are those the answer is for. The AI has no say in who sees a recipe or how it is rated */
 export function toAiMessage({ text, found, recipe }: AiChatAnswer, messages: ChatMessage[]): AiMessage {
   const message: AiMessage = { id: generateId(), role: "assistant", text, found };
   if (!recipe) return message;
   const of = recipe.isNew ? undefined : currentRecipe(messages)?.of;
+  const content = of ? { ...recipe.content, visibility: of.content.visibility, rating: of.content.rating } : recipe.content;
   // Nothing to look at when the AI only repeats the recipe
-  if (of && recipeChanges(of.content, recipe.content).length === 0) return message;
-  return { ...message, recipe: { content: recipe.content, of } };
+  if (of && recipeChanges(of.content, content).length === 0) return message;
+  return { ...message, recipe: { content, of } };
 }
 
 /** An older card about the same stored recipe would take back what a later one changed */

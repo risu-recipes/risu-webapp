@@ -17,9 +17,8 @@ import { NewChatButton } from "./newChatButton";
 
 export const AiChat: FC = () => {
   const { t } = useTranslation("ai");
-  const { messages, waiting, attached, problem } = useChat();
-  // Every answer counts towards the limit
-  const { data: ai, error, retry } = useAsync(getAi, messages.length);
+  const { messages, waiting, attached, problem, asked } = useChat();
+  const { data: ai, error, retry } = useAsync(getAi, asked);
   const filesRef = useRef<HTMLInputElement>(null);
   const isEmpty = messages.length === 0 && !waiting;
 
