@@ -74,8 +74,7 @@ function preparePlan(ctx: AppContext, user: Pick<AuthUser, "id">, input: AiPlanI
     texts,
     wishes: input.messages.filter(({ role }) => role === "user").map(({ text }) => text).join(" "),
     current: new Set([...current.values()].map(({ id }) => id)),
-    planned,
-    seed: crypto.randomUUID(),
+    random: Math.random,
   });
   const slotNames = new Map(info.slots.map(({ id, name }) => [id, name]));
   const part = planPart({

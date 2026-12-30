@@ -1,12 +1,13 @@
 import type { Candidate } from "../../mealPlan/planFill";
 import type { RecipeText } from "./offeredRecipes";
 import { describe, expect, it } from "bun:test";
+import { createRandom } from "../../../test/random";
 import { maxOffered, offeredRecipes } from "./offeredRecipes";
 
-const candidate = (id: string, isUnsaved = false): Candidate => ({ id, isUnsaved, totalMinutes: 20, difficulty: 1, categoryIds: new Set(), labelsByUser: new Map(), lastCookedOn: null, contents: new Set() });
-const many = (prefix: string, count: number, isUnsaved = false) => Array.from({ length: count }, (_, index) => candidate(`${prefix}${index}`, isUnsaved));
+const candidate = (id: string, more: Partial<Candidate> = {}): Candidate => ({ id, totalMinutes: 20, difficulty: 1, categoryIds: new Set(), labelsByUser: new Map(), lastCookedOn: null, contents: new Set(), ...more });
+const many = (prefix: string, count: number, more: Partial<Candidate> = {}) => Array.from({ length: count }, (_, index) => candidate(`${prefix}${index}`, more));
 const texts = (entries: Record<string, RecipeText> = {}) => new Map(Object.entries(entries));
-const offer = (pools: Candidate[][], more: Partial<Parameters<typeof offeredRecipes>[0]> = {}) => offeredRecipes({ pools, texts: texts(), wishes: "", current: new Set(), planned: [], seed: "s", ...more }).map(({ id }) => id);
+const offer = (pools: Candidate[][], more: Partial<Parameters<typeof offeredRecipes>[0]> = {}) => offeredRecipes({ pools, texts: texts(), wishes: "", current: new Set(), random: createRandom(1), ...more }).map(({ id }) => id);
 
 describe("offeredRecipes", () => {
   it("offers everything of a small library once", () => {
@@ -14,13 +15,19 @@ describe("offeredRecipes", () => {
     expect(offer([own, own.slice(1)]).sort()).toEqual(["own0", "own1", "own2"]);
   });
 
-  it("gives saved recipes, Discover and each group of meals their share", () => {
-    const [dinner, discover, breakfast] = [many("own", 400), many("new", 2000, true), many("breakfast", 5)];
-    const offered = offer([[...dinner, ...discover], breakfast]);
+  it("gives each group of meals its share", () => {
+    const offered = offer([many("dinner", 400), many("breakfast", 5)]);
     expect(offered).toHaveLength(maxOffered);
     expect(offered.filter((id) => id.startsWith("breakfast"))).toHaveLength(5);
-    expect(offered.filter((id) => id.startsWith("own")).length).toBeGreaterThan(100);
-    expect(offered.filter((id) => id.startsWith("new")).length).toBeGreaterThan(100);
+  });
+
+  it("gives every recipe the same chance, saved or from Discover, cooked lately or never", () => {
+    const pool = [...many("cooked", 500, { lastCookedOn: "2026-01-01" }), ...many("new", 1500, { isUnsaved: true })];
+    const offered = offer([pool]);
+    const cooked = offered.filter((id) => id.startsWith("cooked")).length;
+    // A quarter of 250, give or take
+    expect(cooked).toBeGreaterThan(40);
+    expect(cooked).toBeLessThan(85);
   });
 
   it("starts with the last suggestion, then what the wishes name", () => {
