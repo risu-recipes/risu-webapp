@@ -147,7 +147,7 @@ describe("POST /api/v1/ai/import", () => {
   it("does not count what the provider failed at", async () => {
     await turnOn();
     ai.willRespond(() => Response.json({ error: { code: "rate_limit_exceeded" } }, { status: 429 }));
-    expect(await errorOf(await send(user, "Soup"))).toEqual([422, "ai_busy"]);
+    expect(await errorOf(await send(user, "Soup"))).toEqual([422, "ai_rate_limited"]);
     ai.willAnswer({ something: "else" });
     expect(await errorOf(await send(user, "Soup"))).toEqual([422, "ai_failed"]);
     ai.willAnswer({ problem: "", recipe: aiRecipe({ title: " " }), estimated: [] });

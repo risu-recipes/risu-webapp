@@ -102,8 +102,12 @@ export const errorCodes = [
   "ai_key_refused",
   /** The account at the provider has no credit left or reached its spending limit */
   "ai_out_of_credit",
-  /** The provider limits requests, is overloaded or has a problem */
+  /** The provider is overloaded; Risu tried again before it gave up */
   "ai_busy",
+  /** The key reached a limit of the provider, such as the requests per minute or day of a free account */
+  "ai_rate_limited",
+  /** Any other fault at the provider */
+  "ai_provider_error",
   "ai_unreachable",
   /** The model does not exist or does not take such a request */
   "ai_model_refused",

@@ -15,6 +15,7 @@ export function createFakeAi() {
   const answered = (value: unknown) => Response.json({ status: "completed", output: [{ type: "message", content: [{ type: "output_text", text: JSON.stringify(value) }] }] });
   const deps: AiTransportDeps = {
     lookup: async (host) => (host.endsWith(".lan") ? ["192.168.1.20"] : ["93.184.216.34"]),
+    retryDelaysMs: [0, 0],
     fetch: async (url, { headers, body }) => {
       calls.push({ url, headers, body: body && JSON.parse(body) });
       return (answers.shift() ?? (() => answered({ color: "blue" })))();
