@@ -234,6 +234,8 @@ describe("changes suggested in the AI chat", () => {
     const { actions } = await ask("Plan it for lunch", { recipeId: steak.id });
     expect(actions.map(({ unsuitable }) => unsuitable)).toEqual([["meat"], []]);
     expect(JSON.stringify(actions[0]!.facts)).not.toContain("meat");
+    const { unsuitable, facts } = actions[0]!;
+    expect((await sendChat(app, user, { messages: [says("Thanks")], actions: [{ facts, isDone: false, unsuitable }] })).status).toBe(400);
     const sent = JSON.stringify(ai.calls);
     for (const secret of ["doe", "vegan", steak.id, user.id, other.id]) expect(sent).not.toContain(secret);
   });
