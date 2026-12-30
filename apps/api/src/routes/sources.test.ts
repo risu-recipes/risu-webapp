@@ -4,6 +4,7 @@ import type { Recipe } from "@risu/shared/recipe";
 import type { AdminSource } from "@risu/shared/source";
 import type { Hono } from "hono";
 import type { AppEnv } from "../lib/auth/types";
+import type { SourceServiceDeps } from "../lib/sources/service";
 import type { TestUser } from "../test/authHelpers";
 import type { TestContext } from "../test/createTestContext";
 import type { SourceNetwork } from "../test/sourceHelpers";
@@ -30,8 +31,8 @@ let app: Hono<AppEnv>;
 let admin: TestUser;
 let anna: TestUser;
 
-async function start(env: Record<string, string> = {}): Promise<void> {
-  test = createTestContext(env, {}, {}, { ...network.deps, now: () => new Date(now) });
+async function start(env: Record<string, string> = {}, deps: SourceServiceDeps = {}): Promise<void> {
+  test = createTestContext(env, {}, {}, { ...network.deps, now: () => new Date(now), ...deps });
   app = createApp(test.ctx);
   admin = await createTestUser(test.ctx);
   anna = await createTestUser(test.ctx, { email: "anna@example.org" });
@@ -87,6 +88,22 @@ describe("recipe sources of an admin", () => {
     test.cleanup();
     await start({ RISU_SOURCES_ALLOW_INSECURE_TARGETS: "true" });
     expect((await asAdmin("", { body })).status).toBe(201);
+  });
+
+  it("does not wait for a long list forever", async () => {
+    test.cleanup();
+    const page = (number: number) => `${file}?page=${number}`;
+    for (let number = 1; number <= 100; number++) {
+      network.offerList(page(number), [{ ...soup, id: `soup${number}` }], { next: page(number + 1) });
+    }
+    const answered = network.deps.fetch!;
+    const slowly: typeof answered = async (...request) => {
+      await Bun.sleep(5);
+      return answered(...request);
+    };
+    await start({}, { fetch: slowly, maxReadMs: 20 });
+    expect(await jsonOf(await asAdmin("/preview", { body: { address: page(1) } }))).toMatchObject({ error: "source_unreachable" });
+    expect(network.requests.length).toBeLessThan(100);
   });
 
   it("refuses bad input", async () => {

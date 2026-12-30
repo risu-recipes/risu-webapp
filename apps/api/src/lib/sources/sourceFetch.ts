@@ -30,8 +30,8 @@ export function createSourceFetch({ config }: Pick<AppContext, "config">, deps: 
   const closing = new AbortController();
 
   /** The key goes to the origin it was entered for only */
-  async function get(start: string, apiKey?: string): Promise<Response> {
-    const signal = AbortSignal.any([AbortSignal.timeout(timeout * 1000), closing.signal]);
+  async function get(start: string, { apiKey, until }: { apiKey?: string; until?: AbortSignal } = {}): Promise<Response> {
+    const signal = AbortSignal.any([AbortSignal.timeout(timeout * 1000), closing.signal, ...(until ? [until] : [])]);
     let url = start;
     try {
       for (let hop = 0; hop <= maxRedirects; hop++) {
@@ -52,9 +52,9 @@ export function createSourceFetch({ config }: Pick<AppContext, "config">, deps: 
   return {
     close: () => closing.abort(),
 
-    /** Undefined when there is nothing at the address. Throws SourceError */
-    async json(url: string, apiKey?: string): Promise<unknown> {
-      const response = await get(url, apiKey);
+    /** Undefined when there is nothing at the address; `until` ends it early. Throws SourceError */
+    async json(url: string, apiKey?: string, until?: AbortSignal): Promise<unknown> {
+      const response = await get(url, { apiKey, until });
       if (!response.ok) {
         void response.body?.cancel().catch(() => {});
         if (response.status === 401 || response.status === 403) throw new SourceError("source_key_refused");

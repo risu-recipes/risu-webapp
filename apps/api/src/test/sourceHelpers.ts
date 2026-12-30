@@ -34,7 +34,8 @@ export function createSourceNetwork() {
 
   const deps: SourceServiceDeps = {
     lookup: async (host) => [host.endsWith(".lan") ? "192.168.1.5" : "93.184.216.34"],
-    fetch: async (url, { headers }) => {
+    fetch: async (url, { headers, signal }) => {
+      signal?.throwIfAborted();
       requests.push({ url, authorization: headers?.authorization });
       const target = new URL(url);
       const page = pages.get(url);

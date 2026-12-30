@@ -1,7 +1,7 @@
 import type { NotifyCtx } from "../../context";
 import type { RecipeSourceRow } from "../../db/schema";
 import type { FoundRecipes } from "./foundRecipe";
-import type { SourceFetchDeps } from "./sourceFetch";
+import type { SourceFetch, SourceFetchDeps } from "./sourceFetch";
 import { dayMs } from "@risu/shared/calendarDate";
 import { eq } from "drizzle-orm";
 import { peers, recipeSources } from "../../db/schema";
@@ -16,9 +16,13 @@ import { readTheMealDb } from "./theMealDb/theMealDb";
 const hourMs = 60 * 60 * 1000;
 const checkEveryMs = hourMs;
 const retryAfterMs = 6 * hourMs;
+/** For all pages of a source. Adding one waits for it, so it stays below the `idleTimeout` in index.ts */
+const defaultReadMs = 100 * 1000;
 
 export interface SourceServiceDeps extends SourceFetchDeps {
   now?: () => Date;
+  /** For tests */
+  maxReadMs?: number;
 }
 
 /** Reads the recipes of all sources once a day */
@@ -33,7 +37,9 @@ export function createSourceService(ctx: NotifyCtx, deps: SourceServiceDeps = {}
 
   /** Throws SourceError. A source without recipes counts as unreadable, so a mistake there empties nothing here */
   async function read({ kind, address }: Pick<RecipeSourceRow, "kind" | "address">, apiKey: string): Promise<FoundRecipes> {
-    const found = await (kind === "themealdb" ? readTheMealDb(fetch, apiKey) : readAddress(fetch, address!, apiKey));
+    const until = AbortSignal.timeout(deps.maxReadMs ?? defaultReadMs);
+    const reader: Pick<SourceFetch, "json"> = { json: (url, key) => fetch.json(url, key, until) };
+    const found = await (kind === "themealdb" ? readTheMealDb(reader, apiKey) : readAddress(reader, address!, apiKey));
     if (found.recipes.length === 0) throw new SourceError("source_unreadable");
     return found;
   }

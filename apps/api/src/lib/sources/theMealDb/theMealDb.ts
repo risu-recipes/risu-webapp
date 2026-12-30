@@ -2,6 +2,7 @@ import type { FoundRecipe, FoundRecipes } from "../foundRecipe";
 import type { SourceFetch } from "../sourceFetch";
 import { z } from "zod";
 import { foundRecipe, unknownDate } from "../foundRecipe";
+import { createRecipeCollector } from "../recipeCollector";
 import { SourceError } from "../sourceError";
 import { webAddress } from "../webAddress";
 import { measureOf, stepGroupsOf } from "./mealText";
@@ -84,7 +85,7 @@ export function toFoundRecipe(raw: unknown): FoundRecipe | undefined {
 }
 
 /** The key is part of the address, so a wrong one is an address that does not exist */
-async function mealsWith(fetch: SourceFetch, apiKey: string, letter: string): Promise<unknown[]> {
+async function mealsWith(fetch: Pick<SourceFetch, "json">, apiKey: string, letter: string): Promise<unknown[]> {
   const answer = await fetch.json(`${origin}/api/json/v1/${encodeURIComponent(apiKey)}/search.php?f=${letter}`);
   if (answer === undefined) throw new SourceError("source_key_refused");
   const { data } = answerSchema.safeParse(answer);
@@ -93,13 +94,10 @@ async function mealsWith(fetch: SourceFetch, apiKey: string, letter: string): Pr
 }
 
 /** One request after the other, to be a light guest */
-export async function readTheMealDb(fetch: SourceFetch, apiKey: string): Promise<FoundRecipes> {
-  const found = new Map<string, FoundRecipe>();
+export async function readTheMealDb(fetch: Pick<SourceFetch, "json">, apiKey: string): Promise<FoundRecipes> {
+  const found = createRecipeCollector();
   for (const letter of letters) {
-    for (const raw of await mealsWith(fetch, apiKey, letter)) {
-      const recipe = toFoundRecipe(raw);
-      if (recipe) found.set(recipe.recipe.id, recipe);
-    }
+    for (const raw of await mealsWith(fetch, apiKey, letter)) found.add(toFoundRecipe(raw));
   }
-  return { name: theMealDbName, recipes: [...found.values()] };
+  return { name: theMealDbName, recipes: found.recipes() };
 }

@@ -85,9 +85,10 @@ Put a JSON file on a website and add its address as a source. For an address wit
 | `note`, `author`, `createdAt`, `updatedAt` | Optional |
 
 - Addresses may be relative to the file.
-- `next` leads to the rest of a long list, on the same site. Up to 100 files of 32 MB and 10,000 recipes are read.
+- `next` leads to the rest of a long list, on the same site. Up to 100 files of 32 MB and 10,000 recipes are read,
+  as long as these take up no more than 64 MB. A recipe can have up to 256 KB.
 - Unknown fields are ignored. A recipe that does not fit the format is left out; the others still appear.
-- The answer has to be complete within `sources.timeout_seconds`. A key entered for the source is sent as
-  `Authorization: Bearer <key>`.
+- Each file has to be complete within `sources.timeout_seconds`, and the whole list within 100 seconds. A key entered for
+  the source is sent as `Authorization: Bearer <key>`.
 - The address has to be `https://` on the internet, unless
   [`sources.allow_insecure_targets`](configuration.md#integrations) is on.

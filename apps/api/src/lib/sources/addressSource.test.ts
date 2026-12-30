@@ -1,4 +1,5 @@
 import type { SourceNetwork } from "../../test/sourceHelpers";
+import { recipeLimits } from "@risu/shared/recipe";
 import { beforeEach, describe, expect, it } from "bun:test";
 import { createSourceNetwork } from "../../test/sourceHelpers";
 import { fileAddressOf, readAddress } from "./addressSource";
@@ -53,6 +54,21 @@ describe("readAddress", () => {
     const { recipes } = await read();
     expect(recipes).toHaveLength(1);
     expect(recipes[0]).toMatchObject({ originalUrl: null, recipe: { sources: [{ name: "x", url: "" }] } });
+  });
+
+  it("adds its page to the sources of a recipe that has all it may have", async () => {
+    const sources = Array.from({ length: recipeLimits.sources }, (_, index) => ({ name: `Book ${index}` }));
+    network.offerList(file, [{ ...soup, url: "/soup", sources }]);
+    const [found] = (await read()).recipes;
+    expect(found!.recipe.sources).toHaveLength(recipeLimits.sources);
+    expect(found!.recipe.sources[0]).toEqual({ name: "Risu Kitchen", url: "https://kitchen.example.org/soup" });
+  });
+
+  it("leaves out recipes that are too large, also through the addresses of their pictures", async () => {
+    const steps = Array.from({ length: 300 }, (_, index) => ({ id: `s${index}`, text: "Stir." }));
+    const stepPictures = Object.fromEntries(steps.map(({ id }) => [id, `/${"x".repeat(1500)}.jpg`]));
+    network.offerList(file, [soup, { ...soup, id: "pictures", stepCategories: [{ steps }], stepPictures }]);
+    expect((await read()).recipes.map(({ entry }) => entry.id)).toEqual(["soup"]);
   });
 
   it("follows the pages of a list, and stops when they go in circles", async () => {
