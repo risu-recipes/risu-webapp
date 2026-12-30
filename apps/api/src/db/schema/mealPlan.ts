@@ -134,7 +134,7 @@ export const calendarFeeds = sqliteTable(
       .primaryKey()
       .references(() => user.id, { onDelete: "cascade" }),
     tokenHash: text("token_hash").notNull(),
-    /** AES-256-GCM of the token, see lib/mealPlan/feedToken.ts */
+    /** AES-256-GCM of the token, see lib/crypto/encryption.ts */
     tokenCipher: text("token_cipher").notNull(),
     createdAt: integer("created_at", { mode: "timestamp_ms" })
       .notNull()

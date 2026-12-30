@@ -9,6 +9,7 @@ DELETE /api/v1/admin/foods/:id -> admin:write
 DELETE /api/v1/admin/foods/ignored -> admin:write
 DELETE /api/v1/admin/invites/:id -> admin:write
 DELETE /api/v1/admin/labels/:id -> admin:write
+DELETE /api/v1/admin/sources/:key -> closed
 DELETE /api/v1/admin/users/:id -> closed
 DELETE /api/v1/api-keys/:id -> closed
 DELETE /api/v1/collections/:id -> recipes:write
@@ -53,6 +54,8 @@ GET /api/v1/admin/overview -> admin:read
 GET /api/v1/admin/reports -> admin:read
 GET /api/v1/admin/reports/:id -> admin:read
 GET /api/v1/admin/settings -> admin:read
+GET /api/v1/admin/sources -> closed
+GET /api/v1/admin/sources/:key -> closed
 GET /api/v1/admin/users -> admin:read
 GET /api/v1/admin/users/:id -> admin:read
 GET /api/v1/api-keys -> closed
@@ -128,6 +131,11 @@ GET /api/v1/shared/:token/images/cover -> open
 GET /api/v1/shared/:token/images/cover-thumb -> open
 GET /api/v1/shared/:token/images/steps/:stepId -> open
 GET /api/v1/shopping-list -> shopping_list:read
+GET /api/v1/sources -> recipes:read
+GET /api/v1/sources/:key/recipes/:id -> recipes:read
+GET /api/v1/sources/:key/recipes/:id/images/cover -> recipes:read
+GET /api/v1/sources/:key/recipes/:id/images/cover-thumb -> recipes:read
+GET /api/v1/sources/:key/recipes/:id/images/steps/:stepId -> recipes:read
 GET /api/v1/staples -> shopping_list:read
 GET /api/v1/users/:id/profile -> recipes:read
 GET /api/v1/users/by-username/:username/profile -> recipes:read
@@ -138,6 +146,7 @@ PATCH /api/v1/admin/backups/settings -> closed
 PATCH /api/v1/admin/categories/:id -> admin:write
 PATCH /api/v1/admin/labels/:id -> admin:write
 PATCH /api/v1/admin/settings -> closed
+PATCH /api/v1/admin/sources/:key -> closed
 PATCH /api/v1/collections/:id -> recipes:write
 PATCH /api/v1/household -> household:write
 PATCH /api/v1/me/preferences -> profile:write
@@ -170,6 +179,8 @@ POST /api/v1/admin/reports/:id/make-private -> admin:write
 POST /api/v1/admin/reports/:id/resolve -> admin:write
 POST /api/v1/admin/reports/:id/suspend-owner -> admin:write
 POST /api/v1/admin/settings/test-email -> admin:write
+POST /api/v1/admin/sources -> closed
+POST /api/v1/admin/sources/preview -> closed
 POST /api/v1/admin/users/:id/ban -> admin:write
 POST /api/v1/admin/users/:id/reset-link -> closed
 POST /api/v1/admin/users/:id/revoke-sessions -> admin:write
@@ -234,6 +245,7 @@ POST /api/v1/shopping-list/recipes -> shopping_list:write and recipes:read
 POST /api/v1/shopping-list/recipes/batch -> shopping_list:write and recipes:read
 POST /api/v1/shopping-list/recipes/batch/undo -> shopping_list:write
 POST /api/v1/shopping-list/restore -> shopping_list:write
+POST /api/v1/sources/:key/recipes/:id/copy -> recipes:write
 POST /api/v1/webhooks -> closed
 POST /api/v1/webhooks/:id/regenerate-secret -> closed
 POST /api/v1/webhooks/:id/test -> closed

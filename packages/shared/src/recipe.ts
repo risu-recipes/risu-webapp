@@ -337,7 +337,10 @@ export const recipeListQuerySchema = z.object({
 /** `GET /api/v1/discover`; default sort: `discoverSortOf` */
 export const discoverQuerySchema = recipeListQuerySchema.omit({ scope: true, source: true }).extend({
   sort: z.enum(recipeSorts).optional(),
-  /** `everywhere` adds community servers; a community id means only its others. Visitors get `here`. */
+  /**
+   * `everywhere` adds community servers and recipe sources; a community id or a source's key means only its
+   * recipes. Visitors get `here`.
+   */
   from: z.union([z.enum(["here", "everywhere"]), idSchema]).default("here"),
 });
 export type DiscoverQuery = z.output<typeof discoverQuerySchema>;

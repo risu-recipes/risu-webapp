@@ -25,7 +25,7 @@ These choices were made on purpose. Each one comes with its reason. If one chang
 - **No service worker, and so no offline mode.** Without offline reading it adds nothing, and serving an old app after
   an update, or a cached server response, would be worse than not having one.
 - **TheMealDB is only queried for foods in the food list,** never for text somebody typed. The server keeps no copies of
-  its pictures, because its terms do not allow collecting them.
+  its pictures, because its terms do not allow collecting them. The same goes for the pictures of its recipes.
 - **A food contains what the usual product is made of,** not what one kind of it might. Filled pasta and stock can be
   bought with or without meat, so they suit vegetarians. The app does not remind anybody to read the packaging.
 - **An ingredient nobody knows suits everyone,** whatever the diet or allergy. Most recipes have one, and it is rarely
@@ -74,6 +74,15 @@ These choices were made on purpose. Each one comes with its reason. If one chang
   server being online.
 - **A server that has been out of contact for a week disappears from Discover.** A list of recipes nobody can open helps
   no one.
+
+## Recipe sources
+
+- **No source is set up at first.** The admin enters a key of their own, because the terms of TheMealDB are between them
+  and TheMealDB.
+- **The whole list is read once a day** instead of asking the source for every search. Search and filters work as for
+  other recipes, and nothing typed leaves the server.
+- **There is one format for other websites,** not one adapter per recipe API. A small script can turn any list into it.
+- **What a source does not tell is not guessed.** Recipes without a time never match a time filter.
 
 ## Code
 

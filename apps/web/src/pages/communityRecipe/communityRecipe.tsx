@@ -2,6 +2,7 @@ import type { CommunityRecipe } from "@risu/shared/community";
 import type { FC } from "react";
 import type { Recipe } from "@/models/recipe";
 import { Button, useOverlayState } from "@heroui/react";
+import { isSourceKey } from "@risu/shared/source";
 import { BookCheck, BookCopy, Play } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import { useSearchParams } from "react-router";
@@ -64,7 +65,7 @@ const LoadedRecipe: FC<{ recipe: Recipe; remote: CommunityRecipe }> = ({ recipe,
         </ActionFooter>
       </div>
       <PrintRecipe />
-      <CommunityRecipeActions title={recipe.title} copy={copy} isOpen={actionsSheet.isOpen} onOpenChange={actionsSheet.setOpen} onReport={reportSheet.open} />
+      <CommunityRecipeActions title={recipe.title} copy={copy} isOpen={actionsSheet.isOpen} onOpenChange={actionsSheet.setOpen} onReport={isSourceKey(server.key) ? undefined : reportSheet.open} />
       <ReportSheet targetId={id} title={recipe.title} ownerName={remote.ownerName} server={server} isOpen={reportSheet.isOpen} onOpenChange={reportSheet.setOpen} />
     </RecipePageContext>
   );

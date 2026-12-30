@@ -48,6 +48,7 @@ import { savedRoutes } from "./routes/saved";
 import { setupRoutes } from "./routes/setup";
 import { sharedRoutes } from "./routes/shared";
 import { shoppingListRoutes } from "./routes/shoppingList";
+import { sourceRoutes } from "./routes/sources";
 import { userRoutes } from "./routes/users";
 import { webhookRoutes } from "./routes/webhooks";
 
@@ -110,6 +111,7 @@ export function createApp(ctx: AppContext): Hono<AppEnv> {
     app.route("/api/v1/communities", communityRoutes(ctx));
     app.route("/api/v1/peer", peerRoutes(ctx));
   }
+  app.route("/api/v1/sources", sourceRoutes(ctx));
   app.route("/api/v1/library", libraryRoutes(ctx));
   app.route("/api/v1/recipes", recipeRoutes(ctx));
   app.route("/api/v1/cooked", cookingHistoryRoutes(ctx));

@@ -1,3 +1,4 @@
+import { theMealDbKey } from "@risu/shared/source";
 import { screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
@@ -44,6 +45,25 @@ describe("a recipe of another server", () => {
     expect(screen.getByRole("img", { name: "Miso ramen" }).getAttribute("src")).toBe("/api/v1/cover");
     expect(screen.queryByText("Your rating")).toBeNull();
     expect(screen.queryByRole("button", { name: /shopping list/i })).toBeNull();
+  });
+
+  it("credits a source with a link to its page, and offers no report", async () => {
+    const originalUrl = "https://www.themealdb.com/meal/1";
+    mocks.getCommunityRecipe.mockResolvedValue(makeCommunityRecipe({ server: { key: theMealDbKey, name: "TheMealDB" }, ownerName: "TheMealDB", originalUrl, sources: [{ name: "TheMealDB", url: originalUrl }, { name: "cook.example.net", url: "https://cook.example.net/" }] }));
+    renderPage();
+    const credit = await screen.findByRole("link", { name: "TheMealDB" });
+    expect(credit.getAttribute("href")).toBe(originalUrl);
+    expect(credit.closest("p")!.textContent).toBe("from TheMealDB");
+    expect(screen.getByRole("link", { name: "cook.example.net" })).toBeTruthy();
+    await userEvent.click(screen.getByRole("button", { name: "More" }));
+    expect(await screen.findByRole("option", { name: /Save a copy/ })).toBeTruthy();
+    expect(screen.queryByRole("option", { name: "Report recipe" })).toBeNull();
+  });
+
+  it("names the person who wrote a recipe of a source", async () => {
+    mocks.getCommunityRecipe.mockResolvedValue(makeCommunityRecipe({ server: { key: "source.a", name: "Risu Kitchen" }, ownerName: "Lena" }));
+    renderPage();
+    expect((await screen.findByText("Risu Kitchen")).closest("p")!.textContent).toBe("by Lena from Risu Kitchen");
   });
 
   it("warns of what does not suit the viewer", async () => {

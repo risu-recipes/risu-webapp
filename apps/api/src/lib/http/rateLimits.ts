@@ -54,6 +54,8 @@ export const rateLimits = {
   communityJoin: { window: 60, max: 20 },
   /** Per user: each one fetches a recipe with all its pictures from another server */
   communityCopy: { window: 60, max: 20 },
+  /** Per user: each one makes this server read a list of recipes from another address */
+  sourceRead: { window: 60, max: 20 },
   /** Per user: each import fetches a page (and a picture) from the internet */
   recipeImportUrl: { window: 60, max: 10 },
 } satisfies Record<string, RateRule>;

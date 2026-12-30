@@ -44,8 +44,8 @@ curl -H "Authorization: Bearer risu_..." https://recipes.example.com/api/v1/reci
 
 | Scope | Allows |
 |---|---|
-| `recipes:read` | Reading recipes, collections, saved recipes, the library, discover, what you can cook, similar recipes, what in a recipe does not suit your diet and allergies, images, categories, labels, public profiles and the recipes of other servers in a community |
-| `recipes:write` | Creating, changing and deleting recipes and collections, uploads, ratings, cooked entries, saving, reporting a recipe or collection, copying and reporting a recipe of another server |
+| `recipes:read` | Reading recipes, collections, saved recipes, the library, discover, what you can cook, similar recipes, what in a recipe does not suit your diet and allergies, images, categories, labels, public profiles and the recipes of other servers in a community and of recipe sources |
+| `recipes:write` | Creating, changing and deleting recipes and collections, uploads, ratings, cooked entries, saving, reporting a recipe or collection, copying and reporting a recipe of another server, copying one of a recipe source |
 | `share_links:read`, `share_links:write` | Listing your share links, and creating and revoking them. A share link is a public URL, so `recipes:write` does not include it, and a list shows each link's `url` (to copy it again) only to a key that has `share_links:write` as well; with `share_links:read` alone `url` is `null` |
 | `shopping_list:read`, `shopping_list:write` | The shopping list and the pantry basics (staples). Putting a recipe on the list (`POST /shopping-list/recipes` and `/recipes/batch`) needs `recipes:read` as well: the answer holds its title and ingredients. Putting the planned recipes on it (`POST /meal-plan/shopping-list`) needs `meal_plan:read` and `recipes:read` as well |
 | `meal_plan:read`, `meal_plan:write` | The meal plan (not the calendar feed link, which is a secret). The recipes that fit a slot need `recipes:read` as well. The plan shows whose diet or allergies a recipe does not suit, and title, time, servings and categories of the recipes in it, also of one a key puts there by its id |
@@ -62,7 +62,7 @@ Routes with `null` there are session only. A key is refused on them whatever its
 - sign-in, password and two-factor
 - account deletion, the data export and the import from a file
 - the calendar feed link, webhooks and key management
-- in the admin area: changing a user's role, creating sign-up invites, everything about communities, changing the
+- in the admin area: changing a user's role, creating sign-up invites, everything about communities and recipe sources, changing the
   instance settings (reading them takes `admin:read`), password reset links, marking an email as verified, deleting
   users, and everything about backups except the list and the log download
 
@@ -149,7 +149,8 @@ Admins read the server's recent log entries (see [configuration](configuration.m
   `q`, the best match comes first (`relevance`). It leaves out the caller's own recipes (they are in the library) and
   also returns the household-visibility recipes of the other members of the caller's household (members only).
 - `GET /discover?from=` says whose recipes to list: `here` (the default, this server's), `everywhere`, or the id of a community
-  from `GET /communities` for those of its other servers. See [Communities](#communities).
+  from `GET /communities` for those of its other servers, or the key of a recipe source. See [Communities](#communities)
+  and [Recipe sources](#recipe-sources).
 - `GET /collections?source=own|saved|household` (default: all three merged). Household collections of other members
   are listed even when empty.
 - Labels and copies work on household recipes of other members. Saving a recipe or a collection, reporting and
@@ -845,6 +846,18 @@ Recipes of other servers in the [communities](communities.md) this one is in. Th
 `/api/v1/peer` is where the servers talk to each other. It is not for scripts: its requests are signed by a server, it takes
 neither keys nor sessions, and it changes with the format.
 
+### Recipe sources
+
+Recipes from outside Risu that an admin brought into Discover; see [recipe sources](recipe-sources.md). They need an account.
+
+- `GET /sources` lists the ones shown (`recipes:read`). `GET /discover?from=<key>` lists the recipes of one, and
+  `from=everywhere` includes them all.
+- Their recipes look like those of other servers: in `GET /discover` they have a `server`, whose `key` starts with `source.`.
+- `GET /sources/:key/recipes/:id` is the whole recipe. `originalUrl` is its page at the source, or `null`.
+- `POST …/copy` makes a private recipe of your own out of it, with its pictures (`recipes:write`, `201` with the recipe).
+- Session only, for admins: `GET` and `POST /admin/sources`, `POST /admin/sources/preview` (what an address offers, without
+  adding it), and `GET`, `PATCH` and `DELETE /admin/sources/:key`. The API key is never sent back, only `hasApiKey`.
+
 ## Errors
 
 Every error of `/api/v1` has the same shape:
@@ -866,6 +879,7 @@ There are also codes for specific causes the web app reacts to:
 | Accounts and households | `email_not_configured`, `email_failed`, `wrong_password`, `reauth_required`, `last_admin`, `already_in_household`, `manager_must_hand_over`, `own_account`, `email_not_verified`, `username_taken`, `registration_closed` |
 | Recipes, sharing and pictures | `recipe_not_shared`, `unsupported_image`, `image_too_large`, `share_link_limit`, `recipe_changed`, `recipes_gone`, `collections_gone`, `collection_full`, `plan_changed` |
 | Other servers and communities | `server_unreachable`, `server_needs_update` (both `502`), `community_invite_invalid`, `already_in_community`, `community_admin_changing`, `community_full`, `community_needs_https`, `community_unknown`, `address_not_reachable` |
+| Recipe sources | `source_unreachable`, `source_unreadable` (both `502`), `source_key_refused`, `source_exists` |
 | MCP | `mcp_disabled` |
 | Import from a file | `unsupported_import`, `import_unreadable`, `import_too_large`, `import_busy`, `storage_full` (`507`, also for a backup) |
 | Restoring a backup | `backup_newer`, `backup_unreadable`, `backup_without_admin` (`422`) |
@@ -896,6 +910,7 @@ Per user:
 
 - reports, "make public" requests, copies of recipes of other servers (20 a minute)
 - checking the address, looking at an invite and joining for communities (20 a minute together)
+- reading a recipe source: looking at, adding or changing one (20 a minute)
 - picture uploads (30 per 10 minutes by default, `auth.rate_limit.uploads_per_10_minutes`)
 - the webhook test button (10 a minute)
 - the recipe import from a link (10 a minute)

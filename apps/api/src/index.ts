@@ -137,6 +137,7 @@ async function main() {
   });
   // Peers call back, so start only once listening
   ctx.communities.start();
+  ctx.sources.start();
   log.info("startup", "Listening", { url: server.url.toString(), publicUrl: config.server.public_url });
 
   const stopDailyFill = startDailyFill(ctx);
@@ -153,7 +154,7 @@ async function main() {
       stopDailyCleanup();
       cancelFoodRefresh(ctx);
     },
-    stopWorkers: () => Promise.all([ctx.webhooks.stop(), ctx.communities.stop(), ctx.imports.stop()]),
+    stopWorkers: () => Promise.all([ctx.webhooks.stop(), ctx.communities.stop(), ctx.sources.stop(), ctx.imports.stop()]),
     closeStreams: () => ctx.live.hub.close(),
     stopServer: (force) => server.stop(force),
     closeDatabase: () => {

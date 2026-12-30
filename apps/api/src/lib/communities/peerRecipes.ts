@@ -3,14 +3,15 @@ import type { Db } from "../../db/connection";
 import type { PeerTarget, PeerTransport } from "./transport";
 import { maxPeerEntriesPerRequest, peerEntriesSchema, peerOverviewSchema, peerRecipeEntrySchema } from "@risu/shared/peer";
 import { and, eq, inArray, sql } from "drizzle-orm";
+import { chunksOf } from "../../db/chunksOf";
 import { peerRecipes, peers } from "../../db/schema";
 
 /** Size of one list entry as text; our own stay far below it (`maxIngredientChars`) */
-const maxEntryChars = 64 * 1024;
+export const maxEntryChars = 64 * 1024;
 /** Per server, so no member can fill others' disks */
 const maxCharsPerServer = 32 * 1024 * 1024;
 
-function columnsOf(peerKey: string, entry: PeerRecipeEntry) {
+export function peerRecipeColumns(peerKey: string, entry: PeerRecipeEntry) {
   return {
     peerKey,
     recipeId: entry.id,
@@ -26,10 +27,6 @@ function columnsOf(peerKey: string, entry: PeerRecipeEntry) {
     entry,
     createdAt: new Date(entry.createdAt),
   };
-}
-
-function chunksOf<T>(items: T[], size: number): T[][] {
-  return Array.from({ length: Math.ceil(items.length / size) }, (_, index) => items.slice(index * size, (index + 1) * size));
 }
 
 /** Fetches only new or changed entries, skipping unreadable or over-limit ones. Throws PeerError; progress stays */
@@ -56,7 +53,7 @@ export async function readPeerRecipes(db: Db, transport: PeerTransport, to: Peer
         return;
       }
       for (const entry of readable) {
-        const columns = columnsOf(key, entry);
+        const columns = peerRecipeColumns(key, entry);
         const chars = JSON.stringify(entry).length;
         const grownBy = chars - (known.get(entry.id)?.chars ?? 0);
         if (chars > maxEntryChars || kept + grownBy > maxCharsPerServer) {

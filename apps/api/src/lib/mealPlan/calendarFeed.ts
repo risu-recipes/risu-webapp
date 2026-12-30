@@ -6,6 +6,7 @@ import { eq } from "drizzle-orm";
 import { calendarFeeds, mealPlans, user as userTable } from "../../db/schema";
 import { isBanned } from "../auth/permissions";
 import { appOrigin, appUrl } from "../config/appUrl";
+import { decrypt, encrypt } from "../crypto/encryption";
 import { hashToken, newToken } from "../crypto/tokens";
 import { activeOwnerOf, householdOfOwner, ownedBy } from "../households/activeOwner";
 import { contentEtag } from "../http/etag";
@@ -15,7 +16,6 @@ import { readerFor } from "../permissions/reader";
 import { recipeRowsById } from "../recipes/recipeRows";
 import { entryRowsIn } from "./entries";
 import { feedSlotName, feedTexts } from "./feedText";
-import { decryptToken, encryptToken } from "./feedToken";
 import { buildCalendar } from "./ics";
 import { slotsOf, timezoneOf } from "./plans";
 
@@ -28,14 +28,14 @@ const feedUrl = (ctx: DbConfigCtx, token: string) => appUrl(ctx.config, `/api/v1
 /** A feed under another auth secret counts as off */
 export function getCalendarFeed(ctx: DbConfigCtx, userId: string): CalendarFeed {
   const row = ctx.db.select().from(calendarFeeds).where(eq(calendarFeeds.userId, userId)).get();
-  const token = row ? decryptToken(ctx.config.auth.secret, row.tokenCipher) : null;
+  const token = row ? decrypt(ctx.config.auth.secret, "calendar-feed", row.tokenCipher) : null;
   return row && token ? { enabled: true, url: feedUrl(ctx, token), createdAt: row.createdAt.toISOString() } : { enabled: false, url: null, createdAt: null };
 }
 
 /** The old link stops working at once */
 export function renewCalendarFeed(ctx: DbConfigCtx, userId: string): CalendarFeed {
   const token = newToken();
-  const values = { userId, tokenHash: hashToken(token), tokenCipher: encryptToken(ctx.config.auth.secret, token), createdAt: new Date() };
+  const values = { userId, tokenHash: hashToken(token), tokenCipher: encrypt(ctx.config.auth.secret, "calendar-feed", token), createdAt: new Date() };
   const { userId: _userId, ...changes } = values;
   const row = ctx.db.insert(calendarFeeds).values(values).onConflictDoUpdate({ target: calendarFeeds.userId, set: changes }).returning().get();
   return { enabled: true, url: feedUrl(ctx, token), createdAt: row.createdAt.toISOString() };
@@ -55,7 +55,7 @@ export function renderCalendarFeed(ctx: DbConfigCtx, token: string, now = new Da
   const feed = ctx.db.select().from(calendarFeeds).where(eq(calendarFeeds.tokenHash, hashToken(token))).get();
   const owner = feed ? ctx.db.select().from(userTable).where(eq(userTable.id, feed.userId)).get() : undefined;
   // The stored token must decrypt to the one asked for: after the auth secret changed, old links are dead
-  if (!feed || !owner || isBanned(owner, now) || decryptToken(ctx.config.auth.secret, feed.tokenCipher) !== token) {
+  if (!feed || !owner || isBanned(owner, now) || decrypt(ctx.config.auth.secret, "calendar-feed", feed.tokenCipher) !== token) {
     return null;
   }
   const active = activeOwnerOf(ctx.db, owner.id);

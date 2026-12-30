@@ -60,6 +60,8 @@ const definitions: Array<[path: string, kind: KeyKind, env?: string]> = [
   ["communities.enabled", "boolean"],
   ["communities.allow_insecure_targets", "boolean"],
   ["communities.timeout_seconds", "number"],
+  ["sources.allow_insecure_targets", "boolean"],
+  ["sources.timeout_seconds", "number"],
   ["webhooks.enabled", "boolean"],
   ["webhooks.allow_private_targets", "boolean"],
   ["webhooks.timeout_seconds", "number"],

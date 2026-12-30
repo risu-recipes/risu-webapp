@@ -2,24 +2,28 @@ import type { RecipeOrigin } from "@risu/shared/recipe";
 import type { DbConfigCtx } from "../../context";
 import type { RecipeRow } from "../../db/schema";
 import type { Viewer } from "../auth/permissions";
+import { isSourceKey } from "@risu/shared/source";
 import { shownName } from "@risu/shared/user";
 import { and, eq, inArray } from "drizzle-orm";
 import { distinct } from "../../db/distinct";
 import { peerRecipes, peers } from "../../db/schema";
 import { isAnswering } from "../communities/answering";
 import { readerFor } from "../permissions/reader";
+import { shownSources } from "../sources/sources";
 import { linkableUsername, ownersById } from "../users/owners";
 import { recipeHeadsById } from "./recipeRows";
 
 const peerRecipeKey = (peerKey: string, recipeId: string) => `${peerKey}/${recipeId}`;
 
 /** Only those Discover can show, to signed-in users */
-function listedOnPeers({ db, config }: DbConfigCtx, viewer: Viewer, copies: Pick<RecipeRow, "basedOnRecipeId" | "basedOnPeerKey">[]): Set<string> {
+function listedOnPeers(ctx: DbConfigCtx, viewer: Viewer, copies: Pick<RecipeRow, "basedOnRecipeId" | "basedOnPeerKey">[]): Set<string> {
   const fromPeers = copies.filter((copy) => copy.basedOnPeerKey);
-  if (!viewer || !config.communities.enabled || fromPeers.length === 0) {
+  if (!viewer || fromPeers.length === 0) {
     return new Set();
   }
-  const keys = distinct(fromPeers.map((copy) => copy.basedOnPeerKey));
+  const { db, config } = ctx;
+  const shown = new Set(shownSources(ctx).map(({ key }) => key));
+  const keys = distinct(fromPeers.map((copy) => copy.basedOnPeerKey)).filter((key) => (isSourceKey(key) ? shown.has(key) : config.communities.enabled));
   const ids = distinct(fromPeers.map((copy) => copy.basedOnRecipeId));
   const rows = db
     .select({ peerKey: peerRecipes.peerKey, recipeId: peerRecipes.recipeId })

@@ -19,6 +19,7 @@ export interface CommunityServer {
  */
 export interface CommunityRecipeMeta {
   id: string;
+  /** Or a recipe source an admin added, see `isSourceKey` (./source.ts) */
   server: CommunityServer;
   ownerName: string;
   /** This server's categories with the same names */
@@ -46,8 +47,14 @@ export interface CommunityRecipeSummary extends CommunityRecipeMeta {
   createdAt: string;
 }
 
-/** `GET /api/v1/communities/servers/:key/recipes/:id`, fetched live from its server */
-export type CommunityRecipe = SharedRecipe & CommunityRecipeMeta & Pick<Recipe, "unsuitable">;
+/**
+ * `GET /api/v1/communities/servers/:key/recipes/:id`, fetched live from its server, and
+ * `GET /api/v1/sources/:key/recipes/:id`
+ */
+export type CommunityRecipe = SharedRecipe & CommunityRecipeMeta & Pick<Recipe, "unsuitable"> & {
+  /** The recipe's page at its source; null for recipes of other servers */
+  originalUrl: string | null;
+};
 
 /** `GET /api/v1/discover`; other servers' only when `from` asks */
 export type DiscoverRecipe = RecipeSummary | CommunityRecipeSummary;
