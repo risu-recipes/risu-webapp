@@ -1,7 +1,6 @@
-import type { FC } from "react";
 import type { ChatMessage, UserMessage as UserMessageData } from "@/utils/aiChat/aiChat";
 import { Spinner } from "@heroui/react";
-import { useEffect } from "react";
+import { memo, useEffect } from "react";
 import { useTranslation } from "react-i18next";
 import { isOutdated } from "@/utils/aiChat/aiChat";
 import { AiMessage } from "./aiMessage";
@@ -12,7 +11,8 @@ interface MessageListProps {
   waiting: UserMessageData | null;
 }
 
-export const MessageList: FC<MessageListProps> = ({ messages, waiting }) => {
+/** Typing the next message renders the page again, and long chats are many cards */
+export const MessageList = memo(({ messages, waiting }: MessageListProps) => {
   const { t } = useTranslation("ai");
   const lastId = waiting?.id ?? messages.at(-1)?.id;
   useEffect(() => {
@@ -36,4 +36,4 @@ export const MessageList: FC<MessageListProps> = ({ messages, waiting }) => {
       )}
     </div>
   );
-};
+});

@@ -4,6 +4,7 @@ import type { PartsBefore } from "./recipeGroups";
 import { difficultyLevels, difficultyRanges } from "@risu/shared/recipe";
 import { z } from "zod";
 import { aiRecipeSchema, fromAiRecipe } from "./aiRecipe";
+import { orStored } from "./values";
 
 const stepGroupSchema = aiRecipeSchema.shape.stepGroups.element;
 const stepSchema = stepGroupSchema.shape.steps.element;
@@ -67,6 +68,8 @@ export function changedRecipe(recipe: RecipeInput, shown: ShownRecipe, answer: A
   return changed && {
     ...recipe,
     ...changed,
+    description: orStored(changed.description, recipe.description),
+    note: orStored(changed.note, recipe.note),
     language: changed.language ?? recipe.language,
     rating: recipe.rating,
     sources: recipe.sources,

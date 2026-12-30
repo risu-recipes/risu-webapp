@@ -44,6 +44,20 @@ describe("changedRecipe", () => {
     expect(change(() => {})).toEqual(recipe);
   });
 
+  it("keeps the spaces around texts the AI did not change", () => {
+    const spaced: RecipeInput = {
+      ...recipe,
+      description: "Quick.\n",
+      note: " Mild ",
+      ingredientCategories: [{ name: "", ingredients: [{ id: "ing-1", name: "Pork ", amount: 450, unit: "g ", info: " fat", food: "pork" }] }],
+      stepCategories: [{ name: "", steps: [{ id: "step-1", text: "Fry.\n", ingredientRefs: ["ing-1"] }] }],
+    };
+    const shown = showRecipe(spaced, categories);
+    const { ingredientGroups, stepGroups, ...facts } = shown.recipe;
+    const trimmed = { ...facts, description: "Quick.", note: "Mild", ingredientGroups: [{ name: "", ingredients: [{ ...ingredientGroups[0]!.ingredients[0]!, name: "Pork", unit: "g", note: "fat" }] }], stepGroups: [{ name: "", steps: [{ ...stepGroups[0]!.steps[0]!, text: "Fry." }] }] };
+    expect(changedRecipe(spaced, shown, trimmed, categories)).toEqual(spaced);
+  });
+
   it("keeps ids, so pictures stay with their steps, and drops what belonged to the old text", () => {
     const changed = change(({ ingredientGroups: [group], stepGroups: [steps] }) => {
       Object.assign(group!.ingredients[0]!, { name: "Tofu", amount: 400 });

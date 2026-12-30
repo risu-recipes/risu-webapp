@@ -1,6 +1,6 @@
 import type { FC } from "react";
 import type { Imported } from "../useImportedRecipe";
-import type { ChatOrigin } from "./useSavePreview";
+import type { ChatOrigin } from "@/utils/aiChat/aiChat";
 import { Button } from "@heroui/react";
 import { useTranslation } from "react-i18next";
 import { LeaveDialog } from "@/components/dialogs/discardDialog/leaveDialog";

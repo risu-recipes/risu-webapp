@@ -1,5 +1,6 @@
 import type { FormGuard } from "@/hooks/useFormGuard";
 import type { RecipeDraft } from "@/models/recipe";
+import type { ChatOrigin } from "@/utils/aiChat/aiChat";
 import { toast } from "@heroui/react";
 import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
@@ -12,13 +13,6 @@ import { storeRecipe } from "@/pages/addRecipe/utils/storeRecipe";
 import { validateRecipe } from "@/pages/addRecipe/utils/validateRecipe";
 import { generateId } from "@/utils/idUtils";
 import { photoFailureMessage } from "@/utils/photos/photoFailure";
-
-/** The recipe is kept in the AI chat, so leaving the preview loses nothing */
-export interface ChatOrigin {
-  /** The same for each way to save it, so it is saved once */
-  createId: string;
-  onSaved: (recipeId: string) => Promise<void>;
-}
 
 interface SavePreviewInput {
   recipe: RecipeDraft;

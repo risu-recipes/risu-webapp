@@ -45,18 +45,21 @@ interface RecipeEditorInput {
   baseUpdatedAt?: string;
   /** From "Export & import" in settings; read once */
   startInJson?: boolean;
+  /** Read once */
+  createId?: string;
+  onSaved?: (recipeId: string) => Promise<void>;
 }
 
 /**
  * `recipe`: form contents. `withoutBlanks`: minus the blank line, saved and shown as JSON. `draft`: plus open
  * sheet changes, for unsaved state and backup.
  */
-export function useRecipeEditor({ recipeId, initialRecipe, draft: givenDraft, cover, draftId, savedPictures, baseUpdatedAt, startInJson = false }: RecipeEditorInput) {
+export function useRecipeEditor({ recipeId, initialRecipe, draft: givenDraft, cover, draftId, savedPictures, baseUpdatedAt, startInJson = false, createId: givenCreateId, onSaved }: RecipeEditorInput) {
   const allCategories = useCategories();
   const [initialText] = useState(() => comparableRecipe(initialRecipe));
   const [recipe, setRecipe] = useState<RecipeDraft>(givenDraft ?? initialRecipe);
   /** So a save whose answer got lost is not repeated */
-  const [createId, setCreateId] = useState(generateId);
+  const [createId, setCreateId] = useState(() => givenCreateId ?? generateId());
   /**
    * The backup this form was filled from; saving the form removes it. A backup restored earlier was replaced
    * unsaved, so it stays.
@@ -90,7 +93,9 @@ export function useRecipeEditor({ recipeId, initialRecipe, draft: givenDraft, co
     remove: (stepId) => removeStepPicture(stepId, savedPictures.stepPictureIds.includes(stepId)),
   }), [stepPictureChanges, pickStepPicture, removeStepPicture, savedPictures]);
 
-  const { problems, clearProblems, isCompressing, isSaving, isSavedRef, save, conflict, base, setBase } = useSaveRecipe({ recipeId, createId, recipe: withoutBlanks, baseUpdatedAt, restoredId, photo, stepPictures, pictures, leaveGuard });
+  // Another draft restored into a new recipe is not what `onSaved` waits for
+  const isGivenRecipe = recipeId !== undefined || createId === givenCreateId;
+  const { problems, clearProblems, isCompressing, isSaving, isSavedRef, save, conflict, base, setBase } = useSaveRecipe({ recipeId, createId, recipe: withoutBlanks, baseUpdatedAt, restoredId, photo, stepPictures, pictures, leaveGuard, onSaved: isGivenRecipe ? onSaved : undefined });
 
   // Read on unmount: a saved draft needs no backup
   const isDirtyRef = useRef(isDirty);

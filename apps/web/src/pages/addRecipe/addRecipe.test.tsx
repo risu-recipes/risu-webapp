@@ -1,15 +1,17 @@
 import type { Recipe } from "@/models/recipe";
-import { act, render, screen, waitFor, within } from "@testing-library/react";
+import { act, render, renderHook, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { createMemoryRouter, createRoutesFromElements, Link, Outlet, Route, RouterProvider } from "react-router";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { ApiRequestError } from "@/api/client";
 import { makeCategory, makeRecipe } from "@/test/recipeFixtures";
 import { dragWithKeyboard, stubSortableLayout } from "@/test/sortableLayout";
+import { clearChat, sendToAi, useChat } from "@/utils/aiChat/chatStore";
 import { AddRecipe } from "./addRecipe";
 
 const mocks = vi.hoisted(() => ({
   useRecipe: vi.fn(),
+  chatWithAi: vi.fn(),
   createRecipe: vi.fn(),
   importRecipeFromUrl: vi.fn(),
   updateRecipe: vi.fn(),
@@ -30,6 +32,7 @@ vi.mock("@/hooks/useCategories", () => ({
   useCategories: () => [makeCategory({ id: "c1", name: "Dinner" }), makeCategory({ id: "c2", name: "Lunch" })],
 }));
 vi.mock("@/api/recipes", () => ({ importRecipeFromUrl: mocks.importRecipeFromUrl, createRecipe: mocks.createRecipe, updateRecipe: mocks.updateRecipe, getRecipe: mocks.getRecipe }));
+vi.mock("@/api/ai", () => ({ chatWithAi: mocks.chatWithAi }));
 vi.mock("@/api/images", () => ({
   putCover: mocks.putCover,
   deleteCover: mocks.deleteCover,
@@ -60,7 +63,7 @@ const curry = makeRecipe({
 });
 
 /** Needs a data router, for the navigation guard */
-const renderEditor = (path: string) => {
+const renderEditor = (path: string | { pathname: string; state: unknown }) => {
   const router = createMemoryRouter(
     createRoutesFromElements(
       <Route element={<><Link to="/recipe/other">Other recipe</Link><Outlet /></>}>
@@ -202,6 +205,22 @@ describe("recipe editor", () => {
       expect(await screen.findByRole("heading", { name: "Not found" })).toBeTruthy();
       expect(screen.queryByRole("button", { name: "Open as a new recipe" })).toBeNull();
     });
+  });
+
+  it("goes on with the changes of the AI chat, which then knows that they are saved", async () => {
+    act(() => clearChat());
+    mocks.chatWithAi.mockResolvedValue({ text: "", found: [], recipe: { content: { ...curry, title: "Mild curry" }, isNew: true } });
+    await act(() => sendToAi("Milder"));
+    const chat = renderHook(() => useChat()).result;
+    loaded(curry);
+    mocks.getRecipe.mockResolvedValue(curry);
+    renderEditor({ pathname: "/edit/r1", state: { changed: { messageId: chat.current.messages[1]!.id, recipe: { ...curry, title: "Mild curry" }, baseUpdatedAt: "2026-01-01T00:00:00.000Z" } } });
+    expect(screen.getByDisplayValue("Mild curry")).toBeTruthy();
+    await userEvent.click(screen.getByRole("button", { name: "Save recipe" }));
+    await screen.findByText("Recipe page");
+    expect(mocks.updateRecipe).toHaveBeenCalledWith("r1", expect.objectContaining({ title: "Mild curry" }), "2026-01-01T00:00:00.000Z");
+    expect(chat.current.messages[1]).toMatchObject({ recipe: { saved: { id: "r1" } } });
+    act(() => clearChat());
   });
 
   describe("when the recipe changed somewhere else since it was opened", () => {

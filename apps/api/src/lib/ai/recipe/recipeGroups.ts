@@ -2,7 +2,7 @@ import type { Ingredient, Step } from "@risu/shared/recipe";
 import type { ImportedRecipeJson } from "../../imports/parsing/toRecipeJson";
 import type { AiRecipe } from "./aiRecipe";
 import { recipeLimits } from "@risu/shared/recipe";
-import { clip, positive } from "./values";
+import { clip, orStored, positive } from "./values";
 
 /** The parts before a change, by the ids the AI knows them by. They keep what the AI does not see */
 export interface PartsBefore {
@@ -33,13 +33,13 @@ export function groupsOf(recipe: ReadableGroups, before?: PartsBefore): Groups {
     const old = isRepeated ? undefined : before?.ingredients.get(ingredient.id);
     const id = old?.id ?? newId("ing", ingredientIds.size + 1);
     ingredientIds.set(isRepeated ? `${ingredient.id}#${id}` : ingredient.id, id);
-    const name = clip(ingredient.name, recipeLimits.ingredientName);
-    const info = clip(ingredient.note, recipeLimits.ingredientInfo);
+    const name = orStored(clip(ingredient.name, recipeLimits.ingredientName), old?.name);
+    const info = orStored(clip(ingredient.note, recipeLimits.ingredientInfo), old?.info);
     return {
       id,
       name,
       amount: positive(ingredient.amount),
-      unit: clip(ingredient.unit, recipeLimits.unit),
+      unit: orStored(clip(ingredient.unit, recipeLimits.unit), old?.unit),
       ...(ingredient.scales ? {} : { scales: false }),
       ...(info ? { info } : {}),
       ...(old?.food !== undefined && old.name === name ? { food: old.food } : {}),
@@ -51,7 +51,7 @@ export function groupsOf(recipe: ReadableGroups, before?: PartsBefore): Groups {
     const old = found && !stepIds.has(found.id) ? found : undefined;
     const id = old?.id ?? newId("step", stepIds.size + 1);
     stepIds.add(id);
-    const text = clip(step.text, recipeLimits.stepText);
+    const text = orStored(clip(step.text, recipeLimits.stepText), old?.text);
     return {
       id,
       text,

@@ -10,7 +10,10 @@ export interface ChatInput extends AiChatInput {
   files: AiPart[];
 }
 
-const jsonField = z.string().transform((text, issues) => {
+/** Room for a long talk and a very long recipe, but not for the megabytes that photos may have */
+const maxChatLength = 1_000_000;
+
+const jsonField = z.string().max(maxChatLength, { abort: true }).transform((text, issues) => {
   try {
     return JSON.parse(text) as unknown;
   } catch {
