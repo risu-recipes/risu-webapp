@@ -167,7 +167,7 @@ export function addFoodSpelling(ctx: NotifyCtx, actorId: string, id: string, lan
   return updateFood(ctx, actorId, id, { ...rest, names: { ...food.names, [language]: { ...names, spellings: [...names.spellings, spelling] } } });
 }
 
-/** Built-ins are only marked deleted; own foods cannot come back, so their children lose the parent */
+/** Built-ins are only marked deleted; own foods cannot come back, so their children lose the parent and keep what they contained */
 export function deleteFood(ctx: NotifyCtx, actorId: string, id: string): void {
   const catalog = getCatalog(ctx);
   const entry = entryOf(catalog, id);
@@ -177,7 +177,8 @@ export function deleteFood(ctx: NotifyCtx, actorId: string, id: string): void {
       tx.delete(foods).where(eq(foods.id, id)).run();
       // Built-in foods never name an own food as parent
       for (const { food } of catalog.all.filter((child) => child.food.parent === id && child.status !== "builtIn")) {
-        tx.update(foods).set({ data: { ...food, parent: null }, updatedAt: now }).where(eq(foods.id, food.id)).run();
+        const contains = ownContents(catalog.containsOf(food.id), builtInOf(catalog, food.id));
+        tx.update(foods).set({ data: { ...food, parent: null, contains }, updatedAt: now }).where(eq(foods.id, food.id)).run();
       }
     });
   } else {

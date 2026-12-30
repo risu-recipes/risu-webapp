@@ -152,6 +152,15 @@ describe("the admin's food tools", () => {
     expect(items.map((item) => item.id)).toEqual([created.food.id]);
   });
 
+  it("creates a food with what it contains, none of it, or not checked yet", async () => {
+    const { secret } = await mcp.setupAdmin();
+    const containsOf = async (name: string, contains?: string[]) => (await mcp.toolData<{ food: { contains: string[] | null } }>(secret, "create_food", { names: { en: { name } }, aisle: "pantry", contains })).food.contains;
+    expect(await containsOf("Zzyzx cream", ["milk", "gluten"])).toEqual(["gluten", "milk"]);
+    expect(await containsOf("Zzyzx water", [])).toEqual([]);
+    expect(await containsOf("Zzyzx paste")).toBeNull();
+    expect(await mcp.toolError(secret, "create_food", { names: { en: { name: "Zzyzx" } }, aisle: "pantry", contains: ["zzyzx"] })).toContain("contains");
+  });
+
   it("refuses a food without a name, and writes without admin:write", async () => {
     const { secret, admin } = await mcp.setupAdmin();
     expect(await mcp.toolError(secret, "create_food", { names: {}, aisle: "pantry" })).toContain("A food needs a name");

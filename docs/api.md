@@ -534,7 +534,7 @@ with:
   food is not checked yet.
 - `uses` counts the recipes linked to the food (public ones, and private ones once at least three people use the food).
 
-It sends an `ETag`; ask again with `If-None-Match` for a `304`. As gzip it has about 50 KB instead of 290 KB.
+It sends an `ETag`; ask again with `If-None-Match` for a `304`. As gzip it has about 55 KB instead of 315 KB.
 
 #### What foods contain
 

@@ -38,10 +38,10 @@ export const Foods: FC = () => {
         options={foodListFilters.map((id) => ({ id, label: counts ? t(`list.filterCount.${id}`, { count: counts[id] }) : t(`list.filter.${id}`) }))}
       />
 
-      {counts && unmatched !== undefined && (
+      {counts && (
         <Card className="list-card">
           <ListBox aria-label={t("list.toDo")}>
-            <SettingsRow id="unmatched" href="/admin/foods/unmatched" icon={<SearchX />} title={t("list.unmatched", { count: unmatched })} description={t("list.unmatchedDescription")} />
+            {unmatched !== undefined && <SettingsRow id="unmatched" href="/admin/foods/unmatched" icon={<SearchX />} title={t("list.unmatched", { count: unmatched })} description={t("list.unmatchedDescription")} />}
             <SettingsRow id="unchecked" href="/admin/foods/unchecked" icon={<SquareCheckBig />} title={t("list.unchecked", { count: counts.unchecked })} description={t("list.uncheckedDescription")} />
           </ListBox>
         </Card>

@@ -85,6 +85,13 @@ describe("foods", () => {
     expect(mocks.getUnmatchedFoodNameCount).toHaveBeenCalledTimes(1);
   });
 
+  it("still links to the foods not checked when the names without a food cannot be counted", async () => {
+    mocks.getUnmatchedFoodNameCount.mockRejectedValue(new Error("offline"));
+    renderFoods();
+    expect(await screen.findByRole("option", { name: /Not checked yet · 4 foods/ })).toBeTruthy();
+    expect(screen.queryByRole("option", { name: /Not matched yet/ })).toBeNull();
+  });
+
   it("counts the filters in German too", async () => {
     await i18n.changeLanguage("de");
     renderFoods();

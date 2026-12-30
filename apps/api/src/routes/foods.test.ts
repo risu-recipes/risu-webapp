@@ -403,6 +403,18 @@ describe("admin foods", () => {
     expect((await putFood(shown.food, { keepsDays: 5 })).status).toBe(200);
   });
 
+  it("keep what the foods below a deleted own food contain, and let a built-in one still follow the built-in list", async () => {
+    const { food: parent } = await createOwn({ en: { name: "Zzyzx root" } });
+    await putFood(parent!, { contains: ["milk"] });
+    const { food: child } = await createOwn({ en: { name: unknownName } }, parent!.id);
+    const builtInChild = builtInFoods().foods.find((food) => food.parent === null && food.contains?.length && !builtInFoods().foods.some((other) => other.parent === food.id))!;
+    expect((await putFood(builtInChild, { parent: parent!.id })).status).toBe(200);
+    expect((await call(app, admin, `/admin/foods/${parent!.id}`, { method: "DELETE" })).status).toBe(204);
+    const stored = (id: string) => test.ctx.db.select().from(foodRows).where(eq(foodRows.id, id)).get()!.data!;
+    expect(stored(child!.id)).toMatchObject({ parent: null, contains: ["milk"] });
+    expect(stored(builtInChild.id)).toMatchObject({ parent: null, contains: null });
+  });
+
   it("refuse a parent that makes a food or the foods below it more than two levels deep, or a cycle", async () => {
     const { food: top } = await createOwn({ en: { name: "Zzyzx top" } });
     const { food: middle } = await createOwn({ en: { name: "Zzyzx middle" } }, top!.id);

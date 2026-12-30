@@ -26,6 +26,8 @@ These choices were made on purpose. Each one comes with its reason. If one chang
   an update, or a cached server response, would be worse than not having one.
 - **TheMealDB is only queried for foods in the food list,** never for text somebody typed. The server keeps no copies of
   its pictures, because its terms do not allow collecting them.
+- **A food contains what the usual product is made of,** not what one kind of it might. Filled pasta and stock can be
+  bought with or without meat, so they suit vegetarians. The app does not remind anybody to read the packaging.
 - **Every open tab keeps a connection for live updates.** Without HTTPS a browser allows six per server, so the seventh
   tab does not load. HTTP/2 has no such limit (see the reverse proxy section in [self-hosting.md](self-hosting.md)).
 - **Pictures are uploaded, never linked.** A picture on another site tells that site who looks at the recipe, and it
