@@ -171,16 +171,9 @@ export function longestUnusedFirst(candidates: readonly Candidate[], planned: re
   return keyed.sort((a, b) => compare(a.lastUsed, b.lastUsed) || compare(a.mixed, b.mixed)).map((entry) => entry.candidate);
 }
 
-/** Discover has far more recipes than most people save. One side is drawn first, so the saved ones keep half of the chance */
-function drawSide<T extends { candidate: Candidate }>(pool: readonly T[], random: () => number): readonly T[] {
-  const unsaved = pool.filter(({ candidate }) => candidate.isUnsaved);
-  if (unsaved.length === 0 || unsaved.length === pool.length) return pool;
-  return random() < 0.5 ? unsaved : pool.filter(({ candidate }) => !candidate.isUnsaved);
-}
-
 /** Random from `slotPool`, narrowed by `preferUsingUp` with `useUp`; null if nothing matches */
 export function pickForSlot(args: SlotPoolArgs & { random: () => number; useUp?: FillUseUp }): { recipeId: string; candidate: Candidate; rule: FillRule } | null {
-  const pool = drawSide(slotPool(args), args.random);
+  const pool = slotPool(args);
   const preferred = args.useUp ? preferUsingUp(pool, args.date, args.planned, args.useUp) : pool;
   return preferred.length === 0 ? null : preferred[Math.floor(args.random() * preferred.length)];
 }
