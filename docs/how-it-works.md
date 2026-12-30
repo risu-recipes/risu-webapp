@@ -132,9 +132,9 @@ Recipes and collections have one of three visibilities. New ones are private.
   instructions to copy into any AI chat and takes its answer. Many
   recipes can also be imported at once from a file of another app or another Risu server. Those are saved as private.
 - **AI chat:** people with AI can ask for a new recipe, find one in their library or have a recipe changed ("Edit with
-  AI" in its actions). Nothing changes without a tap: a new recipe is saved from its card, and changes show the old and
-  the new values first. Somebody else's recipe is only ever saved as a copy. If the recipe changed since, saving asks to
-  look at it again. The provider gets the messages, the recipe in question and, when somebody asks for their own recipes,
+  AI" in its actions). Nothing changes without a tap: a new recipe is saved from its card or opens in the editor first,
+  and changes show the old and the new values first. Somebody else's recipe is only ever saved as a copy. If the recipe
+  changed since, saving asks to look at it again. The provider gets the messages, the recipe in question and, when somebody asks for their own recipes,
   titles and facts of those that match. The chat stays on the device and is gone after signing out; the server keeps
   nothing of it.
 - **Filling the plan with AI:** from "Fill" in the meal plan or in the AI chat, for up to 14 days from today. The AI

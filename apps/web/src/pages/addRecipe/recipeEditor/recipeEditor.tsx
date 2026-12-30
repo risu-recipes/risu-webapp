@@ -40,7 +40,7 @@ interface RecipeEditorProps {
   draft?: RecipeDraft;
   /** Set as the photo, like one picked in the form. Read once. */
   cover?: File;
-  /** What an AI made up in `draft` */
+  /** What an AI made up in `draft`; only for one read on `/add-recipe/ai` */
   estimated?: AiEstimate[];
   /** Removed once the recipe is saved */
   draftId?: string;
@@ -55,7 +55,7 @@ interface RecipeEditorProps {
   onSaved?: (recipeId: string) => Promise<void>;
 }
 
-export const RecipeEditor: FC<RecipeEditorProps> = ({ recipeId, initialRecipe, draft, cover, estimated = [], draftId, savedPictures = noPictures, baseUpdatedAt, startInJson, createId, onSaved }) => {
+export const RecipeEditor: FC<RecipeEditorProps> = ({ recipeId, initialRecipe, draft, cover, estimated, draftId, savedPictures = noPictures, baseUpdatedAt, startInJson, createId, onSaved }) => {
   const { t } = useTranslation("editor");
   const editor = useRecipeEditor({ recipeId, initialRecipe, draft, cover, draftId, savedPictures, baseUpdatedAt, startInJson, createId, onSaved });
   const { recipe, update, photo, json, problems } = editor;
@@ -112,13 +112,14 @@ export const RecipeEditor: FC<RecipeEditorProps> = ({ recipeId, initialRecipe, d
         <Content narrow>
           {editor.isText
             ? <JsonText value={json} onChange={editor.changeJson} error={editor.jsonError} />
-            : <ImportView onImportUrl={editor.importFromUrl} onImportText={editor.importText} onEditJson={editor.editJson} canUseAi={!recipeId} />}
+            // The offered page is the one that shows this editor, so it would not open
+            : <ImportView onImportUrl={editor.importFromUrl} onImportText={editor.importText} onEditJson={editor.editJson} canUseAi={!recipeId && !estimated} />}
         </Content>
       )}
       <Form id={FORM_ID} validationBehavior="aria" onSubmit={editor.save} inert={editor.isSaving} className={isJsonView ? "hidden" : "contents"}>
         <Content narrow>
           {problems.length > 0 && <ProblemsAlert problems={problems} />}
-          {estimated.length > 0 && <EstimatedNotice estimated={estimated} />}
+          {!!estimated?.length && !editor.isReplaced && <EstimatedNotice estimated={estimated} />}
           {editor.imported && (
             <ImportAlerts imported={editor.imported} recipe={recipe} allCategories={allCategories} />
           )}

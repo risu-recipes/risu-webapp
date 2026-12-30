@@ -9,6 +9,7 @@ import { ImportWithAi } from "./importWithAi";
 const mocks = vi.hoisted(() => ({
   getAi: vi.fn(),
   importWithAi: vi.fn(),
+  importRecipeFromUrl: vi.fn(),
   createRecipe: vi.fn(),
   putCover: vi.fn(),
   listCategories: vi.fn(),
@@ -21,7 +22,7 @@ const mocks = vi.hoisted(() => ({
 
 vi.mock("@/contexts/authContext", () => ({ useAuth: () => ({ user: { id: "u1", units: "original" }, userLoggedIn: true, isLoading: false }) }));
 vi.mock("@/api/ai", () => ({ getAi: mocks.getAi, importWithAi: mocks.importWithAi }));
-vi.mock("@/api/recipes", () => ({ createRecipe: mocks.createRecipe }));
+vi.mock("@/api/recipes", () => ({ createRecipe: mocks.createRecipe, importRecipeFromUrl: mocks.importRecipeFromUrl }));
 vi.mock("@/api/images", () => ({ putCover: mocks.putCover }));
 vi.mock("@/api/categories", () => ({ listCategories: mocks.listCategories }));
 vi.mock("@/utils/photos/compressImage", () => ({ compressForReading: mocks.compressForReading, compressRecipePhoto: mocks.compressRecipePhoto }));
@@ -50,6 +51,10 @@ const save = () => userEvent.click(screen.getByRole("button", { name: "Save reci
 const describeDish = async (text = "Lentil soup") => {
   await userEvent.type(await textField(), text);
   await userEvent.click(submit());
+};
+const importLink = async () => {
+  await userEvent.click(screen.getByRole("button", { name: "Import recipe" }));
+  await userEvent.type(await screen.findByRole("textbox", { name: "Recipe link" }), "https://example.com/chili{Enter}");
 };
 const photo = (name = "page.jpg", type = "image/jpeg") => new File(["x"], name, { type });
 const chooseFiles = async (...files: File[]) => {
@@ -93,6 +98,27 @@ describe("import with AI", () => {
     renderPage();
     await describeDish();
     expect(await screen.findByText("Estimated by AI, as your source doesn't say: the times and the servings.")).toBeTruthy();
+  });
+
+  it("no longer says what was estimated once another recipe is imported in its place", async () => {
+    mocks.importWithAi.mockResolvedValue(answer({ estimated: ["times"] }));
+    mocks.importRecipeFromUrl.mockResolvedValue({ recipe: { ...soup, title: "Chili" }, cover: null });
+    renderPage();
+    await describeDish();
+    await screen.findByText(/Estimated by AI/);
+    await importLink();
+    await waitFor(() => expect(screen.getByLabelText<HTMLInputElement>("Title").value).toBe("Chili"));
+    expect(screen.queryByText(/Estimated by AI/)).toBeNull();
+  });
+
+  it("does not offer AI for a link in the editor, as that would lead to the same page", async () => {
+    mocks.importRecipeFromUrl.mockRejectedValue(new ApiRequestError(422, "no_recipe_found", "technical"));
+    renderPage();
+    await describeDish();
+    await title();
+    await importLink();
+    expect(await screen.findByRole("button", { name: "Import again" })).toBeTruthy();
+    expect(screen.queryByRole("button", { name: "Read the page with AI" })).toBeNull();
   });
 
   it("saves the picture of the page with the recipe", async () => {

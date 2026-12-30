@@ -31,16 +31,12 @@ export function createAiService({ log }: Pick<AppContext, "log">, deps: AiTransp
     async ask<T extends z.ZodType>(connection: AiConnection, model: string, question: Pick<AiQuestion, "system" | "messages">, answerSchema: T, signal?: AbortSignal): Promise<z.output<T>> {
       const adapter = adapters[connection.provider];
       const schema = jsonSchemaOf(answerSchema);
-      const details = { model, files: question.messages.flatMap(({ parts }) => parts).filter(({ type }) => type !== "text").length };
+      const parts = question.messages.flatMap((message) => message.parts);
+      const texts = parts.flatMap((part) => (part.type === "text" ? part.text : []));
+      const details = { model, files: parts.length - texts.length };
       const request = adapter.ask(connection, model, { ...question, schema });
       const plainRequest = adapter.mayRefuseSchema ? adapter.ask(connection, model, { ...question, schema, promptOnly: true }) : undefined;
-      const answer = await send(connection, adapter, request, { signal, details, plainRequest }).catch((error) => {
-        // Some refuse the format, but follow the schema in the text
-        if (plainRequest && error instanceof AiError && error.aiCode === "ai_model_refused") {
-          return send(connection, adapter, plainRequest, { signal, details });
-        }
-        throw error;
-      });
+      const answer = await send(connection, adapter, request, { signal, details, texts, plainRequest });
       try {
         return parseAnswer(answerSchema, read(() => adapter.readAnswer(answer)));
       } catch (error) {
