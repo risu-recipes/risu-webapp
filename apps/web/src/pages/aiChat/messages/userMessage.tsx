@@ -3,8 +3,9 @@ import type { UserMessage as UserMessageData } from "@/utils/aiChat/aiChat";
 import { Paperclip } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import { ChatRecipePhoto } from "../cards/chatRecipePhoto";
+import { SentPlanOptions } from "./sentPlanOptions";
 
-export const UserMessage: FC<{ message: UserMessageData }> = ({ message: { text, files, attached } }) => {
+export const UserMessage: FC<{ message: UserMessageData }> = ({ message: { text, files, attached, plan } }) => {
   const { t } = useTranslation("ai");
   return (
     <div className="flex flex-col items-end gap-2">
@@ -14,6 +15,7 @@ export const UserMessage: FC<{ message: UserMessageData }> = ({ message: { text,
           {attached.ownerName === null ? attached.content.title : t("chat.titleByOwner", { title: attached.content.title, name: attached.ownerName })}
         </p>
       )}
+      {plan && <SentPlanOptions request={plan} />}
       {files > 0 && (
         <p className="hint flex items-center gap-1.5">
           <Paperclip className="size-4" aria-hidden />

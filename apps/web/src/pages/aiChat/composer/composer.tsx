@@ -1,5 +1,6 @@
 import type { AiAvailability } from "@risu/shared/ai";
 import type { ChangeEvent, FC, KeyboardEvent, RefObject } from "react";
+import type { PlanOptionsState } from "../planOptions/usePlanOptions";
 import { Button, TextArea, TextField } from "@heroui/react";
 import { aiImportLimits } from "@risu/shared/ai";
 import { ArrowUp, Plus, Square } from "lucide-react";
@@ -11,25 +12,31 @@ import { usePickedFiles } from "@/pages/importWithAi/aiForm/usePickedFiles";
 import { attachToChat, sendToAi, setChatText, stopAi, useChat } from "@/utils/aiChat/chatStore";
 import { AttachedFiles } from "./attachedFiles";
 import { AttachedRecipeChip } from "./attachedRecipeChip";
+import { placeholderOf } from "./placeholderOf";
 
 interface ComposerProps {
   ai: Extract<AiAvailability, { available: true }>;
   filesRef: RefObject<HTMLInputElement | null>;
+  /** While its options are shown */
+  planning?: Pick<PlanOptionsState, "request" | "canSend" | "setFromScratch">;
   isUsedUp: boolean;
 }
 
-export const Composer: FC<ComposerProps> = ({ ai, filesRef, isUsedUp }) => {
+export const Composer: FC<ComposerProps> = ({ ai, filesRef, planning, isUsedUp }) => {
   const { t } = useTranslation("ai");
   const { messages, attached, waiting, text } = useChat();
   const { files, add, remove, clear } = usePickedFiles();
-  const last = messages.at(-1);
-  const isChanging = last?.role === "assistant" && last.recipe?.of !== undefined;
-  const placeholder = t(attached ? "chat.whatToChange" : isChanging ? "chat.changeMore" : messages.length > 0 ? "chat.reply" : "chat.ask");
-  const canSend = !waiting && !isUsedUp && (text.trim() !== "" || files.length > 0);
+  const placeholder = t(planning ? "chat.plan.wishes" : placeholderOf(messages, attached !== null));
+  const canSend = !waiting && !isUsedUp && (planning ? planning.canSend : text.trim() !== "" || files.length > 0);
 
   const send = async () => {
     if (!canSend) return;
-    const isAnswered = await sendToAi(text, { count: files.length, load: () => filesToSend(files.map(({ file }) => file)) });
+    if (planning) {
+      // Not remembered, as it replaces meals
+      if (await sendToAi(text, { plan: planning.request ?? undefined })) planning.setFromScratch(false);
+      return;
+    }
+    const isAnswered = await sendToAi(text, { files: { count: files.length, load: () => filesToSend(files.map(({ file }) => file)) } });
     // Otherwise they stay, to try again
     if (isAnswered) clear();
   };
@@ -52,9 +59,9 @@ export const Composer: FC<ComposerProps> = ({ ai, filesRef, isUsedUp }) => {
     <ActionFooter>
       <div className="flex min-w-0 flex-1 flex-col gap-3">
         {attached && <AttachedRecipeChip recipe={attached} onRemove={() => attachToChat(null)} />}
-        {files.length > 0 && !waiting && <AttachedFiles files={files} onRemove={remove} />}
+        {files.length > 0 && !waiting && !planning && <AttachedFiles files={files} onRemove={remove} />}
         <div className="flex items-end gap-2">
-          {ai.readsImages && (
+          {ai.readsImages && !planning && (
             <>
               <Button isIconOnly variant="secondary" aria-label={t(ai.readsPdf ? "chat.addFile" : "chat.addPhoto")} isDisabled={waiting !== null} onPress={() => filesRef.current?.click()}>
                 <Plus />

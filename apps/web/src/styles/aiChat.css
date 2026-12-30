@@ -8,6 +8,15 @@
     @apply bg-default rounded-control flex items-center gap-3 p-2;
   }
 
+  .chat-plan-options {
+    @apply divide-separator gap-0 divide-y p-0;
+  }
+
+  /* What a suggested meal takes out of the plan. */
+  .chat-plan-replaces {
+    @apply text-accent-ink;
+  }
+
   /* One line that grows with a longer message, up to about six. */
   .chat-input {
     @apply max-h-40 min-h-10 resize-none;

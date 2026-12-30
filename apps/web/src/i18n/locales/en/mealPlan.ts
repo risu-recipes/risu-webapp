@@ -114,6 +114,8 @@ const mealPlan = {
     hint: "Your own entries stay as they are. Regenerate also replaces what the rules filled before, unless you edited or moved it.",
     fillEmpty: "Fill empty slots",
     regenerate: "Regenerate",
+    withAi: "Fill with AI",
+    withAiHint: "Say what you feel like this week",
   },
   list: {
     title: "Add to shopping list",

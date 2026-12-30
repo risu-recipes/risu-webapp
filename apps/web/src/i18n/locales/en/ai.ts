@@ -79,9 +79,10 @@ const ai = {
     question: "What are you cooking?",
     start: {
       photo: "Turn a photo into a recipe",
-      /** Both are sent to the AI as they are */
+      /** Sent to the AI as it is */
       invent: "Invent something with leek",
-      search: "Which of my recipes are quick?",
+      /** Opens the options for the meal plan */
+      plan: "Plan my week",
     },
     message: "Message",
     ask: "Ask or describe",
@@ -122,6 +123,50 @@ const ai = {
     changedElsewhere: "The recipe has changed in the meantime. Open it and choose Edit with AI again.",
     /** In the actions of a recipe */
     editRecipe: "Edit with AI",
+    plan: {
+      title: "Fill the plan",
+      days: "Days",
+      /** `day` is like "Wed 16" */
+      from: "From today, {{day}}",
+      meals: "Meals",
+      rules: "Follow my rules",
+      rulesOff: "Extra diets and allergies in your rules are not checked. Everyone's own still are.",
+      discover: "Include Discover",
+      scratch: "Start from scratch",
+      onlyEmpty: "Off: only empty slots are filled.",
+      replaces_zero: "Nothing is planned on these days yet.",
+      replaces_one: "Replaces the {{count}} meal already planned.",
+      replaces_other: "Replaces the {{count}} meals already planned.",
+      wishes: "Any wishes? (optional)",
+      change: "Change something",
+      close: "Close",
+      /** The options above a sent message, joined with dots */
+      sent: {
+        scratch: "From scratch",
+        days_one: "{{count}} day",
+        days_other: "{{count}} days",
+        meals_one: "{{count}} meal",
+        meals_other: "{{count}} meals",
+        rules: "rules",
+        discover: "Discover",
+      },
+      replacing: "replaces {{title}}",
+      /** For screen readers: shows another recipe for a meal */
+      swap: "Another recipe instead of {{title}}",
+      unfilled_one: "Nothing suitable was found for {{count}} meal.",
+      unfilled_other: "Nothing suitable was found for {{count}} meals.",
+      add_one: "Add {{count}} meal to plan",
+      add_other: "Add {{count}} meals to plan",
+      added_one: "Added {{count}} meal",
+      added_other: "Added {{count}} meals",
+      /** Behind the text above */
+      skipped_one: "{{count}} was skipped, as the plan or the recipe changed.",
+      skipped_other: "{{count}} were skipped, as the plan or the recipes changed.",
+      nothingAdded: "The plan or the recipes have changed. Ask for new suggestions.",
+      addFailed: "Could not add the meals.",
+      undoFailed: "Could not bring the old plan back.",
+      open: "Open meal plan",
+    },
     changes: {
       details: "Details",
       ingredients: "Ingredients",

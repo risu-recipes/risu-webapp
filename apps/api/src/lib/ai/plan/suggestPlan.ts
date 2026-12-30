@@ -23,6 +23,7 @@ import { fillRulesOf, loadCandidates, needsInPlan, readableIds } from "../../mea
 import { readerFor } from "../../permissions/reader";
 import { refOf } from "../../recipes/recipeRef";
 import { countedAsOne } from "../access";
+import { textPart, turnsBefore } from "../talk";
 import { checkedPlan } from "./checkedPlan";
 import { offeredRecipes } from "./offeredRecipes";
 import { planAnswerSchema, planPart, planSystemPrompt } from "./planPrompt";
@@ -33,12 +34,8 @@ const maxTextLength = 2000;
 
 /** The talk so far, with everything about the plan in the last message */
 function toMessages(messages: AiPlanInput["messages"], part: string): AiMessage[] {
-  const talk = messages.slice(Math.max(0, messages.findIndex(({ role }) => role === "user")));
-  const last = talk.at(-1)?.text || "Fill these meals.";
-  return [
-    ...talk.slice(0, -1).filter(({ text }) => text).map(({ role, text }): AiMessage => ({ role, parts: [{ type: "text", text }] })),
-    { role: "user", parts: [{ type: "text", text: part }, { type: "text", text: last }] },
-  ];
+  const last = messages.at(-1)?.text || "Fill these meals.";
+  return [...turnsBefore(messages, { user: "Fill these meals.", assistant: "(meals)" }), { role: "user", parts: [textPart(part), textPart(last)] }];
 }
 
 /** Everything the AI may choose from, and what it is told about it */

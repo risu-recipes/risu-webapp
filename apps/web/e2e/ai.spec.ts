@@ -103,3 +103,45 @@ test("the AI writes a recipe in the chat and changes it", async ({ page }) => {
     await api.delete(`/api/v1/recipes/${new URL(page.url()).pathname.split("/")[2]}`);
   });
 });
+
+test("the AI fills the meal plan, and undo brings the old plan back", async ({ page }) => {
+  const api = await adminApi();
+  const settings = { provider: "custom", address: ai.address, model: "test-model", enabled: true };
+  expect((await api.put("/api/v1/admin/ai", { data: settings })).ok()).toBe(true);
+  const titles = ["Spinach omelette", "Tomato soup"];
+  const ids: string[] = [];
+  for (const title of titles) ids.push(((await (await api.post("/api/v1/recipes", { data: { title, language: "en" } })).json()) as { id: string }).id);
+  await signInThroughUi(page, admin.email, admin.password);
+
+  await test.step("the options are sent with a wish", async () => {
+    await page.goto("/meal-plan");
+    await page.getByRole("button", { name: "Fill", exact: true }).click();
+    await page.getByRole("option", { name: /Fill with AI/ }).click();
+    await expect(page.getByRole("heading", { name: "Fill the plan" })).toBeVisible();
+    for (const meal of ["Breakfast", "Lunch"]) await page.getByRole("button", { name: meal }).click();
+    await page.getByText("Follow my rules").click();
+    await expect(page.getByRole("switch", { name: "Follow my rules" })).not.toBeChecked();
+    ai.answers.push({ text: "The spinach goes first.", meals: [{ slot: 1, recipes: [1, 2] }] });
+    await page.getByRole("textbox", { name: "Message" }).fill("Use up the spinach");
+    await page.getByRole("button", { name: "Send" }).click();
+    await expect(page.getByText("The spinach goes first.")).toBeVisible();
+    for (const title of titles) expect(ai.questions.at(-1)).toContain(title);
+  });
+
+  await test.step("nothing is planned before the tap, and undo takes it back", async () => {
+    const planned = async () => ((await (await api.get("/api/v1/meal-plan?from=2020-01-01&to=2020-01-02")).json()) as { plan: { version: number; today: string } }).plan;
+    const { today } = await planned();
+    const titlesToday = async () => ((await (await api.get(`/api/v1/meal-plan?from=${today}&to=${today}`)).json()) as { entries: { title: string }[] }).entries.map(({ title }) => title);
+    const before = await titlesToday();
+    await page.getByRole("button", { name: /^Another recipe instead of/ }).click();
+    expect(await titlesToday()).toEqual(before);
+    await page.getByRole("button", { name: "Add 1 meal to plan" }).click();
+    await expect(page.getByRole("link", { name: "Open meal plan" })).toBeVisible();
+    expect(await titlesToday()).toHaveLength(before.length + 1);
+    await page.getByRole("button", { name: "Undo" }).click();
+    await expect(page.getByRole("button", { name: "Add 1 meal to plan" })).toBeVisible();
+    expect(await titlesToday()).toEqual(before);
+  });
+
+  for (const id of ids) await api.delete(`/api/v1/recipes/${id}`);
+});

@@ -43,6 +43,9 @@ These choices were made on purpose. Each one comes with its reason. If one chang
   has. Failed ones do not count; an answer without a recipe and a cancelled request do, as the provider was asked.
 - **The AI chat is kept only on the device,** with one chat at a time. It holds private questions and recipes, and a
   history on the server would be one more thing to protect, back up and delete.
+- **The AI chooses planned meals from a list of at most 250 recipes.** What the wishes name comes first, then what was
+  unused for longest. More would cost more and take longer. It names up to three recipes per meal, so swapping one needs
+  no further request.
 - **AI texts go into the normal checks.** Nothing an AI answers is saved without the person seeing it first.
 - **Pictures are uploaded, never linked.** A picture on another site tells that site who looks at the recipe, and it
   bypasses the permission check.

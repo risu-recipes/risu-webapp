@@ -5,6 +5,7 @@ import type { PlanSlot } from "./planSlots";
 import { aiPlanOptions } from "@risu/shared/ai";
 import { z } from "zod";
 import { languageNames } from "../recipe/recipeRules";
+import { taggedJson } from "../talk";
 
 export const planAnswerSchema = z.object({
   text: z.string(),
@@ -59,8 +60,6 @@ interface PlanPartArgs {
   current: ReadonlyMap<PlanSlot, Candidate>;
 }
 
-const tagged = (tag: string, value: unknown) => `<${tag}>\n${JSON.stringify(value)}\n</${tag}>`;
-
 /** Numbers instead of ids, so the answer is short and the AI cannot name anything else. Slots under the same rules share a group */
 export function planPart({ offered, texts, categoryNames, slots, staying, current }: PlanPartArgs): string {
   const numbers = new Map(offered.map((candidate, index) => [candidate, index + 1]));
@@ -83,10 +82,10 @@ export function planPart({ offered, texts, categoryNames, slots, staying, curren
     return candidate ? [{ slot: index + 1, recipe: numbers.get(candidate) }] : [];
   });
   return [
-    tagged("recipes", offered.map((candidate, index) => recipeLine(index + 1, candidate, texts.get(candidate.id) ?? { title: "", ingredients: [] }, categoryNames))),
-    tagged("groups", Object.fromEntries([...groups].map(([key, group]) => [names.get(key)!, group.size === offered.length ? "all" : [...group].sort((a, b) => a - b)]))),
-    tagged("slots", slots.map(toSlot)),
-    ...(staying.length > 0 ? [tagged("planned", staying)] : []),
-    ...(suggestion.length > 0 ? [tagged("suggestion", suggestion)] : []),
+    taggedJson("recipes", offered.map((candidate, index) => recipeLine(index + 1, candidate, texts.get(candidate.id) ?? { title: "", ingredients: [] }, categoryNames))),
+    taggedJson("groups", Object.fromEntries([...groups].map(([key, group]) => [names.get(key)!, group.size === offered.length ? "all" : [...group].sort((a, b) => a - b)]))),
+    taggedJson("slots", slots.map(toSlot)),
+    ...(staying.length > 0 ? [taggedJson("planned", staying)] : []),
+    ...(suggestion.length > 0 ? [taggedJson("suggestion", suggestion)] : []),
   ].join("\n");
 }

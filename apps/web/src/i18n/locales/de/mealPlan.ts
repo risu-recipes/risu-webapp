@@ -104,6 +104,8 @@ const mealPlan: Translation<typeof en> = {
     hint: "Deine eigenen Einträge bleiben, wie sie sind. Neu erzeugen ersetzt auch, was Regeln zuvor gefüllt haben, außer du hast es bearbeitet oder verschoben.",
     fillEmpty: "Leere Slots füllen",
     regenerate: "Neu erzeugen",
+    withAi: "Mit KI füllen",
+    withAiHint: "Sag, worauf du diese Woche Lust hast",
   },
   list: {
     title: "Auf die Einkaufsliste",
