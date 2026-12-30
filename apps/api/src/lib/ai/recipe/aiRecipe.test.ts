@@ -27,7 +27,7 @@ describe("fromAiRecipe", () => {
   it("names the page before the source the AI saw", () => {
     const recipe = aiRecipe({ source: "Grandma" });
     expect(fromAiRecipe(recipe, [])!.sources).toEqual([{ name: "Grandma", url: "" }]);
-    expect(fromAiRecipe(recipe, [], { url: "https://a.test/r", siteName: "A" })!.sources).toEqual([{ name: "A", url: "https://a.test/r" }]);
+    expect(fromAiRecipe(recipe, [], { page: { url: "https://a.test/r", siteName: "A" } })!.sources).toEqual([{ name: "A", url: "https://a.test/r" }]);
   });
 
   it("survives odd values: ids used twice, negative amounts, endless texts, unknown languages", () => {

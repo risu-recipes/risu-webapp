@@ -1,5 +1,6 @@
-import type { ImportedRecipeResult } from "./recipe";
+import type { ImportedRecipeResult, RecipeInput, RecipeSummary } from "./recipe";
 import { z } from "zod";
+import { recipeInputSchema } from "./recipe";
 import { idSchema } from "./schemaParts";
 
 /** `custom` is an own address that speaks the OpenAI format, such as Ollama */
@@ -97,3 +98,26 @@ export type AiEstimate = (typeof aiEstimates)[number];
 
 /** Nothing is saved. Without a recipe, `reason` is the AI's explanation in the person's language */
 export type AiImportResult = (ImportedRecipeResult & { estimated: AiEstimate[] }) | { recipe: null; reason: string };
+
+/** Messages the AI gets to see of a longer chat */
+export const aiChatMessages = 30;
+
+/** `POST /api/v1/ai/chat`, the field `chat` as JSON. The server keeps nothing, so each request brings the whole talk */
+export const aiChatSchema = z
+  .strictObject({
+    /** Files belong to the last one, which may then be empty */
+    messages: z.array(z.strictObject({ role: z.enum(["user", "assistant"]), text: z.string().trim().max(aiImportLimits.textLength) })).min(1).max(aiChatMessages),
+    /** What the talk is about right now: a stored recipe or the last draft, with the changes so far */
+    recipe: recipeInputSchema.optional(),
+  })
+  .refine(({ messages }) => messages.at(-1)?.role === "user", { path: ["messages"], message: "The last message must be from the user" });
+export type AiChatInput = z.output<typeof aiChatSchema>;
+
+/** Nothing is saved */
+export interface AiChatAnswer {
+  text: string;
+  /** `isNew` false: `recipe` of the request with changes, its ids kept */
+  recipe: { content: RecipeInput; isNew: boolean } | null;
+  /** Of the person's library */
+  found: RecipeSummary[];
+}

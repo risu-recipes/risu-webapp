@@ -1,6 +1,7 @@
 import type { AiAvailability } from "@risu/shared/ai";
 import type { z } from "zod";
 import type { AppContext, DbConfigCtx } from "../../context";
+import type { AiReads } from "./fileParts";
 import type { AiQuestion } from "./providers/provider";
 import type { AiSetup } from "./settings";
 import { eq } from "drizzle-orm";
@@ -30,7 +31,7 @@ export function aiAvailability(ctx: DbConfigCtx, userId: string): AiAvailability
 }
 
 /** Throws `ai_unavailable` */
-export function requireAi(ctx: DbConfigCtx, userId: string): { readsImages: boolean; readsPdf: boolean } {
+export function requireAi(ctx: DbConfigCtx, userId: string): AiReads {
   const setup = setupFor(ctx, userId);
   if (!setup) {
     throw new AiError("ai_unavailable");
@@ -38,8 +39,13 @@ export function requireAi(ctx: DbConfigCtx, userId: string): { readsImages: bool
   return { readsImages: setup.readsImages, readsPdf: readsPdf(setup) };
 }
 
-/** Counts as one request, unless it fails. A cancelled one counts, as the provider may have done the work */
-export async function askAi<T extends z.ZodType>(ctx: AppContext, userId: string, question: Pick<AiQuestion, "system" | "messages">, answerSchema: T, signal?: AbortSignal): Promise<z.output<T>> {
+type Ask = <T extends z.ZodType>(question: Pick<AiQuestion, "system" | "messages">, answerSchema: T) => Promise<z.output<T>>;
+
+/**
+ * All questions of `work` count as one request, unless it fails. A cancelled one counts, as the provider may have
+ * done the work
+ */
+export async function countedAsOne<R>(ctx: AppContext, userId: string, signal: AbortSignal | undefined, work: (ask: Ask) => Promise<R>): Promise<R> {
   const setup = setupFor(ctx, userId);
   if (!setup) {
     throw new AiError("ai_unavailable");
@@ -50,7 +56,7 @@ export async function askAi<T extends z.ZodType>(ctx: AppContext, userId: string
   }
   const takeBack = countRequest(ctx, userId, setup.monthlyLimit);
   try {
-    return await ctx.ai.ask(setup.connection, setup.model, question, answerSchema, signal);
+    return await work((question, answerSchema) => ctx.ai.ask(setup.connection, setup.model, question, answerSchema, signal));
   } catch (error) {
     if (!signal?.aborted) {
       takeBack();

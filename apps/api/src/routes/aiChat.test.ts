@@ -1,0 +1,120 @@
+import type { AiChatAnswer } from "@risu/shared/ai";
+import type { TestUser } from "../test/authHelpers";
+import type { FakeAi } from "../test/fakeAi";
+import { afterEach, beforeEach, describe, expect, it } from "bun:test";
+import { createApp } from "../app";
+import { call } from "../test/apiHelpers";
+import { createTestUser, jsonOf, testOrigin } from "../test/authHelpers";
+import { createTestContext } from "../test/createTestContext";
+import { aiRecipe, aiSettings, createFakeAi } from "../test/fakeAi";
+
+let ai: FakeAi;
+let test: ReturnType<typeof createTestContext>;
+let app: ReturnType<typeof createApp>;
+let user: TestUser;
+let other: TestUser;
+
+beforeEach(async () => {
+  ai = createFakeAi();
+  test = createTestContext({}, {}, {}, ai.deps);
+  app = createApp(test.ctx);
+  const admin = await createTestUser(test.ctx, { role: "admin" });
+  user = await createTestUser(test.ctx);
+  other = await createTestUser(test.ctx);
+  expect((await call(app, admin, "/admin/ai", { method: "PUT", body: aiSettings() })).status).toBe(200);
+  ai.calls.length = 0;
+});
+
+afterEach(() => test.cleanup());
+
+const says = (text: string) => ({ role: "user", text });
+const nothing = { text: "Hello!", search: null, found: [], isNewRecipe: false, recipe: null };
+/** With step ids, as the AI writes recipes in a chat */
+const draft = (overrides: Parameters<typeof aiRecipe>[0] = {}) => {
+  const recipe = aiRecipe(overrides);
+  return { ...recipe, stepGroups: recipe.stepGroups.map((group) => ({ ...group, steps: group.steps.map((step, index) => ({ ...step, id: `n${index}` })) })) };
+};
+
+function send(as: Pick<TestUser, "cookie"> | undefined, chat: unknown, files: File[] = []) {
+  const form = new FormData();
+  form.set("chat", typeof chat === "string" ? chat : JSON.stringify(chat));
+  files.forEach((file) => form.append("files", file));
+  return app.request("/api/v1/ai/chat", { method: "POST", body: form, headers: { origin: testOrigin, ...(as ? { cookie: as.cookie } : {}) } }, {});
+}
+
+async function ask(chat: unknown): Promise<AiChatAnswer> {
+  const response = await send(user, chat);
+  expect(response.status).toBe(200);
+  return jsonOf(response);
+}
+
+const errorOf = async (response: Response) => [response.status, (await jsonOf(response)).error];
+const used = async () => (await jsonOf(await call(app, user, "/ai"))).used;
+const add = async (as: TestUser, title: string, fields: object = {}) => jsonOf(await call(app, as, "/recipes", { body: { title, language: "en", ...fields } }));
+const sentIn = (index: number) => JSON.stringify(ai.calls[index]!.body.input);
+
+describe("POST /api/v1/ai/chat", () => {
+  it("is only for people who may use AI", async () => {
+    expect((await send(undefined, { messages: [says("Hi")] })).status).toBe(401);
+    const admin = await createTestUser(test.ctx, { role: "admin" });
+    await call(app, admin, "/admin/ai", { method: "DELETE" });
+    expect(await errorOf(await send(user, { messages: [says("Hi")] }))).toEqual([409, "ai_unavailable"]);
+  });
+
+  it("sends the talk so far and answers in words", async () => {
+    ai.willAnswer(nothing);
+    expect(await ask({ messages: [{ role: "assistant", text: "Old" }, says("Hi"), { role: "assistant", text: "Hello" }, says("What is leek?")] })).toEqual({ text: "Hello!", recipe: null, found: [] });
+    expect(ai.calls[0]!.body.input.map(({ role }: { role: string }) => role)).toEqual(["user", "assistant", "user"]);
+    expect(await used()).toBe(1);
+  });
+
+  it("writes a new recipe and saves nothing", async () => {
+    ai.willAnswer({ ...nothing, recipe: draft() });
+    const { recipe } = await ask({ messages: [says("Something with leek")] });
+    expect(recipe).toMatchObject({ isNew: true, content: { title: "Leek soup", visibility: "private", rating: null } });
+    expect((await jsonOf(await call(app, user, "/recipes"))).total).toBe(0);
+  });
+
+  it("changes the recipe that was sent, and tells a change from another dish", async () => {
+    const { id, ...stored } = await add(user, "Noodles", { rating: 5, stepCategories: [{ name: "", steps: [{ id: "a", text: "Fry the pork." }] }] });
+    const messages = [says("Make it vegetarian")];
+    ai.willAnswer({ ...nothing, recipe: draft({ title: "Noodles", stepGroups: [{ name: "", steps: [{ id: "s1", text: "Fry the tofu.", ingredientIds: [] } as never] }] }) });
+    ai.calls.length = 0;
+    const changed = await ask({ messages, recipe: stored });
+    expect(changed.recipe).toMatchObject({ isNew: false, content: { rating: 5, title: "Noodles" } });
+    expect(sentIn(0)).toContain("Fry the pork.");
+    expect(sentIn(0)).not.toContain(id);
+    ai.willAnswer({ ...nothing, isNewRecipe: true, recipe: draft() });
+    expect((await ask({ messages, recipe: stored })).recipe).toMatchObject({ isNew: true, content: { rating: null, title: "Leek soup" } });
+  });
+
+  it("looks only into what the person can see, and counts that as one request", async () => {
+    await add(user, "Leek tart");
+    await add(user, "Apple pie");
+    await add(other, "Secret leek stew");
+    ai.willAnswer({ ...nothing, text: "", search: { words: ["leek", "pie"], maxMinutes: 0 } });
+    ai.willAnswer({ ...nothing, found: ["r1", "r1", "r9"] });
+    const { found } = await ask({ messages: [says("What do I have with leek?")] });
+    expect(found.map(({ title }) => title)).toEqual(["Leek tart"]);
+    expect(sentIn(1)).toContain("Apple pie");
+    expect(sentIn(1)).not.toContain("Secret");
+    expect(await used()).toBe(1);
+  });
+
+  it("stops searching after two times", async () => {
+    const search = { ...nothing, text: "", search: { words: [], maxMinutes: 20 } };
+    [1, 2, 3].forEach(() => ai.willAnswer(search));
+    expect(await errorOf(await send(user, { messages: [says("Quick ones?")] }))).toEqual([422, "ai_failed"]);
+    expect(ai.calls).toHaveLength(3);
+    expect(await used()).toBe(0);
+  });
+
+  it("refuses broken requests before asking", async () => {
+    const messages = [says("Hi")];
+    for (const chat of ["{", {}, { messages: [] }, { messages: [says(" ")] }, { messages: [...messages, { role: "assistant", text: "x" }] }, { messages: [{ role: "system", text: "x" }] }, { messages: Array.from({ length: 31 }, () => says("x")) }, { messages, recipe: { title: "" } }]) {
+      expect((await send(user, chat)).status).toBe(400);
+    }
+    expect(await errorOf(await send(user, { messages }, [new File(["<svg/>"], "a.svg")]))).toEqual([415, "unsupported_image"]);
+    expect(ai.calls).toEqual([]);
+  });
+});

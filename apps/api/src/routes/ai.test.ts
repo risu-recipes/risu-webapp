@@ -6,7 +6,7 @@ import sharp from "sharp";
 import { z } from "zod";
 import { createApp } from "../app";
 import { aiUsage } from "../db/schema";
-import { askAi } from "../lib/ai/access";
+import { countedAsOne } from "../lib/ai/access";
 import { usageMonth } from "../lib/ai/usage";
 import { call } from "../test/apiHelpers";
 import { createTestUser, jsonOf, testOrigin } from "../test/authHelpers";
@@ -160,7 +160,7 @@ describe("POST /api/v1/ai/import", () => {
 
   it("counts a cancelled request only when the provider was asked", async () => {
     await turnOn();
-    const ask = (signal: AbortSignal) => askAi(test.ctx, user.id, { system: "", messages: [] }, z.object({}), signal);
+    const ask = (signal: AbortSignal) => countedAsOne(test.ctx, user.id, signal, (question) => question({ system: "", messages: [] }, z.object({})));
     await expect(ask(AbortSignal.abort())).rejects.toMatchObject({ aiCode: "ai_unreachable" });
     expect(ai.calls).toEqual([]);
     expect(await usedBy(user)).toBe(0);
