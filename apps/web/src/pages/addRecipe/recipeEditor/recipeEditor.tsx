@@ -1,3 +1,4 @@
+import type { AiEstimate } from "@risu/shared/ai";
 import type { FC } from "react";
 import type { SavedPictures } from "./useRecipeEditor";
 import type { RecipeDraft } from "@/models/recipe";
@@ -16,6 +17,7 @@ import { ConflictDialog } from "../conflictDialog/conflictDialog";
 import { DetailsSection } from "../detailsSection/detailsSection";
 import { EditorActions } from "../editorActions/editorActions";
 import { EditorSection } from "../editorSection/editorSection";
+import { EstimatedNotice } from "../estimatedNotice/estimatedNotice";
 import { ImportAlerts } from "../importAlerts/importAlerts";
 import { IngredientsSection } from "../ingredientsSection/ingredientsSection";
 import { ImportView } from "../jsonView/importView";
@@ -38,6 +40,8 @@ interface RecipeEditorProps {
   draft?: RecipeDraft;
   /** Set as the photo, like one picked in the form. Read once. */
   cover?: File;
+  /** What an AI made up in `draft` */
+  estimated?: AiEstimate[];
   /** Removed once the recipe is saved */
   draftId?: string;
   /** New recipes have none */
@@ -51,7 +55,7 @@ interface RecipeEditorProps {
   onSaved?: (recipeId: string) => Promise<void>;
 }
 
-export const RecipeEditor: FC<RecipeEditorProps> = ({ recipeId, initialRecipe, draft, cover, draftId, savedPictures = noPictures, baseUpdatedAt, startInJson, createId, onSaved }) => {
+export const RecipeEditor: FC<RecipeEditorProps> = ({ recipeId, initialRecipe, draft, cover, estimated = [], draftId, savedPictures = noPictures, baseUpdatedAt, startInJson, createId, onSaved }) => {
   const { t } = useTranslation("editor");
   const editor = useRecipeEditor({ recipeId, initialRecipe, draft, cover, draftId, savedPictures, baseUpdatedAt, startInJson, createId, onSaved });
   const { recipe, update, photo, json, problems } = editor;
@@ -114,6 +118,7 @@ export const RecipeEditor: FC<RecipeEditorProps> = ({ recipeId, initialRecipe, d
       <Form id={FORM_ID} validationBehavior="aria" onSubmit={editor.save} inert={editor.isSaving} className={isJsonView ? "hidden" : "contents"}>
         <Content narrow>
           {problems.length > 0 && <ProblemsAlert problems={problems} />}
+          {estimated.length > 0 && <EstimatedNotice estimated={estimated} />}
           {editor.imported && (
             <ImportAlerts imported={editor.imported} recipe={recipe} allCategories={allCategories} />
           )}

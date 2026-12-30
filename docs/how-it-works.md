@@ -126,9 +126,9 @@ Recipes and collections have one of three visibilities. New ones are private.
   up gets the unit that fits its size (1500 g becomes 1.5 kg); any other stays exactly as the author wrote it. Visitors
   see it as written.
 - **Import:** a recipe can come from a web page or as JSON. Both only fill in the editor; nothing is saved yet. With AI it
-  can also come from photos, a PDF, a text or an idea, and from pages without readable recipe data. The recipe is shown
-  first, with what the AI had to estimate. Texts and photos go to the provider the admin chose and are not kept by Risu;
-  a link whose page has readable recipe data is read without AI. Without a key on the server, the same page gives
+  can also come from photos, a PDF, a text or an idea, and from pages without readable recipe data. The editor then
+  also says what the AI had to estimate. Texts and photos go to the provider the admin chose and are not kept by Risu; a
+  link whose page has readable recipe data is read without AI. Without a key on the server, the same page gives
   instructions to copy into any AI chat and takes its answer. Many
   recipes can also be imported at once from a file of another app or another Risu server. Those are saved as private.
 - **AI chat:** people with AI can ask for a new recipe, find one in their library or have a recipe changed ("Edit with

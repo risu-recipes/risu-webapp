@@ -3,9 +3,9 @@ import { useState } from "react";
 import { Navigate, useParams } from "react-router";
 import { useAuth } from "@/contexts/authContext";
 import { markSavedAs, useChat } from "@/utils/aiChat/chatStore";
-import { ImportedRecipe } from "../importWithAi/importedRecipe";
+import { RecipeEditor } from "../addRecipe/recipeEditor/recipeEditor";
 
-/** A recipe of the chat to read, edit and save */
+/** The editor with a recipe of the chat. Nothing is lost by leaving it unchanged, as the chat keeps it */
 export const ChatRecipe: FC = () => {
   const { messageId = "" } = useParams();
   const { messages } = useChat();
@@ -18,5 +18,5 @@ export const ChatRecipe: FC = () => {
 
   if (!recipe) return <Navigate to="/ai-chat" replace />;
   if (recipe.saved) return <Navigate to={`/recipe/${recipe.saved.id}`} replace />;
-  return <ImportedRecipe recipe={recipe.content} estimated={[]} chat={{ createId: messageId, onSaved: (id) => markSavedAs(messageId, id, viewerId) }} />;
+  return <RecipeEditor initialRecipe={recipe.content} createId={messageId} onSaved={(id) => markSavedAs(messageId, id, viewerId)} />;
 };

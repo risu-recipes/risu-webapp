@@ -21,7 +21,7 @@ export const NewRecipeCard: FC<NewRecipeCardProps> = ({ messageId, recipe: { con
   const facts = [formatMakes(content.amountsTo), total, level].filter(Boolean).join(" · ");
   const ingredients = content.ingredientCategories.reduce((sum, group) => sum + group.ingredients.length, 0);
   const steps = content.stepCategories.reduce((sum, group) => sum + group.steps.length, 0);
-  const viewClass = buttonVariants({ variant: "secondary", className: "flex-1" });
+  const openClass = buttonVariants({ variant: "secondary", className: "flex-1" });
 
   return (
     <Card className="gap-3 p-3">
@@ -34,10 +34,10 @@ export const NewRecipeCard: FC<NewRecipeCardProps> = ({ messageId, recipe: { con
         </div>
       </div>
       {saved
-        ? <div className="flex"><Link to={`/recipe/${saved.id}`} className={viewClass}>{t("chat.openRecipe")}</Link></div>
+        ? <div className="flex"><Link to={`/recipe/${saved.id}`} className={openClass}>{t("chat.openRecipe")}</Link></div>
         : (
             <div className="flex gap-2">
-              <Link to={`/ai-chat/recipe/${messageId}`} className={viewClass} aria-label={t("chat.viewTitle", { title: content.title })}>{t("chat.view")}</Link>
+              <Link to={`/ai-chat/recipe/${messageId}`} className={openClass}>{t("chat.openInEditor")}</Link>
               <Button variant={isLast ? "primary" : "secondary"} className="flex-1" isPending={isPending} onPress={() => void saveNew(content)}>{t("chat.saveRecipe")}</Button>
             </div>
           )}
