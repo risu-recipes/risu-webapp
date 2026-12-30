@@ -1,28 +1,32 @@
-import type { CommunityRecipeSummary, DiscoverRecipe } from "@risu/shared/community";
+import type { DiscoverRecipe } from "@risu/shared/community";
 import type { Page } from "@risu/shared/page";
 import type { DiscoverQuery, RecipeListQuery } from "@risu/shared/recipe";
 import type { SQL } from "drizzle-orm";
 import type { SQLiteColumn } from "drizzle-orm/sqlite-core";
 import type { ServiceCtx } from "../../context";
 import type { Db } from "../../db/connection";
-import type { PeerRecipeRow } from "../../db/schema";
 import type { Viewer } from "../auth/permissions";
 import { discoverSortOf } from "@risu/shared/recipe";
 import { and, asc, count, eq, inArray, sql } from "drizzle-orm";
 import { alias, unionAll } from "drizzle-orm/sqlite-core";
 import { peerRecipes, peers, recipes } from "../../db/schema";
-import { ownCopiesOf } from "../recipes/ownCopies";
+import { publicWhere } from "../recipes/readerScopes";
 import { factsMatch, listRecipes, listWhere, relevanceMatchOf, sortKeysFor } from "../recipes/recipeList";
 import { summariesFor } from "../recipes/recipeView";
 import { matchQueryOf, peerRecipeRank, peerRecipeSearch, recipeSearch } from "../recipes/search";
+import { shownSources } from "../sources/sources";
 import { isAnswering } from "./answering";
-import { listCommunities, othersIn, serverNamesByKey } from "./communities";
+import { listCommunities, othersIn } from "./communities";
 import { ownPeerKeys } from "./peerKeysStore";
-import { localCategories, peerImageUrls } from "./peerRecipeView";
+import { localCategories } from "./peerRecipeView";
+import { peerSummaries } from "./peerSummaries";
+
+type Filters = Pick<RecipeListQuery, "q" | "category" | "language" | "totalTimeUnder" | "difficulty">;
 
 function keysFor(ctx: ServiceCtx, from: string): string[] {
   const chosen = listCommunities(ctx).filter(({ id }) => from === "everywhere" || id === from);
-  return [...new Set(chosen.flatMap(({ list }) => othersIn(ctx, list).map(({ key }) => key)))];
+  const sources = shownSources(ctx).filter(({ key }) => from === "everywhere" || key === from);
+  return [...new Set([...chosen.flatMap(({ list }) => othersIn(ctx, list)), ...sources].map(({ key }) => key))];
 }
 
 function answeringOf(db: Db, keys: string[], now: Date): string[] {
@@ -30,7 +34,7 @@ function answeringOf(db: Db, keys: string[], now: Date): string[] {
 }
 
 /** `table` is `peer_recipes` or an alias */
-function matches(db: Db, query: RecipeListQuery, table: Record<"id" | "language" | "categoryNames" | "totalTime" | "entry", SQLiteColumn>): SQL | undefined {
+function matches(db: Db, query: Filters, table: Record<"id" | "language" | "categoryNames" | "totalTime" | "entry", SQLiteColumn>): SQL | undefined {
   const match = matchQueryOf(query.q);
   const categoryNames = query.category ? localCategories(db).namesOf(query.category) : null;
   return and(
@@ -45,7 +49,7 @@ function matches(db: Db, query: RecipeListQuery, table: Record<"id" | "language"
  * Drops copies whose original also matches (a translated or renamed copy stays). `ours`: this server's listed
  * recipes
  */
-function peerWhere(ctx: ServiceCtx, query: RecipeListQuery, keys: string[], ours: SQL | null | undefined): SQL | undefined {
+function peerWhere(ctx: ServiceCtx, query: Filters, keys: string[], ours: SQL | null | undefined): SQL | undefined {
   const { db } = ctx;
   const original = alias(peerRecipes, "original");
   const isOriginal = and(eq(original.peerKey, peerRecipes.copyOfPeerKey), eq(original.recipeId, peerRecipes.copyOfRecipeId), inArray(original.peerKey, keys), matches(db, query, original));
@@ -59,7 +63,7 @@ function peerWhere(ctx: ServiceCtx, query: RecipeListQuery, keys: string[], ours
 }
 
 /** Public local copies give way too; Household copies stay */
-function withoutCopiesOf(db: Db, query: RecipeListQuery, keys: string[]): SQL {
+function withoutCopiesOf(db: Db, query: Filters, keys: string[]): SQL {
   const isOriginal = and(eq(peerRecipes.peerKey, recipes.basedOnPeerKey), eq(peerRecipes.recipeId, recipes.basedOnRecipeId), inArray(peerRecipes.peerKey, keys), matches(db, query, peerRecipes));
   return sql`not (${recipes.visibility} = 'public' and ${recipes.basedOnPeerKey} is not null and exists (select 1 from ${peerRecipes} where ${isOriginal}))`;
 }
@@ -108,38 +112,8 @@ function ownSelect(db: Db, viewer: Viewer, query: RecipeListQuery, where: SQL | 
   return (match ? select.innerJoin(recipeSearch, and(eq(recipeSearch.recipeId, recipes.id), sql`${recipeSearch} match ${match}`)) : select).where(where);
 }
 
-function peerSummaries(ctx: ServiceCtx, viewer: Viewer, ids: number[]): Map<number, CommunityRecipeSummary> {
-  const names = serverNamesByKey(ctx);
-  const local = localCategories(ctx.db);
-  const rows = ctx.db.select().from(peerRecipes).where(inArray(peerRecipes.id, ids)).all();
-  const myCopyOf = ownCopiesOf(ctx.db, viewer, rows);
-  const toSummary = ({ peerKey, entry }: PeerRecipeRow): CommunityRecipeSummary => {
-    const { coverUrl, coverThumbUrl } = peerImageUrls(peerKey, { ...entry, stepPictureIds: [] });
-    return {
-      id: entry.id,
-      server: { key: peerKey, name: names.get(peerKey) ?? "" },
-      ownerName: entry.ownerName,
-      title: entry.title,
-      description: entry.description,
-      language: entry.language,
-      difficulty: entry.difficulty,
-      prepTime: entry.prepTime,
-      cookingTime: entry.cookingTime,
-      totalTime: entry.prepTime + entry.cookingTime,
-      ...local.match(entry.categories),
-      stars: entry.stars,
-      myCopyId: myCopyOf({ peerKey, recipeId: entry.id }),
-      coverUrl,
-      coverThumbUrl,
-      coverPosition: entry.coverPosition,
-      createdAt: entry.createdAt,
-    };
-  };
-  return new Map(rows.map((row) => [row.id, toSummary(row)]));
-}
-
 /**
- * This server's public and household recipes (not own), plus peers with `from`. Visitors get local only: peers
+ * This server's public and household recipes (not own), plus peers and sources with `from`. Visitors get local only: peers
  * shared with members, not the internet
  */
 export function listDiscover(ctx: ServiceCtx, viewer: Viewer, discover: DiscoverQuery, now = new Date()): Page<DiscoverRecipe> {
@@ -165,4 +139,11 @@ export function listDiscover(ctx: ServiceCtx, viewer: Viewer, discover: Discover
   const othersById = peerSummaries(ctx, viewer, rows.flatMap((row) => row.peerRow ?? []));
   const items = rows.map((row): DiscoverRecipe | undefined => (row.peerRow === null ? ownById.get(row.id) : othersById.get(row.peerRow))).filter((recipe) => recipe !== undefined);
   return { items, total, page: query.page, pageSize: query.pageSize };
+}
+
+/** Everything Discover has for anyone with an account, for the meal plan */
+export function discoverWhere(ctx: ServiceCtx, now = new Date()): { local: SQL | undefined; peers: SQL | undefined } {
+  const shown = answeringOf(ctx.db, keysFor(ctx, "everywhere"), now);
+  const ours = publicWhere(ctx.db);
+  return { local: and(ours, withoutCopiesOf(ctx.db, {}, shown)), peers: peerWhere(ctx, {}, shown, ours) };
 }

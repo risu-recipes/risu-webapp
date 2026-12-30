@@ -1,0 +1,83 @@
+import { screen, within } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
+import { beforeEach, describe, expect, it, vi } from "vitest";
+import { ApiRequestError } from "@/api/client";
+import { renderWithProviders } from "@/test/renderWithProviders";
+import { makeSource } from "@/test/sourceFixtures";
+import { AddSource } from "./addSource";
+import { Sources } from "./sources";
+
+const mocks = vi.hoisted(() => ({
+  api: { listAdminSources: vi.fn(), previewSource: vi.fn(), createSource: vi.fn() },
+  toast: { success: vi.fn(), danger: vi.fn() },
+}));
+
+vi.mock("@/api/sources", () => mocks.api);
+vi.mock("@heroui/react", async (importOriginal) => ({ ...(await importOriginal<object>()), toast: mocks.toast }));
+
+beforeEach(() => {
+  vi.clearAllMocks();
+  vi.spyOn(console, "error").mockImplementation(() => {});
+});
+
+describe("recipe sources", () => {
+  const renderPage = () => renderWithProviders(<Sources />, { route: "/admin/sources", path: "/admin/sources", otherRoutes: { "/admin/sources/new": "Add page" } });
+
+  it("lists them with their recipes and languages, or that they are off", async () => {
+    mocks.api.listAdminSources.mockResolvedValue([makeSource(), makeSource({ key: "source.a", name: "Risu Kitchen", isShown: false })]);
+    renderPage();
+    const list = await screen.findByRole("listbox", { name: "Recipe sources" });
+    expect((await within(list).findAllByRole("option")).map((row) => row.textContent)).toEqual(["TheMealDB669 recipes · English", "Risu KitchenOff"]);
+  });
+
+  it("leads to adding one", async () => {
+    mocks.api.listAdminSources.mockResolvedValue([]);
+    renderPage();
+    await userEvent.click(await screen.findByRole("link", { name: "Add source" }));
+    expect(await screen.findByText("Add page")).toBeTruthy();
+  });
+});
+
+describe("adding a source", () => {
+  const renderPage = () => renderWithProviders(<AddSource />, { route: "/admin/sources/new", path: "/admin/sources/new", otherRoutes: { "/admin/sources/:key": "Source page" } });
+  const type = (name: string, text: string) => userEvent.type(screen.getByRole("textbox", { name }), text);
+  const press = (name: string) => userEvent.click(screen.getByRole("button", { name }));
+
+  it("adds TheMealDB with a key and opens its page", async () => {
+    mocks.api.createSource.mockResolvedValue(makeSource());
+    renderPage();
+    await press("Add source");
+    expect(screen.getByText("Enter the API key.")).toBeTruthy();
+    await type("API key", " 12345 ");
+    await press("Add source");
+    expect(await screen.findByText("Source page")).toBeTruthy();
+    expect(mocks.api.createSource).toHaveBeenCalledExactlyOnceWith({ kind: "themealdb", apiKey: "12345" });
+  });
+
+  it("shows what an address offers first, and adds only what was shown", async () => {
+    mocks.api.previewSource.mockResolvedValue({ name: "Risu Kitchen", recipeCount: 240, languages: ["de", "en"], hasTimes: true, hasServings: true });
+    mocks.api.createSource.mockResolvedValue(makeSource());
+    renderPage();
+    await userEvent.click(screen.getByRole("radio", { name: "Other address" }));
+    await press("Check address");
+    expect(screen.getByText(/Enter an address that starts with/)).toBeTruthy();
+    await type("Address", "https://kitchen.example.org");
+    await press("Check address");
+    expect((await screen.findByText("Risu Kitchen")).parentElement!.textContent).toBe("Risu Kitchen240 recipes · German, EnglishTimes and servings included");
+    expect(mocks.api.createSource).not.toHaveBeenCalled();
+    await type("Address", "/list.json");
+    expect(screen.queryByText("Risu Kitchen")).toBeNull();
+    await press("Check address");
+    await press("Add source");
+    expect(await screen.findByText("Source page")).toBeTruthy();
+    expect(mocks.api.createSource).toHaveBeenCalledExactlyOnceWith({ kind: "address", address: "https://kitchen.example.org/list.json", apiKey: "" });
+  });
+
+  it("says why it did not work", async () => {
+    mocks.api.createSource.mockRejectedValue(new ApiRequestError(409, "source_key_refused", "x"));
+    renderPage();
+    await type("API key", "wrong");
+    await press("Add source");
+    expect(mocks.toast.danger).toHaveBeenCalledWith("The source does not accept the API key.");
+  });
+});

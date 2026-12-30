@@ -6,6 +6,7 @@ import type { HouseholdRow } from "../../db/schema";
 import { shownName } from "@risu/shared/user";
 import { and, asc, eq, ne } from "drizzle-orm";
 import { householdMembers, households, user as userTable } from "../../db/schema";
+import { dietaryNeedsOf } from "../foods/dietaryNeeds";
 import { deleteStaplesOf } from "../foods/staples";
 import { CodedHttpException } from "../http/errors";
 import { deleteMealPlansOf } from "../mealPlan/plans";
@@ -18,21 +19,23 @@ import { openInviteIdsBy, revokeOpenInvitesBy } from "./inviteRows";
 import { householdIdOf } from "./membership";
 
 function membersOf(db: Db, householdId: string, managerUserId: string): HouseholdMember[] {
-  return db
+  const rows = db
     .select({ userId: householdMembers.userId, joinedAt: householdMembers.joinedAt, name: userTable.name, username: userTable.username, displayName: userTable.displayName, image: userTable.image })
     .from(householdMembers)
     .innerJoin(userTable, eq(userTable.id, householdMembers.userId))
     .where(eq(householdMembers.householdId, householdId))
     .orderBy(asc(householdMembers.joinedAt), asc(householdMembers.userId))
-    .all()
-    .map((row) => ({
-      userId: row.userId,
-      username: row.username,
-      displayName: shownName(row),
-      avatarUrl: publicAvatarOf(row.image),
-      role: row.userId === managerUserId ? "manager" : "member",
-      joinedAt: row.joinedAt.toISOString(),
-    }));
+    .all();
+  const needs = dietaryNeedsOf(db, rows.map((row) => row.userId));
+  return rows.map((row) => ({
+    userId: row.userId,
+    username: row.username,
+    displayName: shownName(row),
+    avatarUrl: publicAvatarOf(row.image),
+    role: row.userId === managerUserId ? "manager" : "member",
+    dietaryNeeds: needs.get(row.userId)!,
+    joinedAt: row.joinedAt.toISOString(),
+  }));
 }
 
 function toHousehold(db: Db, row: HouseholdRow, viewerId: string): Household {

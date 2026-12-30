@@ -1,4 +1,3 @@
-import type { CommunityName } from "@risu/shared/community";
 import type { FC } from "react";
 import type { DiscoverFilter, DiscoverSort } from "./discoverFilter";
 import { Button } from "@heroui/react";
@@ -16,12 +15,12 @@ interface DiscoverSheetProps {
   isOpen: boolean;
   onOpenChange: (isOpen: boolean) => void;
   filter: DiscoverFilter;
-  /** The ones this server is in; without any there is nothing to choose where recipes come from */
-  communities: CommunityName[];
+  /** Communities and recipe sources; without any there is nothing to choose where recipes come from */
+  places: { id: string; name: string }[];
   onChange: (patch: Partial<DiscoverFilter>) => void;
 }
 
-export const DiscoverSheet: FC<DiscoverSheetProps> = ({ isOpen, onOpenChange, filter, communities, onChange }) => {
+export const DiscoverSheet: FC<DiscoverSheetProps> = ({ isOpen, onOpenChange, filter, places, onChange }) => {
   const { t } = useTranslation(["community", "communities"]);
   const sorts = sortOptions(filter.search.trim() !== "").map((id) => ({ id, label: t(`discover.sort.${id}`) }));
   const languages = [{ id: ANY, label: t("discover.sheet.anyLanguage") }, ...Object.entries(LANGUAGES).map(([id, label]) => ({ id, label }))];
@@ -52,7 +51,7 @@ export const DiscoverSheet: FC<DiscoverSheetProps> = ({ isOpen, onOpenChange, fi
           value={filter.language ?? ANY}
           onChange={(id) => onChange({ language: id === ANY ? undefined : id })}
         />
-        {communities.length > 0 && (
+        {places.length > 0 && (
           <ChipGroup
             heading="section"
             selectionMode="single"
@@ -60,7 +59,7 @@ export const DiscoverSheet: FC<DiscoverSheetProps> = ({ isOpen, onOpenChange, fi
             options={[
               { id: EVERYWHERE, label: t("communities:from.everywhere") },
               { id: "here", label: t("communities:from.here") },
-              ...communities.map(({ id, name }) => ({ id, label: name, chipProps: { className: "h-auto min-h-10 max-w-full py-1.5 whitespace-normal break-words md:min-h-9" } })),
+              ...places.map(({ id, name }) => ({ id, label: name, chipProps: { className: "h-auto min-h-10 max-w-full py-1.5 whitespace-normal break-words md:min-h-9" } })),
             ]}
             value={filter.from ?? EVERYWHERE}
             onChange={(id) => onChange({ from: id === EVERYWHERE ? undefined : id })}

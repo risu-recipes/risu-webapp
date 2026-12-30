@@ -1,12 +1,14 @@
 import type { UnmatchedFoodName, UnmatchedFoodNames } from "@risu/shared/foods/foodApi";
 import type { FoodLanguageCode } from "@risu/shared/foods/foodLanguage";
 import type { DbCtx } from "../../context";
+import type { RecipeRow } from "../../db/schema";
 import type { Catalog } from "./catalog";
 import { unlinkedIngredientsOf } from "@risu/shared/foods/linkRules";
 import { nameWords } from "@risu/shared/foods/normalize";
 import { foodLanguageOf, foodNamedInside, foodNameIn, searchFoods } from "@risu/shared/foods/search";
 import { asc, eq } from "drizzle-orm";
 import { ignoredFoodNames } from "../../db/schema";
+import { shownSourceRecipes, sourceRecipesOf } from "../sources/sources";
 import { getCatalog } from "./catalog";
 import { recipesInBatches } from "./recipeBatches";
 
@@ -45,6 +47,8 @@ function suggestionFor(catalog: Catalog, name: string, language: FoodLanguageCod
   return food ? { id: food.id, name: foodNameIn(food, language) } : null;
 }
 
+type TalliedRecipe = Pick<RecipeRow, "ownerId" | "visibility" | "language" | "ingredientCategories">;
+
 /** Includes the ignored names */
 function tallyUnmatched(ctx: DbCtx): { tallies: Tally[]; ignored: { label: string }[] } {
   const { db } = ctx;
@@ -52,7 +56,7 @@ function tallyUnmatched(ctx: DbCtx): { tallies: Tally[]; ignored: { label: strin
   const ignored = db.select().from(ignoredFoodNames).orderBy(asc(ignoredFoodNames.label)).all();
   const ignoredKeys = new Set(ignored.map((row) => row.name));
   const tallies = new Map<string, Tally>();
-  for (const batch of recipesInBatches(db)) {
+  const tallyAll = (batch: TalliedRecipe[]) => {
     for (const recipe of batch) {
       const seen = new Set<string>();
       for (const ingredient of unlinkedIngredientsOf(catalog, recipe)) {
@@ -70,7 +74,10 @@ function tallyUnmatched(ctx: DbCtx): { tallies: Tally[]; ignored: { label: strin
         tallies.set(key, tally);
       }
     }
-  }
+  };
+  for (const batch of recipesInBatches(db)) tallyAll(batch);
+  // Everyone signed in can see these
+  tallyAll(shownSourceRecipes(ctx).map((recipe) => ({ ...recipe, ownerId: recipe.key, visibility: "public" })));
   return { tallies: [...tallies.values()].filter(mayShow), ignored };
 }
 
@@ -93,6 +100,14 @@ export function unmatchedFoodNames(ctx: DbCtx, { limit }: { limit?: number } = {
 /** Count without the costly suggestions */
 export function unmatchedFoodNameCount(ctx: DbCtx): number {
   return tallyUnmatched(ctx).tallies.length;
+}
+
+/** Different names in the recipes of one source, without the ignored ones */
+export function unmatchedNamesIn(ctx: DbCtx, sourceKey: string): number {
+  const catalog = getCatalog(ctx);
+  const ignored = new Set(ctx.db.select({ name: ignoredFoodNames.name }).from(ignoredFoodNames).all().map((row) => row.name));
+  const names = sourceRecipesOf(ctx, sourceKey).flatMap((recipe) => unlinkedIngredientsOf(catalog, recipe).map(({ name }) => unmatchedKeyOf(name)));
+  return new Set(names.filter((name) => name && !ignored.has(name))).size;
 }
 
 export function ignoreFoodName(ctx: DbCtx, actorId: string, name: string): void {

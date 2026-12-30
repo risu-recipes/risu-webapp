@@ -6,9 +6,10 @@ import { adminCommunityRoutes, serverRoutes } from "./registry/communities";
 import { communityRoutes } from "./registry/community";
 import { kitchenRoutes } from "./registry/kitchen";
 import { recipeRoutes } from "./registry/recipes";
+import { adminSourceRoutes, sourceRoutes } from "./registry/sources";
 
 /** `routeRegistry.test.ts` fails when a route is missing here */
-export const routeRegistry: RouteDoc[] = [...accountRoutes, ...recipeRoutes, ...kitchenRoutes, ...communityRoutes, ...serverRoutes, ...adminRoutes, ...adminCommunityRoutes, ...aiRoutes, ...adminAiRoutes];
+export const routeRegistry: RouteDoc[] = [...accountRoutes, ...recipeRoutes, ...kitchenRoutes, ...communityRoutes, ...serverRoutes, ...adminRoutes, ...adminCommunityRoutes, ...sourceRoutes, ...adminSourceRoutes, ...aiRoutes, ...adminAiRoutes];
 
 const peer = "Servers of a community talk to each other, described in docs/communities.md";
 

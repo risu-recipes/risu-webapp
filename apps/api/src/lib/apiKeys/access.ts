@@ -41,12 +41,13 @@ const rules: Rule[] = [
   { prefix: "/api/v1/recipes/batch/read", requirement: "recipes", exact: true, asRead: true },
   { prefix: "/api/v1/recipes", requirement: "recipes" },
   { prefix: "/api/v1/saved", requirement: "recipes" },
-  { prefix: "/api/v1/cooked", requirement: "recipes", readOnly: true },
+  { prefix: "/api/v1/cooked", requirement: "recipes" },
   { prefix: "/api/v1/cook", requirement: "recipes", readOnly: true },
   { prefix: "/api/v1/library", requirement: "recipes", readOnly: true },
   { prefix: "/api/v1/collections", requirement: "recipes" },
   { prefix: "/api/v1/discover", requirement: "recipes", readOnly: true },
   { prefix: "/api/v1/communities", requirement: "recipes" },
+  { prefix: "/api/v1/sources", requirement: "recipes" },
   { prefix: "/api/v1/images", requirement: "recipes", readOnly: true },
   // For choosing your username, so it uses the profile scope
   { prefix: "/api/v1/users/username-available", requirement: "profile", readOnly: true, exact: true },
@@ -65,6 +66,9 @@ const rules: Rule[] = [
   // Lists recipes, so plan read alone is not enough
   { prefix: "/api/v1/meal-plan/matches", requirement: "meal_plan", readOnly: true, alsoNeeds: ["recipes:read"] },
   { prefix: "/api/v1/meal-plan/rules/preview", requirement: "meal_plan", exact: true, asRead: true },
+  // Whole recipes kept in the plan; saving one makes a recipe
+  { prefix: "/api/v1/meal-plan/recipes", methods: ["POST"], requirement: "recipes", alsoNeeds: ["meal_plan:read"] },
+  { prefix: "/api/v1/meal-plan/recipes", requirement: "meal_plan", readOnly: true, alsoNeeds: ["recipes:read"] },
   { prefix: "/api/v1/meal-plan", requirement: "meal_plan" },
   // Joining by invite link stays in the browser
   { prefix: "/api/v1/household/invites/lookup", requirement: "household", closed: true },
@@ -75,6 +79,7 @@ const rules: Rule[] = [
   { prefix: "/api/v1/me/preferences", requirement: "profile" },
   { prefix: "/api/v1/me/profile", requirement: "profile" },
   { prefix: "/api/v1/me/nutrition-profile", requirement: "profile" },
+  { prefix: "/api/v1/me/dietary-needs", requirement: "profile" },
   { prefix: "/api/v1/me/avatar", requirement: "profile" },
   { prefix: "/api/v1/reports", requirement: "recipes" },
   // A key that could make admins or sign-up links could take over the instance
@@ -94,6 +99,7 @@ const rules: Rule[] = [
   { prefix: "/api/v1/admin/logs/download", requirement: "admin", closed: true },
   // Joining shares everyone's public recipes, so an admin decides in the browser
   { prefix: "/api/v1/admin/communities", requirement: "admin", closed: true },
+  { prefix: "/api/v1/admin/sources", requirement: "admin", closed: true },
   // Holds the key of a paid account, and decides where it and the people's texts are sent
   { prefix: "/api/v1/admin/ai", requirement: "admin", closed: true },
   { prefix: "/api/v1/admin", requirement: "admin" },

@@ -185,6 +185,14 @@ describe("a recipe of another server", () => {
     expect(JSON.stringify(jan.ctx.db.select().from(peerRecipes).all())).not.toContain("Boil");
   });
 
+  it("says what does not suit the viewer, whose diet its server never learns", async () => {
+    await createPublicRecipe(mia.app, tom, "Porridge", { ingredientCategories: [{ name: "", ingredients: [{ id: "i1", name: "Milk", amount: 200, unit: "ml" }] }] });
+    const path = pathOf(await theOne());
+    expect(((await jsonOf(await callAt(jan, anna, path))) as CommunityRecipe).unsuitable).toEqual([]);
+    await callAt(jan, anna, "/me/dietary-needs", { method: "PUT", body: { avoids: ["milk"] } });
+    expect(((await jsonOf(await callAt(jan, anna, path))) as CommunityRecipe).unsuitable).toEqual(["milk"]);
+  });
+
   it("is 404 once it is private, and leaves the list", async () => {
     const recipe = await createPublicRecipe(mia.app, tom, "Miso ramen");
     const path = pathOf(await theOne());

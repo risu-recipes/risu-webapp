@@ -4,6 +4,7 @@ import { fireEvent, render, screen, waitFor, within } from "@testing-library/rea
 import { MemoryRouter, Route, Routes, useLocation } from "react-router";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { i18n } from "@/i18n/i18n";
+import { makeCommunitySummary } from "@/test/communityFixtures";
 import { CookingHistory as CookingHistoryPage } from "./cookingHistory";
 
 const mocks = vi.hoisted(() => ({ getCookingHistory: vi.fn(), household: null as object | null }));
@@ -148,5 +149,13 @@ describe("cooking history page", () => {
     renderPage();
     fireEvent.click(await screen.findByRole("button", { name: "Try again" }));
     expect(await screen.findByText("1 meal · 1 recipe")).toBeTruthy();
+  });
+
+  it("leads to a recipe from elsewhere on its server's page and names the server", async () => {
+    mocks.getCookingHistory.mockResolvedValue(history([entry("a", "Miso ramen", at(1, 12), { recipe: makeCommunitySummary({ id: "m1", title: "Miso ramen", server: { key: "mias-key", name: "Mia's kitchen" } }) })]));
+    renderPage();
+    const link = await screen.findByRole("link", { name: /Miso ramen/ });
+    expect(link.getAttribute("href")).toBe("/communities/mias-key/recipe/m1");
+    expect(link.textContent).toContain("Mia's kitchen");
   });
 });

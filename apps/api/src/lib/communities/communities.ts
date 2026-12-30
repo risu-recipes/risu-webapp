@@ -2,8 +2,8 @@ import type { MemberList, PeerMember, SignedMemberList } from "@risu/shared/peer
 import type { DbConfigCtx, DbCtx } from "../../context";
 import type { CommunityRow } from "../../db/schema";
 import type { PeerTarget } from "./transport";
-import { asc, eq, notInArray } from "drizzle-orm";
-import { communities, peers } from "../../db/schema";
+import { and, asc, eq, notInArray } from "drizzle-orm";
+import { communities, peers, recipeSources } from "../../db/schema";
 import { CodedHttpException } from "../http/errors";
 import { readMemberList } from "./memberList";
 import { PeerError } from "./peerError";
@@ -110,11 +110,11 @@ export function serverNamesByKey(ctx: DbConfigCtx): Map<string, string> {
   return new Map([...listPeers(ctx)].map(([key, peer]) => [key, current.get(key) ?? peer.name]));
 }
 
-/** Keeps `peers` rows in step with member lists (recipes go with removed rows). Returns new keys */
+/** Keeps `peers` rows in step with member lists, apart from recipe sources (recipes go with removed rows). Returns new keys */
 export function settlePeers(ctx: DbConfigCtx): string[] {
   const keys = [...listPeers(ctx).keys()];
   return ctx.db.transaction((tx) => {
-    tx.delete(peers).where(notInArray(peers.key, keys)).run();
+    tx.delete(peers).where(and(notInArray(peers.key, keys), notInArray(peers.key, tx.select({ key: recipeSources.key }).from(recipeSources)))).run();
     return keys.length === 0 ? [] : tx.insert(peers).values(keys.map((key) => ({ key }))).onConflictDoNothing().returning({ key: peers.key }).all().map((row) => row.key);
   });
 }

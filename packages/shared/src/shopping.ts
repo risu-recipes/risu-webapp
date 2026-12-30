@@ -49,6 +49,8 @@ const itemSchema = z.object({
 const recipeGroupSchema = z.object({
   id: idSchema,
   recipeId: z.string().max(64).nullable(),
+  /** "<server key>/<recipe id>" for a recipe from another server or a source, which has no `recipeId` */
+  outsideRef: z.string().max(200).nullable().default(null),
   recipeTitle: z.string().max(recipeLimits.title),
   amountMultiplier: multiplierSchema,
   amountsTo: z.object({ amount: z.number().min(0), unit: z.string().max(recipeLimits.unit) }),

@@ -89,6 +89,7 @@ Docker? The [self-hosting guide](docs/self-hosting.md) covers all of it, with re
 - Each recipe is private, shared with the household, or public
 - Share links for private recipes
 - Communities: servers of friends see each other's public recipes (experimental)
+- Recipes of TheMealDB in Discover, if the admin adds it
 - English and German
 
 </td>
@@ -133,6 +134,7 @@ newer. The browser contacts one other site, TheMealDB, for pictures of known ing
 | [How it works](docs/how-it-works.md) | Who sees what, households, meal plan |
 | [API](docs/api.md), [webhooks](docs/webhooks.md), [MCP server](docs/mcp.md) | Connect other programs and AI assistants |
 | [Communities](docs/communities.md) | Connect your server with others |
+| [Recipe sources](docs/recipe-sources.md) | Bring recipes from TheMealDB or a website into Discover |
 | [Data export and backups](docs/data-export.md) | What is in an export and a backup |
 
 Guides for everyday use are on the [website](https://risu-recipes.org/en/docs/).

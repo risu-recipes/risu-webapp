@@ -21,6 +21,7 @@ const AdminCategories = lazyPage(() => import("./admin/categories/categories"), 
 const AdminLabels = lazyPage(() => import("./admin/labels/labels"), "AdminLabels");
 const AdminFoods = lazyPage(() => import("./admin/foods/foods"), "Foods");
 const AdminFood = lazyPage(() => import("./admin/foods/foodEdit/foodEdit"), "FoodEdit");
+const AdminUncheckedFoods = lazyPage(() => import("./admin/foods/unchecked/unchecked"), "Unchecked");
 const AdminUnmatchedFoods = lazyPage(() => import("./admin/foods/unmatched/unmatched"), "Unmatched");
 const AdminSettings = lazyPage(() => import("./admin/settings/adminSettings"), "AdminSettings");
 const AdminBackups = lazyPage(() => import("./admin/backups/backups"), "Backups");
@@ -28,6 +29,9 @@ const AdminReports = lazyPage(() => import("./admin/reports/reports"), "Reports"
 const AdminReport = lazyPage(() => import("./admin/reports/reportPage/reportPage"), "ReportPage");
 const AdminCommunities = lazyPage(() => import("./admin/communities/communities"), "Communities");
 const AdminCommunity = lazyPage(() => import("./admin/communities/community/community"), "Community");
+const AdminSources = lazyPage(() => import("./admin/sources/sources"), "Sources");
+const AdminAddSource = lazyPage(() => import("./admin/sources/addSource"), "AddSource");
+const AdminSource = lazyPage(() => import("./admin/sources/source/source"), "Source");
 const AdminLogs = lazyPage(() => import("./admin/logs/logs"), "Logs");
 const Invites = lazyPage(() => import("./admin/invites/invites"), "Invites");
 const Users = lazyPage(() => import("./admin/users/users"), "Users");
@@ -40,6 +44,8 @@ const CommunityRecipeRoute = lazyPage(() => import("./communityRecipe/communityR
 const Cook = lazyPage(() => import("./cook/cook"), "Cook");
 const ForgotPassword = lazyPage(() => import("./forgotPassword/forgotPassword"), "ForgotPassword");
 const CookingHistory = lazyPage(() => import("./settings/cookingHistory/cookingHistory"), "CookingHistory");
+const PlannedCook = lazyPage(() => import("./mealPlan/plannedRecipe/plannedCook"), "PlannedCook");
+const PlannedRecipe = lazyPage(() => import("./mealPlan/plannedRecipe/plannedRecipe"), "PlannedRecipe");
 const PlanSettings = lazyPage(() => import("./mealPlan/settings/planSettings"), "PlanSettings");
 const RuleEdit = lazyPage(() => import("./mealPlan/ruleEdit/ruleEdit"), "RuleEdit");
 const Rules = lazyPage(() => import("./mealPlan/rules/rules"), "Rules");
@@ -54,6 +60,7 @@ const HouseholdJoin = lazyPage(() => import("./householdJoin/householdJoin"), "H
 const HouseholdPage = lazyPage(() => import("./settings/household/household"), "HouseholdPage");
 const ApiKeys = lazyPage(() => import("./settings/apiKeys/apiKeys"), "ApiKeys");
 const Mcp = lazyPage(() => import("./settings/mcp/mcp"), "Mcp");
+const DietSettings = lazyPage(() => import("./settings/diet/dietSettings"), "DietSettings");
 const NutritionSettings = lazyPage(() => import("./settings/nutrition/nutritionSettings"), "NutritionSettings");
 const NotificationSettings = lazyPage(() => import("./settings/notifications/notificationSettings"), "NotificationSettings");
 const Notifications = lazyPage(() => import("./notifications/notifications"), "Notifications");
@@ -94,6 +101,8 @@ export const routes = createRoutesFromElements(
       <Route path="/meal-plan/rules" element={<Rules />} />
       <Route path="/meal-plan/rules/new" element={<RuleEdit />} />
       <Route path="/meal-plan/rules/:id" element={<RuleEdit />} />
+      <Route path="/meal-plan/recipe/:id" element={<PlannedRecipe />} />
+      <Route path="/meal-plan/recipe/:id/cook" element={<PlannedCook />} />
       <Route path="/meal-plan/settings" element={<PlanSettings />} />
       <Route path="/settings/profile" element={<Profile />} />
       <Route path="/settings/household" element={<HouseholdPage />} />
@@ -106,6 +115,7 @@ export const routes = createRoutesFromElements(
       <Route path="/settings/account" element={<Account />} />
       <Route path="/settings/cooking-history" element={<CookingHistory />} />
       <Route path="/settings/notifications" element={<NotificationSettings />} />
+      <Route path="/settings/diet" element={<DietSettings />} />
       <Route path="/settings/nutrition" element={<NutritionSettings />} />
       <Route path="/settings/shared-links" element={<SharedLinks />} />
       <Route path="/settings/api-keys" element={<ApiKeys />} />
@@ -122,11 +132,15 @@ export const routes = createRoutesFromElements(
       <Route path="/admin/foods" element={<AdminFoods />} />
       <Route path="/admin/foods/new" element={<AdminFood />} />
       <Route path="/admin/foods/unmatched" element={<AdminUnmatchedFoods />} />
+      <Route path="/admin/foods/unchecked" element={<AdminUncheckedFoods />} />
       <Route path="/admin/foods/:id" element={<AdminFood />} />
       <Route path="/admin/reports" element={<AdminReports />} />
       <Route path="/admin/reports/:id" element={<AdminReport />} />
       <Route path="/admin/communities" element={<AdminCommunities />} />
       <Route path="/admin/communities/:id" element={<AdminCommunity />} />
+      <Route path="/admin/sources" element={<AdminSources />} />
+      <Route path="/admin/sources/new" element={<AdminAddSource />} />
+      <Route path="/admin/sources/:key" element={<AdminSource />} />
       <Route path="/admin/ai" element={<AdminAi />} />
       <Route path="/admin/backups" element={<AdminBackups />} />
       <Route path="/admin/logs" element={<AdminLogs />} />

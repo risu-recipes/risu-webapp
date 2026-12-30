@@ -399,6 +399,7 @@ const admin = {
       config: "Configuration",
       imports: "Imports",
       communities: "Communities",
+      sources: "Recipe sources",
       ai: "AI",
     },
     time: "Time",

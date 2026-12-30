@@ -1,4 +1,5 @@
 import type { Food } from "@risu/shared/foods/foodData";
+import { foodContents } from "@risu/shared/foods/contents";
 import { index, integer, primaryKey, real, sqliteTable, text, uniqueIndex } from "drizzle-orm/sqlite-core";
 import { user } from "./auth";
 import { ownerTypes } from "./households";
@@ -36,6 +37,18 @@ export const recipeFoods = sqliteTable(
     small: integer("small", { mode: "boolean" }).notNull().default(false),
   },
   (table) => [primaryKey({ columns: [table.recipeId, table.foodId] }), index("recipe_foods_food_idx").on(table.foodId)]
+);
+
+/** Allergens and animal products of a recipe by its ingredients. Rebuilt together with `recipe_foods` */
+export const recipeContents = sqliteTable(
+  "recipe_contents",
+  {
+    recipeId: text("recipe_id")
+      .notNull()
+      .references(() => recipes.id, { onDelete: "cascade" }),
+    content: text("content", { enum: foodContents }).notNull(),
+  },
+  (table) => [primaryKey({ columns: [table.recipeId, table.content] })]
 );
 
 /** Names an admin hid from the "Not matched yet" list, stored in folded form */

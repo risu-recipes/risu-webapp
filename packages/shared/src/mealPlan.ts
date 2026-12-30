@@ -1,9 +1,11 @@
 import type { MealSlot } from "./category";
+import type { CommunityRecipe, CommunityServer, DiscoverRecipe } from "./community";
+import type { FoodContent } from "./foods/contents";
 import type { PicturePosition } from "./image";
-import type { RecipeSummary } from "./recipe";
 import type { ShoppingList } from "./shopping";
 import { z } from "zod";
 import { daysBetween, isCalendarDate } from "./calendarDate";
+import { avoidedContentsSchema, dietSchema } from "./foods/dietaryNeeds";
 import { atLeastOneField, idSchema } from "./schemaParts";
 
 export const maxSlots = 8;
@@ -55,21 +57,26 @@ export const planSettingsSchema = z
 /** Recipe or manual text, never both */
 const entryContent = {
   recipeId: idSchema.optional(),
+  /** For a recipe Discover shows from another server or a source: its `server.key`. The plan then keeps a copy */
+  serverKey: z.string().min(1).max(100).optional(),
   title: z.string().trim().min(1).max(maxEntryTitleLength).optional(),
 };
 const hasOneContent = (entry: { recipeId?: string; title?: string }) => (entry.recipeId === undefined) !== (entry.title === undefined);
+const keyHasRecipe = [(entry: { recipeId?: string; serverKey?: string }) => entry.serverKey === undefined || entry.recipeId !== undefined, "Send the recipeId with the serverKey"] as const;
 
 /** Replaces what the slot holds */
 export const entryInputSchema = z
   .strictObject({ date: calendarDateSchema, slotId: idSchema, ...entryContent, servings: servingsSchema.nullable().default(null), note: note.default("") })
-  .refine(hasOneContent, "Send a recipeId or a title");
+  .refine(hasOneContent, "Send a recipeId or a title")
+  .refine(...keyHasRecipe);
 
 /** Change recipe or text, or move (swapping with the target) */
 export const entryPatchSchema = z
   .strictObject({ date: calendarDateSchema, slotId: idSchema, ...entryContent, servings: servingsSchema.nullable(), note })
   .partial()
   .refine(...atLeastOneField)
-  .refine((patch) => patch.recipeId === undefined || patch.title === undefined, "Send a recipeId or a title, not both");
+  .refine((patch) => patch.recipeId === undefined || patch.title === undefined, "Send a recipeId or a title, not both")
+  .refine(...keyHasRecipe);
 
 const weekdays = z
   .array(z.number().int().min(1).max(7))
@@ -101,6 +108,13 @@ const ruleFields = {
   noRepeatDays: z.number().int().min(1).max(365).nullable().default(null),
   /** Skip recipes cooked in the last N days */
   notCookedDays: z.number().int().min(1).max(365).nullable().default(null),
+  /** On top of what everyone in the plan needs */
+  diet: dietSchema.default(null),
+  avoids: avoidedContentsSchema.default([]),
+  /** Only the rule's own `diet` and `avoids` count then */
+  ignoreDietaryNeeds: z.boolean().default(false),
+  /** Also recipes from everywhere in Discover that nobody saved */
+  includeDiscover: z.boolean().default(false),
 };
 
 /** PUT replaces the rule */
@@ -125,7 +139,7 @@ export const fillSchema = z
  * list count towards it, so only the rest is added.
  */
 export const planToListSchema = z
-  .strictObject({ ...rangeFields, servings: z.array(z.strictObject({ recipeId: idSchema, servings: servingsSchema })).max(200).default([]) })
+  .strictObject({ ...rangeFields, servings: z.array(z.strictObject({ recipeId: idSchema.describe("The entry's recipeId, or the id of its copy"), servings: servingsSchema })).max(200).default([]) })
   .refine(rangeIsValid, "from must not be after to")
   .refine(rangeFits, `At most ${maxRangeDays} days`);
 
@@ -136,7 +150,8 @@ export const maxSuggestions = 3;
 
 /** Uses what is bought for earlier days */
 export interface MealPlanSuggestion {
-  recipe: RecipeSummary;
+  /** From another server or a source only when a rule includes Discover */
+  recipe: DiscoverRecipe;
   /** Soonest to use first */
   shared: string[];
   /** Earliest first */
@@ -156,7 +171,7 @@ export const matchesQuerySchema = z.object({ date: calendarDateSchema, slotId: i
 export type MatchesQuery = z.output<typeof matchesQuerySchema>;
 
 export interface MealPlanMatch {
-  recipe: RecipeSummary;
+  recipe: DiscoverRecipe;
   /** What it uses up from the days before; null when it shares nothing or the plan does not use up ingredients */
   useUp: Omit<MealPlanSuggestion, "recipe"> | null;
 }
@@ -210,10 +225,34 @@ export interface EntryRecipe {
   /** The servings the recipe is written for, where the shopping list starts */
   servings: number;
   hasCover: boolean;
+  /** For a copy, whose picture is not where those of recipes here are */
+  coverThumbUrl: string | null;
   coverPosition: PicturePosition;
   imageVersion: number;
   /** A recipe without a cover gets its placeholder icon from its categories */
   categoryIds: string[];
+}
+
+/** A planned recipe from another server or a source. The plan holds a whole copy, so it stays when that is gone */
+export interface PlannedCopy {
+  id: string;
+  server: CommunityServer;
+  /** Its id there */
+  recipeId: string;
+  /** The viewer's newest own recipe made from it; null when they have none */
+  myCopyId: string | null;
+}
+
+/** `GET /api/v1/meal-plan/recipes/:id`, with the id of a `PlannedCopy` */
+export type PlannedRecipeView = CommunityRecipe & {
+  /** False when its server or source is gone or no longer has it */
+  isInDiscover: boolean;
+};
+
+export interface UnsuitableFor {
+  userId: string;
+  displayName: string;
+  contents: FoodContent[];
 }
 
 export interface MealPlanEntry {
@@ -222,11 +261,14 @@ export interface MealPlanEntry {
   slotId: string;
   /** Current title, else as when planned */
   title: string;
-  /** Null for manual text */
+  /** Null for manual text and for a `copy` */
   recipeId: string | null;
+  copy: PlannedCopy | null;
   /** False when the recipe was deleted or the viewer may not read it; `recipe` is null then */
   available: boolean;
   recipe: EntryRecipe | null;
+  /** Whom the recipe does not suit and why; empty for a pick of a rule that ignores dietary needs */
+  unsuitableFor: UnsuitableFor[];
   /** Null = recipe's servings on the shopping list */
   servings: number | null;
   note: string;
@@ -265,6 +307,7 @@ export interface MealPlanFillResult extends MealPlanView {
 }
 
 export interface AddedRecipe {
+  /** Or the id of the copy in the plan */
   recipeId: string;
   title: string;
   /** The servings this call added, and the multiplier that gets there from the recipe's own servings */

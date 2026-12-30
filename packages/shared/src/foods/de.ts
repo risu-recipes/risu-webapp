@@ -1,4 +1,5 @@
 import type { FoodLanguage } from "./foodLanguage";
+import { animalContents, notVegetarian } from "./contents";
 
 /** Umlaut plurals (Äpfel, Nüsse) revert for the singular */
 const withoutUmlaut = (word: string) => word.replace(/ä(?=[^äöü]*$)/, "a").replace(/ö(?=[^äöü]*$)/, "o").replace(/ü(?=[^äöü]*$)/, "u");
@@ -89,6 +90,48 @@ export const de: FoodLanguage = {
   alternativeWords: ["oder", "bzw", "beziehungsweise"],
   trailingFillerWords: ["light", "fettarm"],
   connectorWords: ["von", "vom"],
+  freeFromWords: {
+    vegan: animalContents,
+    pflanzlich: animalContents,
+    vegetarisch: notVegetarian,
+    veggie: notVegetarian,
+    fleischlos: notVegetarian,
+    glutenfrei: ["gluten"],
+    milchfrei: ["milk"],
+    fleischfrei: notVegetarian,
+    eifrei: ["egg"],
+    nussfrei: ["nuts", "peanuts"],
+    sojafrei: ["soy"],
+  },
+  negationWords: ["nicht", "kein"],
+  conditionWords: ["wenn", "falls", "bei", "ggf"],
+  withoutWords: ["ohne"],
+  withWords: ["mit", "aber", "sondern", "dafür"],
+  substituteWords: ["ersatz", "alternative", "alternativen"],
+  freeFromPrefixes: { pflanzen: animalContents, veggie: notVegetarian, soja: animalContents, tofu: animalContents, seitan: animalContents },
+  contentNames: [
+    { contains: ["gluten"], names: ["Gluten", "Weizen", "Roggen", "Haferjoghurt", "Haferbutter"] },
+    { contains: ["nuts"], names: ["Nuss", "Nussmus", "Nussmilch", "Mandeljoghurt", "Mandelkäse", "Cashewkäse", "Cashewcreme", "Cashewjoghurt"] },
+    { contains: ["soy"], names: ["Soja", "Sojamehl"] },
+    { contains: ["lupin"], names: ["Lupine", "Lupinenmehl"] },
+    { contains: ["milk"], names: ["Milchprodukte"] },
+    { contains: ["meat"], names: ["Fleisch", "Geflügel", "Wildgulasch", "Wildragout"] },
+    { contains: ["fish"], names: ["Wildlachs"] },
+    { contains: ["honey"], names: ["Wildblumenhonig"] },
+    { contains: ["celery"], names: ["Sellerieschnitzel", "Selleriesteak"] },
+    {
+      contains: [],
+      names: [
+        ...["Kakaobutter", "Sheabutter", "Apfelbutter", "Kokosbutter", "Kürbisbutter", "Leinei", "Chiaei", "Erbsenmilch", "Hanfmilch"],
+        ...["Fruchtfleisch", "Kokosfleisch", "Avocadofleisch", "Kürbisfleisch", "Johannisbrot"],
+        ...["Wildkräuter", "Wildkräutersalat", "Wildbeeren", "Wildpilze"],
+        ...["Blumenkohlsteak", "Blumenkohlschnitzel", "Kohlrabischnitzel", "Zucchinischnitzel", "Auberginenschnitzel", "Kohlsteak"],
+        ...["Maismehl", "Hirsemehl", "Quinoamehl", "Kastanienmehl", "Maronenmehl", "Teffmehl", "Amaranthmehl", "Sorghummehl", "Maniokmehl", "Bananenmehl", "Guarkernmehl", "Leinsamenmehl", "Leinmehl", "Traubenkernmehl", "Erbsenmehl", "Linsenmehl"],
+      ],
+    },
+  ],
+  falseFriends: ["rinde", "rinden"],
+  hasCompounds: true,
   hasCapitalNouns: true,
   singulars,
   modifierStem,

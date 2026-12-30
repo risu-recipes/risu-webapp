@@ -13,7 +13,7 @@ interface TimeFilterProps {
 export const TimeFilter: FC<TimeFilterProps> = ({ value, onChange }) => {
   const { t } = useTranslation("mealPlan");
   return (
-    <OptionalFilter label={t("rules.form.maxTime")} isOn={value !== null} onChange={(isOn) => onChange(isOn ? filterDefaults.maxTotalMinutes : null)}>
+    <OptionalFilter label={t("rules.form.maxTime")} description={t("rules.form.maxTimeHint")} isOn={value !== null} onChange={(isOn) => onChange(isOn ? filterDefaults.maxTotalMinutes : null)}>
       <Slider minValue={5} maxValue={180} step={5} value={value ?? filterDefaults.maxTotalMinutes} onChange={(minutes) => onChange(Array.isArray(minutes) ? minutes[0] : minutes)}>
         <div className="flex justify-between">
           <Label className="sr-only">{t("rules.form.maxTime")}</Label>

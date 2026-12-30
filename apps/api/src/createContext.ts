@@ -5,6 +5,7 @@ import type { CommunityServiceDeps } from "./lib/communities/service";
 import type { loadConfig } from "./lib/config/loadConfig";
 import type { Mailer } from "./lib/email/mailer";
 import type { Logger } from "./lib/logging/logger";
+import type { SourceServiceDeps } from "./lib/sources/service";
 import type { WebhookServiceDeps } from "./lib/webhooks/service";
 import { closeDatabase, openDatabase } from "./db/connection";
 import { assertNotNewer, pendingMigrations, runMigrations } from "./db/migrate";
@@ -25,6 +26,7 @@ import { createLive } from "./lib/live/live";
 import { createLogger } from "./lib/logging/logger";
 import { createLogStore, pruneLogEntries, retentionOf } from "./lib/logging/logStore";
 import { revokeAllGrants } from "./lib/oauth/grants";
+import { createSourceService } from "./lib/sources/service";
 import { createDiskStorage } from "./lib/storage/diskStorage";
 import { appVersion } from "./lib/version";
 import { createWebhookService } from "./lib/webhooks/service";
@@ -35,6 +37,7 @@ interface ContextOverrides {
   mailer?: Mailer;
   webhooks?: WebhookServiceDeps;
   communities?: CommunityServiceDeps;
+  sources?: SourceServiceDeps;
   ai?: AiTransportDeps;
   /** False for tools that must not change the schema: they check `migration.pending` instead */
   migrate?: boolean;
@@ -104,7 +107,8 @@ export function createContext(config: Config, overrides: ContextOverrides = {}):
   const live = createLive({ resolveTopics: resolveUserTopics(db) }, log, { total: config.server.max_live_connections });
   const webhooks = createWebhookService({ db, config, live, mailer, log }, overrides.webhooks);
   const communities = createCommunityService({ db, config, live, mailer, log }, overrides.communities);
-  const ctx: AppContext = { config, db, auth, storage, images: createImageService(db, storage), live, mailer, webhooks, communities, ai: createAiService({ log }, overrides.ai), log, imports: createImportJobs(config.storage.data_dir), restart: overrides.restart ?? (() => {}) };
+  const sources = createSourceService({ db, config, live, mailer, log }, overrides.sources);
+  const ctx: AppContext = { config, db, auth, storage, images: createImageService(db, storage), live, mailer, webhooks, communities, sources, ai: createAiService({ log }, overrides.ai), log, imports: createImportJobs(config.storage.data_dir), restart: overrides.restart ?? (() => {}) };
   ready = ctx;
   return { ctx, migration };
 }

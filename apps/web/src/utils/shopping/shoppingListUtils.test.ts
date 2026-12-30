@@ -26,6 +26,7 @@ function makeList(version = 1): ShoppingList {
   const group = (id: string, items: ReturnType<typeof item>[]): ShoppingRecipeGroup => ({
     id,
     recipeId: `recipe-${id}`,
+    outsideRef: null,
     recipeTitle: id,
     amountMultiplier: 1,
     amountsTo: { amount: 4, unit: "servings" },

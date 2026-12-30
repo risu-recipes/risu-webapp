@@ -9,7 +9,7 @@ vi.mock("@/hooks/useCategories", () => ({
   ],
 }));
 
-const recipe = { id: "r1", title: "Lentil soup", hasCover: false, coverPosition: { x: 50, y: 50 }, imageVersion: 0 };
+const recipe = { id: "r1", title: "Lentil soup", hasCover: false, coverThumbUrl: null, coverPosition: { x: 50, y: 50 }, imageVersion: 0 };
 
 describe("entry photo", () => {
   it("shows the icon of the recipe's first category instead of the pot", () => {
@@ -27,5 +27,10 @@ describe("entry photo", () => {
     const { container } = render(<EntryPhoto recipe={{ ...recipe, hasCover: true, categoryIds: ["c-soup"] }} className="size-10" />);
     expect(container.querySelector("img")).not.toBeNull();
     expect(container.querySelector(".lucide-soup")).toBeNull();
+  });
+
+  it("takes the picture of a planned copy from its own address", () => {
+    const { container } = render(<EntryPhoto recipe={{ ...recipe, hasCover: true, coverThumbUrl: "/api/v1/meal-plan/recipes/c1/images/cover-thumb", categoryIds: [] }} className="size-10" />);
+    expect(container.querySelector("img")?.getAttribute("src")).toBe("/api/v1/meal-plan/recipes/c1/images/cover-thumb");
   });
 });

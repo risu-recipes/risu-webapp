@@ -1,8 +1,10 @@
 import type { AdminCommunities, AdminCommunity, CommunityAddress, CommunityName, CommunityPreview, CommunityRecipe, CommunityReportInput, CreatedCommunityInvite } from "@risu/shared/community";
 import type { Recipe } from "@risu/shared/recipe";
+import { isSourceKey } from "@risu/shared/source";
 import { request } from "./client";
 
-const recipePath = (serverKey: string, id: string) => `/communities/servers/${encodeURIComponent(serverKey)}/recipes/${encodeURIComponent(id)}`;
+/** Recipes of sources have the same shape, but routes of their own that work without communities */
+const recipePath = (serverKey: string, id: string) => `${isSourceKey(serverKey) ? "/sources" : "/communities/servers"}/${encodeURIComponent(serverKey)}/recipes/${encodeURIComponent(id)}`;
 
 export async function listCommunities(): Promise<CommunityName[]> {
   return (await request<{ items: CommunityName[] }>("/communities")).items;

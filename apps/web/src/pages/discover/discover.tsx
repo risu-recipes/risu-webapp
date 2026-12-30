@@ -5,6 +5,7 @@ import { Content } from "@/components/layouts/content";
 import { useAuth } from "@/contexts/authContext";
 import { useCategories } from "@/hooks/useCategories";
 import { useCommunities } from "@/hooks/useCommunities";
+import { useSources } from "@/hooks/useSources";
 import { DiscoverChips } from "./discoverChips";
 import { DiscoverCollections } from "./discoverCollections";
 import { isDiscoverFiltered, NO_DISCOVER_FILTER } from "./discoverFilter";
@@ -19,7 +20,7 @@ export const Discover: FC = () => {
   const { t } = useTranslation("community");
   const { user } = useAuth();
   const categories = useCategories();
-  const communities = useCommunities();
+  const places = [...useCommunities(), ...useSources().map(({ key, name }) => ({ id: key, name }))];
   const sheet = useOverlayState();
   const { filter, searchText, setSearchText, update } = useDiscoverFilter();
   const isCollections = filter.view === "collections";
@@ -48,7 +49,7 @@ export const Discover: FC = () => {
         />
         {isCollections ? <DiscoverCollections search={filter.search} onClear={clear} /> : <DiscoverRecipes filter={filter} onClear={clear} />}
       </Content>
-      <DiscoverSheet isOpen={sheet.isOpen} onOpenChange={sheet.setOpen} filter={filter} communities={communities} onChange={update} />
+      <DiscoverSheet isOpen={sheet.isOpen} onOpenChange={sheet.setOpen} filter={filter} places={places} onChange={update} />
     </div>
   );
 };

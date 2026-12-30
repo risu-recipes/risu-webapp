@@ -8,7 +8,7 @@ const household = {
   joined: "Joined {{date}}",
   manager: "manager",
   managerOnly: "Only the manager can invite or remove members.",
-  shares: "Members share the meal plan, the shopping list and recipes set to Household.",
+  shares: "Members share the meal plan, the shopping list and recipes set to Household. They see each other's diet and allergies.",
   rename: {
     row: "Name",
     title: "Rename household",
@@ -104,6 +104,7 @@ const household = {
   join: {
     title: "Join {{inviter}}'s household \"{{name}}\"?",
     sharedRecipes: "Recipes you set to Household become visible to them. Private recipes stay private.",
+    sharedDiet: "Your diet and allergies become visible to them, so the meal plan fits you too.",
     members_one: "The household has {{count}} member.",
     members_other: "The household has {{count}} members.",
     confirm: "Join household",

@@ -15,7 +15,7 @@ export interface DiscoverFilter extends RecipeFactFilter {
   search: string;
   language: string | undefined;
   category: string | undefined;
-  /** `here` for this server only, or the id of a community for its other servers; everywhere when not set */
+  /** `here` for this server only, the id of a community for its other servers, or the key of a recipe source; everywhere when not set */
   from: string | undefined;
   /** Unset for the default: best match while searching, else best rated */
   sort: DiscoverSort | undefined;

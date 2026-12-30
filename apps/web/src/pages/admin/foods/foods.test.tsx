@@ -13,12 +13,13 @@ const food = (overrides: Partial<AdminFoodSummary>): AdminFoodSummary => ({
   id: "onion",
   names: { en: { name: "onion" }, de: { name: "Zwiebel" } },
   aisle: "produce",
+  contains: [],
   status: "builtIn",
   deleted: false,
   ...overrides,
 });
 
-const page = (items: AdminFoodSummary[], total = items.length): AdminFoodPage => ({ items, total, page: 1, pageSize: 50, counts: { all: 812, own: 2, changed: 5, deleted: 1 } });
+const page = (items: AdminFoodSummary[], total = items.length): AdminFoodPage => ({ items, total, page: 1, pageSize: 50, counts: { all: 812, own: 2, changed: 5, deleted: 1, unchecked: 4 } });
 
 const renderFoods = (route = "/admin/foods") => renderWithProviders(<Foods />, { route });
 
@@ -73,11 +74,22 @@ describe("foods", () => {
     const unmatched = screen.getByRole("option", { name: /Not matched yet · 14 names/ });
     expect(unmatched.getAttribute("href")).toBe("/admin/foods/unmatched");
     expect(unmatched.textContent).toContain("Ingredient names that match no food");
+    const unchecked = screen.getByRole("option", { name: /Not checked yet · 4 foods/ });
+    expect(unchecked.getAttribute("href")).toBe("/admin/foods/unchecked");
+    expect(unchecked.textContent).toContain("For diets and allergies");
+    expect(screen.queryByRole("radio", { name: /checked/ })).toBeNull();
     expect(screen.getByRole("link", { name: "Add food" }).getAttribute("href")).toBe("/admin/foods/new");
     // The count of unmatched names loads once per visit, not again with another filter
     fireEvent.click(screen.getByRole("radio", { name: "Own 2" }));
     await waitFor(() => expect(mocks.listAdminFoods).toHaveBeenCalledWith(expect.objectContaining({ filter: "own" })));
     expect(mocks.getUnmatchedFoodNameCount).toHaveBeenCalledTimes(1);
+  });
+
+  it("still links to the foods not checked when the names without a food cannot be counted", async () => {
+    mocks.getUnmatchedFoodNameCount.mockRejectedValue(new Error("offline"));
+    renderFoods();
+    expect(await screen.findByRole("option", { name: /Not checked yet · 4 foods/ })).toBeTruthy();
+    expect(screen.queryByRole("option", { name: /Not matched yet/ })).toBeNull();
   });
 
   it("counts the filters in German too", async () => {

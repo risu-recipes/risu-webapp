@@ -13,6 +13,7 @@ and for the reasons behind some choices [decisions.md](decisions.md).
 - [Copies, saved recipes and share links](#copies-saved-recipes-and-share-links)
 - [Collections](#collections)
 - [Communities](#communities)
+- [Recipe sources](#recipe-sources)
 - [Categories and labels](#categories-and-labels)
 - [Meal plan](#meal-plan)
 - [Shopping list](#shopping-list)
@@ -93,7 +94,8 @@ Recipes and collections have one of three visibilities. New ones are private.
 ## Households
 
 - A person is in one household at most. Members share one meal plan, one shopping list and the pantry basics, see each
-  other's Household recipes and collections, and see how often the others cooked a recipe. Private stays private.
+  other's Household recipes and collections, how often the others cooked a recipe, and each other's diet and allergies.
+  Private stays private.
 - The meal plan, shopping list and pantry basics a person had before are kept, hidden, and come back when they leave.
   The household keeps its own.
 - Whoever creates the household manages it: they rename it, invite and remove people, and can hand this over. A manager
@@ -117,7 +119,8 @@ Recipes and collections have one of three visibilities. New ones are private.
   while the recipe is public; the stars are kept while it is not. The owner can also rate their recipe, in a separate
   field that only they see.
 - **Cooked:** everybody can log that they cooked a recipe they can open. Entries by one household member count for the
-  whole household. The meal plan rule "not cooked in the last days" uses them.
+  whole household. The meal plan rule "not cooked in the last days" uses them. A recipe from another server or a source
+  counts without a copy, too.
 - **Units:** each person chooses to see amounts as written (the default), in metric or in imperial units. Spoons,
   counted units ("1 can") and units the app does not know stay as written. An amount that was converted, scaled or added
   up gets the unit that fits its size (1500 g becomes 1.5 kg); any other stays exactly as the author wrote it. Visitors
@@ -162,9 +165,18 @@ Recipes and collections have one of three visibilities. New ones are private.
   servers talk to each other.
 - Only the recipe, the display name of who made it and its average stars reach the other servers. Making a recipe private or
   deleting it takes it off them within about a minute, or an hour when a message gets lost. Copies people made there stay.
-- A recipe of another server can be read, cooked, printed, reported and copied. Everything else needs a copy, which is
-  an ordinary recipe of your own.
+- A recipe of another server can be read, planned, cooked, printed, reported and copied. Everything else needs a copy,
+  which is an ordinary recipe of your own.
 - Its pictures are loaded through your server, so the other server does not learn who looks at them.
+
+## Recipe sources
+
+- An admin can bring the recipes of TheMealDB, or of a website that offers them in Risu's format, into Discover for
+  everybody with an account. None is set up at first. [recipe-sources.md](recipe-sources.md) has the format.
+- The server reads the list once a day and searches its own copy, so a source never learns what somebody types.
+- Its recipes can be read, planned, cooked, printed and copied, with a link to the original. Like those of other
+  servers, they need a copy for everything else.
+- Hiding or removing a source takes its recipes out of Discover. Copies people made stay, and so do planned meals.
 
 ## Categories and labels
 
@@ -189,7 +201,15 @@ Recipes and collections have one of three visibilities. New ones are private.
   up to one pool, and one recipe is picked from it at random. A recipe without a time or difficulty never matches a
   limit for it.
 - Rules pick from what the members share: own recipes (in a household only the Household and public ones) and saved
-  ones.
+  ones. With "Recipes from Discover" on, a rule also picks public recipes nobody saved, from this server, other servers
+  and recipe sources. About half of its picks then come from there, so the own recipes are not lost among them.
+- **Recipes from other servers and sources** can be planned without saving them. The plan keeps a copy, so the meal can
+  still be opened, cooked and shopped for when the server is offline or the source is removed. The copy belongs to the
+  plan, not to a person, and goes with the last meal that uses it. "Save a copy" makes it a recipe of your own, which
+  rules treat as the same recipe.
+- A recipe that gives no servings is planned by how often it is made: 1× unless somebody changes it.
+- Rules leave out what somebody in the plan can't eat (see [Diets and allergies](#diets-and-allergies)). A rule can ask
+  for a diet or leave out contents on top of that. It can also ignore what people can't eat, for its own picks only.
 - A new plan gets one rule for each slot that has a category of the same name.
 - The server fills the coming days once a day, after midnight in the plan's time zone, as far as "Plan ahead" says (7
   days at first). "Fill" does it at once. What a person planned is never replaced. A slot somebody cleared stays empty
@@ -219,10 +239,25 @@ Recipes and collections have one of three visibilities. New ones are private.
 - Ingredients link to foods of a built-in list, which admins can extend and change. The app finds the food by the
   ingredient's name; the author can choose another one, or none. The linked food decides the picture, the aisle on the
   shopping list, the nutrition and what "What can I cook?" finds.
+- Each food says which allergens and animal products it contains, as the usual product does. A kind of another food (red
+  onion) takes this from it unless it says otherwise. Admins see which foods nobody has checked yet.
 - After a change of the list, all recipes are matched again.
 - Nutrition is an estimate. It shows only when at least 80% of the ingredients can be counted, by number and by weight.
 - Nobody else can see the personal details used for daily needs, not even admins in the app.
 - Pantry basics are foods that always count as in stock. A household shares them.
+
+### Diets and allergies
+
+- Each person can set a diet (vegetarian, vegan or pescetarian) and what their food must not contain, for allergies or
+  things they never eat. Only their household sees this. Somebody who sets nothing eats everything.
+- What a recipe contains comes from the names of its ingredients: every food a name mentions counts ("walnut bread" has
+  nuts and gluten), and words such as "gluten-free" and "vegan" are taken at their word. "Gluten-free if needed" or
+  "dairy or plant-based" promise nothing, and "milk alternative" is not milk.
+- An ingredient the food list does not know, or whose food nobody has checked, counts as suitable for everyone.
+- A recipe page shows the person who looks at it what in the recipe does not suit them.
+- Rules and suggestions leave out recipes that do not suit everybody in the household. Anybody can still plan one by
+  hand; the plan then shows what does not suit, and the sheet of the meal says for whom. After somebody changes their
+  diet, planned meals stay and are marked the same way.
 
 [api.md](api.md#foods) explains matching, the estimate and the search in detail.
 
@@ -314,6 +349,9 @@ and the migrations in `apps/api/drizzle` run at every start. Useful to know befo
 - **Accounts** (`auth.ts`): `user` holds the profile and the preferences. Sessions, linked logins and two-factor data
   are Better Auth's tables. One reserved account, "Deleted user", owns the public recipes of deleted accounts and is
   left out of every list.
+- **Diets and allergies** (`dietaryNeeds.ts`) have a row only for people who set something.
+- **What recipes contain** and which foods they use (`foods.ts`) is worked out from the ingredients when a recipe is
+  saved and again after the food list changes.
 - **Recipes** (`recipes.ts`): ingredients and steps are JSON inside the recipe row. Categories, labels per person,
   ratings, cooked entries and pictures have tables of their own. Triggers in the migrations keep the full-text index
   (`recipe_search`) up to date, also when the categories of a recipe or the name of a category change.
@@ -321,6 +359,8 @@ and the migrations in `apps/api/drizzle` run at every start. Useful to know befo
   is no foreign key for that, so the code that deletes an account or a household deletes them too.
 - **References that outlive what they point at** have no foreign key but a snapshot of the title and owner: saved
   recipes and collections, "based on", planned meals and reports.
+- **Planned recipes from elsewhere** (`planned_recipes` in `mealPlan.ts`) hold the whole recipe, once per plan. Entries
+  point at it. Cooked entries of such recipes are in `cooked_elsewhere`, by server and recipe id.
 - **Secrets:** API keys, invites and the tokens of connected AIs are stored as hashes only. The link of the calendar
   feed is encrypted with the server's secret, and share links are stored readable, so that both can be copied again. The
   key of the AI provider is encrypted the same way and never leaves the API again.
@@ -329,4 +369,6 @@ and the migrations in `apps/api/drizzle` run at every start. Useful to know befo
 - **Communities** (`communities.ts`): the signed member lists, the servers in them and their recipe lists, with a
   full-text index like that of the own recipes. The lists can be read again at any time; the server's key pair, a row of
   the instance settings, cannot be replaced.
+- **Recipe sources** (`sources.ts`) are stored like servers of a community, under keys that start with `source.`. The
+  whole recipes are kept as well, because a source is not asked again when somebody opens one.
 - **Settings of the instance** are rows in the database. The configuration only gives their first values.

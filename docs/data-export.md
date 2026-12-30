@@ -13,10 +13,11 @@ New fields can appear without a new version, so readers should ignore fields the
 |---|---|
 | `profile` | The account as `GET /api/v1/me` shows it, including preferences (units, theme, language, time zone, whether nutrition is shown) |
 | `avatarFile` | The path of the uploaded avatar in the zip, or null |
-| `recipes` | Every recipe the user owns (any visibility) in full, with `coverFile` and `stepPictureFiles` (by step id), the paths of their pictures in the zip, and `coverPosition`, the part of the cover that shows. What the server works out from its food list (`ingredientFoods` and the nutrition estimate) is left out; each ingredient keeps its own `food` |
+| `recipes` | Every recipe the user owns (any visibility) in full, with `coverFile` and `stepPictureFiles` (by step id), the paths of their pictures in the zip, and `coverPosition`, the part of the cover that shows. What the server works out from its food list (`ingredientFoods`, the nutrition estimate and what does not suit the user) is left out; each ingredient keeps its own `food` |
 | `categories` | The categories the exported recipes are in; recipes refer to them by id |
 | `labels`, `labelAssignments` | The labels the user used, and which recipe each was put on (own and saved recipes) |
 | `cooked` | The user's own "cooked it" entries (id, recipe id, time), not their household's |
+| `cookedElsewhere` | The same for recipes of other servers and sources that were cooked without a copy (`serverKey`, recipe id there, title, time) |
 | `saved` | References to other people's public recipes the user saved (no content) |
 | `shoppingList` | The user's personal list; null if there is none. A household list belongs to the household and is not included |
 | `household` | Name and role of the user's household, nothing about the other members |
@@ -25,10 +26,11 @@ New fields can appear without a new version, so readers should ignore fields the
 | `ratings` | The stars the user gave (recipe id, stars, time) |
 | `notificationPreferences` | The channels (in-app, email) per notification kind that applies to the user |
 | `nutritionProfile` | The daily needs the user set in Settings › Nutrition (formula, year of birth, height in cm, weight in kg, activity, goal as `goalPercent` from -20 to 20, or an own number of kcal) and when they were saved; null if they never set them |
+| `dietaryNeeds` | The user's diet (null for none) and what their food must not contain, from Settings › Diet & allergies |
 | `notifications` | The user's notifications, newest first |
 | `reports` | The reports the user sent, without the moderators' notes |
 | `webhooks` | The user's webhooks (address, events, state), without the signing secrets |
-| `mealPlan` | The user's own plan: slots, fill rules and planned entries; null if they never opened it. A household plan belongs to the household and is not included |
+| `mealPlan` | The user's own plan: slots, fill rules and planned entries, with the whole recipe (`copy`, without pictures) for one from another server or a source; null if they never opened it. A household plan belongs to the household and is not included |
 | `shareLinks` | The user's share links that are not revoked (recipe, when made, when they expire), without the links themselves: whoever holds the file could open the recipes with them. They are not imported |
 
 ## Backups (admins)

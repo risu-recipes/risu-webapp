@@ -1,4 +1,5 @@
 import type { DockTimer } from "../cookTimers/timerDock";
+import type { CommunityCopy } from "@/hooks/useCommunityCopy";
 import type { Recipe } from "@/models/recipe";
 import { useOverlayState } from "@heroui/react";
 import { stepTimers } from "@risu/shared/stepTimer";
@@ -27,6 +28,11 @@ export interface CookOptions {
   stepPictureUrls?: Record<string, string>;
   /** Logging "cooked it" needs a recipe of the viewer's reach; false for a shared one even when signed in. */
   canLogCooked?: boolean;
+  /** For a recipe from another server or a source, which is not logged by its id alone */
+  elsewhere?: {
+    logCooked: () => Promise<void>;
+    copy: CommunityCopy;
+  };
 }
 
 export function useCookSession(recipe: Recipe, options: CookOptions = {}) {
@@ -36,7 +42,8 @@ export function useCookSession(recipe: Recipe, options: CookOptions = {}) {
   const progressKey = options.progressKey ?? id;
   const progress = useStepProgress(progressKey);
   const canLogCooked = !!user && (options.canLogCooked ?? true);
-  const { events, cookedNow } = useCooked(id, canLogCooked);
+  const { elsewhere } = options;
+  const { events, cookedNow } = useCooked(id, canLogCooked && !elsewhere);
   const toastAction = useToastAction();
   const [keepScreenOn, setKeepScreenOn] = useState(true);
   const wakeLock = useWakeLock(keepScreenOn);
@@ -100,7 +107,7 @@ export function useCookSession(recipe: Recipe, options: CookOptions = {}) {
     progress.goTo(index, isDone ? current : undefined);
   };
   const handleCooked = async () => {
-    const isLogged = await toastAction.run(cookedNow, { failure: t("cooked.failed") });
+    const isLogged = await toastAction.run(elsewhere?.logCooked ?? cookedNow, { failure: t("cooked.failed") });
     if (!isLogged) return;
     // The timers stop only once it is logged: when logging fails, the person stays with their timers
     leave.release();

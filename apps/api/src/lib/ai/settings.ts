@@ -7,7 +7,7 @@ import { and, desc, eq, inArray, ne } from "drizzle-orm";
 import { z } from "zod";
 import { distinct } from "../../db/distinct";
 import { aiUsage, aiUsers, user as userTable } from "../../db/schema";
-import { seal, unseal } from "../crypto/sealedText";
+import { decrypt, encrypt } from "../crypto/encryption";
 import { CodedHttpException } from "../http/errors";
 import { deleteStored, readStored, writeStored } from "../instance/storedValue";
 import { ownerColumns } from "../users/owners";
@@ -41,7 +41,7 @@ export function readAiSetup(ctx: DbConfigCtx): AiSetup | null {
     return null;
   }
   const { provider, address, sealedKey, ...rest } = stored;
-  return { ...rest, connection: { provider, address, apiKey: sealedKey && unseal(ctx.config.auth.secret, "ai-key", sealedKey) } };
+  return { ...rest, connection: { provider, address, apiKey: sealedKey && decrypt(ctx.config.auth.secret, "ai-key", sealedKey) } };
 }
 
 /** Known providers do not answer without a key, own servers often have none */
@@ -93,7 +93,7 @@ export async function saveAiSettings(ctx: AppContext, input: AiSettingsInput): P
   const readsImages = isTested ? current.readsImages : (await checkConnection(ctx, connection, model)).readsImages;
   const { apiKey, ...target } = connection;
   ctx.db.transaction((tx) => {
-    writeStored({ db: tx }, "ai", { ...target, sealedKey: apiKey && seal(ctx.config.auth.secret, "ai-key", apiKey), model, readsImages, enabled, access, monthlyLimit } satisfies z.input<typeof storedSchema>);
+    writeStored({ db: tx }, "ai", { ...target, sealedKey: apiKey && encrypt(ctx.config.auth.secret, "ai-key", apiKey), model, readsImages, enabled, access, monthlyLimit } satisfies z.input<typeof storedSchema>);
     tx.delete(aiUsers).run();
     const known = tx.select({ userId: userTable.id }).from(userTable).where(inArray(userTable.id, distinct(userIds))).all();
     if (known.length > 0) {

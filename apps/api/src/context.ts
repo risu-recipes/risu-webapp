@@ -8,6 +8,7 @@ import type { ImageService } from "./lib/images/imageService";
 import type { ImportJobs } from "./lib/imports/fromFile/importJobs";
 import type { Live } from "./lib/live/live";
 import type { Logger } from "./lib/logging/logger";
+import type { SourceService } from "./lib/sources/service";
 import type { Storage } from "./lib/storage/storage";
 import type { WebhookService } from "./lib/webhooks/service";
 
@@ -21,6 +22,7 @@ export interface AppContext {
   mailer: Mailer;
   webhooks: WebhookService;
   communities: CommunityService;
+  sources: SourceService;
   ai: AiService;
   log: Logger;
   imports: ImportJobs;
@@ -39,6 +41,6 @@ export type DbConfigCtx = Pick<AppContext, "db" | "config">;
 export type NotifyCtx = Pick<AppContext, "db" | "config" | "live" | "mailer" | "log">;
 
 /** For domain services; `auth` and raw `storage` stay with the code that needs them */
-export type ServiceCtx = Pick<AppContext, "db" | "config" | "images" | "live" | "mailer" | "webhooks" | "communities" | "log">;
+export type ServiceCtx = Pick<AppContext, "db" | "config" | "images" | "live" | "mailer" | "webhooks" | "communities" | "sources" | "log">;
 
 export type ImportsCtx = Pick<AppContext, "imports" | "log">;

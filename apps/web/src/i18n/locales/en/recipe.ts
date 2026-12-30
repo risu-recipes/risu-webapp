@@ -127,6 +127,8 @@ const recipe = {
   sources: {
     label: "Source:",
   },
+  /** For screen readers, before what in it does not suit the viewer */
+  unsuitable: "Does not suit you:",
   stats: {
     time: "Time",
     prep: "Prep",
@@ -315,6 +317,7 @@ const recipe = {
     cookedTimes_one: "You cooked this {{count}} time · last on {{date}}",
     cookedTimes_other: "You cooked this {{count}} times · last on {{date}}",
     neverCooked: "You have not cooked this yet",
+    notInRecipes: "Liked it? It is not in your recipes yet.",
     cookedIt: "Cooked it",
     close: "Close",
     more: "More",

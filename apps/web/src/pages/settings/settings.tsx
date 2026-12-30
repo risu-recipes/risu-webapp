@@ -1,6 +1,6 @@
 import type { FC, ReactNode } from "react";
 import { Card, ListBox } from "@heroui/react";
-import { Apple, ArrowDownUp, House, KeyRound, Link2, LogOut, Plug, Server, UserRound } from "lucide-react";
+import { Apple, ArrowDownUp, House, KeyRound, Leaf, Link2, LogOut, Plug, Server, UserRound } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import { isApiRequestError } from "@/api/client";
 import { Content } from "@/components/layouts/content";
@@ -52,6 +52,7 @@ export const Settings: FC = () => {
       <Group label={t("sections.account")}>
         <SettingsRow id="household" icon={<House />} title={t("index.household")} href="/settings/household" />
         <SettingsRow id="account" icon={<UserRound />} title={t("index.account")} href="/settings/account" />
+        <SettingsRow id="diet" icon={<Leaf />} title={t("index.diet")} href="/settings/diet" />
         <SettingsRow id="nutrition" icon={<Apple />} title={t("index.nutrition")} href="/settings/nutrition" />
       </Group>
 

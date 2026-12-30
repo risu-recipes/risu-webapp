@@ -186,28 +186,28 @@ const integrations: Translation<typeof en> = {
     },
     text: {
       recipes: {
-        read: "Deine Rezepte, Sammlungen und Labels suchen und lesen. Kann sie nicht ändern.",
+        read: "Deine Rezepte, Sammlungen und Labels suchen und lesen und sehen, was in einem Rezept nicht zu dir passt. Kann sie nicht ändern.",
         write: "Deine Rezepte, Sammlungen und Labels suchen, lesen, hinzufügen, bearbeiten und löschen.",
       },
       meal_plan: {
-        read: "Sehen, was an welchem Tag geplant ist. Kann es nicht ändern.",
-        write: "Sehen und ändern, was an welchem Tag geplant ist.",
+        read: "Sehen, was an welchem Tag geplant ist und was davon nicht zu wessen Ernährung oder Allergien passt. Kann es nicht ändern.",
+        write: "Sehen und ändern, was an welchem Tag geplant ist, und sehen, was nicht zu wessen Ernährung oder Allergien passt.",
       },
       shopping_list: {
         read: "Die Liste sehen. Kann nichts hinzufügen oder abhaken.",
         write: "Die Liste sehen, Einträge hinzufügen und abhaken.",
       },
       household: {
-        read: "Sehen, wer in deinem Haushalt ist. Kann niemanden einladen oder entfernen.",
-        write: "Deinen Haushalt sehen, Leute einladen und Mitglieder verwalten.",
+        read: "Sehen, wer in deinem Haushalt ist, mit Ernährung und Allergien von allen. Kann niemanden einladen oder entfernen.",
+        write: "Deinen Haushalt mit Ernährung und Allergien von allen sehen, Leute einladen und Mitglieder verwalten.",
       },
       notifications: {
         read: "Deine Benachrichtigungen lesen. Kann sie nicht als gelesen markieren.",
         write: "Deine Benachrichtigungen lesen, als gelesen markieren und löschen.",
       },
       profile: {
-        read: "Deinen Namen, Benutzernamen und deine Sprache sehen. Kann sie nicht ändern.",
-        write: "Deinen Namen, Benutzernamen, deine Sprache und Einstellungen sehen und ändern.",
+        read: "Deinen Namen, Benutzernamen, deine Sprache, Ernährung und Allergien sehen. Kann sie nicht ändern.",
+        write: "Deinen Namen, Benutzernamen, deine Sprache, Einstellungen, Ernährung und Allergien sehen und ändern.",
       },
       share_links: {
         read: "Sehen, welche deiner Rezepte geteilte Links haben.",

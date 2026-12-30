@@ -10,11 +10,13 @@ const slots: MealPlanSlot[] = [
 ];
 
 const entry = (id: string, date: string, slotId: string): MealPlanEntry => ({
+  unsuitableFor: [],
   id,
   date,
   slotId,
   title: id,
   recipeId: null,
+  copy: null,
   available: true,
   recipe: null,
   servings: null,

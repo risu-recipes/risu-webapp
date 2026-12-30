@@ -11,6 +11,7 @@ import { useTranslation } from "react-i18next";
 import { DeleteDialog } from "@/components/dialogs/deleteDialog/deleteDialog";
 import { LeaveDialog } from "@/components/dialogs/discardDialog/leaveDialog";
 import { ChipGroup } from "@/components/fields/chipGroup/chipGroup";
+import { SwitchRow } from "@/components/fields/switchRow/switchRow";
 import { ActionFooter } from "@/components/layouts/actionFooter/actionFooter";
 import { SubPage } from "@/components/layouts/subPage/subPage";
 import { useFormGuard } from "@/hooks/useFormGuard";
@@ -19,6 +20,7 @@ import { categoryOption } from "@/utils/recipeUtils/categoryOption";
 import { slotLabel } from "../utils/planEntries";
 import { allWeekdays, filterDefaults, hasErrors, isSameRuleForm, previewFilters, validateRuleForm } from "../utils/ruleForm";
 import { DaysFilter } from "./daysFilter";
+import { DietaryNeedsFilter } from "./dietaryNeeds/dietaryNeedsFilter";
 import { DifficultyFilter } from "./difficultyFilter";
 import { LabelFilter } from "./labelFilter";
 import { RulePreview } from "./rulePreview";
@@ -96,6 +98,7 @@ export const RuleEditForm: FC<RuleEditFormProps> = ({ ruleId, initial, plan, cat
           onChange={(ids) => update({ weekdays: toNumbers(ids) })}
           note={showErrors && errors.weekdays && <p className="text-danger text-sm">{t("rules.form.weekdaysError")}</p>}
         />
+        <SwitchRow label={t("rules.form.discover")} description={t("rules.form.discoverHint")} isSelected={form.includeDiscover} onChange={(includeDiscover) => update({ includeDiscover })} />
         <section className="flex flex-col gap-4">
           <div>
             <p className="section-label">{t("rules.form.filters")}</p>
@@ -108,6 +111,7 @@ export const RuleEditForm: FC<RuleEditFormProps> = ({ ruleId, initial, plan, cat
             onChange={(categoryIds) => update({ categoryIds })}
             note={form.categoryIds.length === 0 && <p className="hint">{t("rules.form.allCategories")}</p>}
           />
+          <DietaryNeedsFilter rule={form} isShared={plan.household !== null} onChange={update} />
           <LabelFilter labels={labels} labelId={form.labelId} labelScope={form.labelScope} householdName={plan.household?.name ?? null} creator={creator} onChange={update} />
           <TimeFilter value={form.maxTotalMinutes} onChange={(maxTotalMinutes) => update({ maxTotalMinutes })} />
           <DifficultyFilter value={form.maxDifficulty} onChange={(maxDifficulty) => update({ maxDifficulty })} />

@@ -36,6 +36,7 @@ const item = (id: string, name: string, patch: Partial<ShoppingItem> = {}): Shop
 const group = (id: string, title: string, items: ShoppingItem[]) => ({
   id,
   recipeId: `r-${id}`,
+  outsideRef: null,
   recipeTitle: title,
   amountMultiplier: 2,
   amountsTo: { amount: 2, unit: "servings" },

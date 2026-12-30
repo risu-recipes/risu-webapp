@@ -88,6 +88,13 @@ export const errorCodes = [
   "community_needs_https",
   "address_not_reachable",
   "food_name_taken",
+  /** A recipe source does not answer */
+  "source_unreachable",
+  /** It answers, but not in a format this server can read */
+  "source_unreadable",
+  "source_key_refused",
+  /** The source was added before */
+  "source_exists",
   /** No AI is set up, it is off, or this person may not use it */
   "ai_unavailable",
   /** The person's requests of this month are used up */

@@ -4,7 +4,7 @@ import { describe, expect, it } from "bun:test";
 import { createRandom } from "../../test/random";
 import { longestUnusedFirst, matchesRule, pickForSlot, planFill, plannedDatesOf, preferUsingUp, slotPool, takenKey } from "./planFill";
 
-const candidate = (id: string, overrides: Partial<Candidate> = {}): Candidate => ({ id, totalMinutes: 20, difficulty: 1, categoryIds: new Set(), labelsByUser: new Map(), lastCookedOn: null, ...overrides });
+const candidate = (id: string, overrides: Partial<Candidate> = {}): Candidate => ({ id, totalMinutes: 20, difficulty: 1, categoryIds: new Set(), labelsByUser: new Map(), lastCookedOn: null, contents: new Set(), ...overrides });
 
 const rule = (overrides: Partial<FillRule> = {}): FillRule => ({
   id: "r1",
@@ -19,6 +19,8 @@ const rule = (overrides: Partial<FillRule> = {}): FillRule => ({
   maxDifficulty: null,
   noRepeatDays: null,
   notCookedDays: null,
+  leavesOut: [],
+  includeDiscover: false,
   matchNothing: false,
   ...overrides,
 });
@@ -80,6 +82,13 @@ describe("matchesRule", () => {
     expect(matchesRule(rule({ maxDifficulty: 2 }), candidate("a", { difficulty: 0 }), monday)).toBe(false);
     expect(matchesRule(rule({ maxTotalMinutes: 30 }), candidate("a", { totalMinutes: 0 }), monday)).toBe(false);
     expect(matchesRule(rule(), candidate("a", { totalMinutes: 0, difficulty: 0 }), monday)).toBe(true);
+  });
+
+  it("skips recipes with any of the contents left out", () => {
+    const pancakes = candidate("pancakes", { contents: new Set(["milk", "egg"]) });
+    expect(matchesRule(rule({ leavesOut: ["nuts", "egg"] }), pancakes, monday)).toBe(false);
+    expect(matchesRule(rule({ leavesOut: ["nuts"] }), pancakes, monday)).toBe(true);
+    expect(matchesRule(rule({ leavesOut: ["nuts", "egg"] }), candidate("unknown"), monday)).toBe(true);
   });
 
   it("skips recipes cooked within the last N days", () => {
@@ -220,5 +229,31 @@ describe("using up ingredients", () => {
     expect(placements).toHaveLength(21);
     // Usually about 170 ms; the limit catches a fill that got many times slower
     expect((user + system) / 1000).toBeLessThan(1000);
+  });
+});
+
+describe("recipes from Discover", () => {
+  const saved = [candidate("saved")];
+  const unsaved = Array.from({ length: 99 }, (_, index) => candidate(`k/${index}`, { isUnsaved: true }));
+
+  it("only match a rule that includes them", () => {
+    expect(matchesRule(rule(), unsaved[0]!, monday)).toBe(false);
+    expect(matchesRule(rule({ includeDiscover: true }), unsaved[0]!, monday)).toBe(true);
+  });
+
+  it("leave about half of the picks to the saved ones, however many there are", () => {
+    const random = createRandom(1);
+    const picks = Array.from({ length: 400 }, () => pickForSlot({ rules: [rule({ includeDiscover: true })], slotId: "dinner", date: monday, candidates: [...saved, ...unsaved], planned: [], random })!.recipeId);
+    const savedShare = picks.filter((id) => id === "saved").length / picks.length;
+    expect(savedShare).toBeGreaterThan(0.4);
+    expect(savedShare).toBeLessThan(0.6);
+  });
+
+  it("count as planned when their copy is, and the other way round", () => {
+    const copy = candidate("copy", { original: "k/1" });
+    const planned = plannedDatesOf([{ date: monday, recipeId: "k/1" }]);
+    expect(matchesRule(rule({ noRepeatDays: 7 }), copy, "2026-12-15", planned)).toBe(false);
+    const plannedCopy = plannedDatesOf([{ date: monday, recipeId: "copy", original: "k/1" }]);
+    expect(matchesRule(rule({ noRepeatDays: 7, includeDiscover: true }), unsaved[1]!, "2026-12-15", plannedCopy)).toBe(false);
   });
 });

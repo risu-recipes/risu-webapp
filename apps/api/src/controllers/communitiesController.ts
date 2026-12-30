@@ -4,6 +4,7 @@ import { communityReportSchema } from "@risu/shared/community";
 import { currentUser } from "../lib/auth/permissions";
 import { communityNames, communityPicture, copyCommunityRecipe, openCommunityRecipe, reportCommunityRecipe } from "../lib/communities/communityRecipes";
 import { parseJsonBody } from "../lib/http/parseBody";
+import { passPicture } from "../lib/http/passPicture";
 import { pathParam } from "../lib/http/pathParam";
 
 const recipeOf = (c: Context) => [pathParam(c, "key"), pathParam(c, "id")] as const;
@@ -20,17 +21,11 @@ export function getCommunityRecipe(ctx: AppContext) {
   };
 }
 
-/** Proxied so the other server never sees the viewer and nothing is stored; the browser may cache it */
-function passPicture(ctx: AppContext, picture: (c: Context) => string) {
-  return async (c: Context) => {
-    const { contentType, body } = await communityPicture(ctx, ...recipeOf(c), picture(c));
-    return c.body(body, 200, { "Content-Type": contentType, "Cache-Control": "private, max-age=86400", "X-Content-Type-Options": "nosniff" });
-  };
-}
+const pictureFrom = (ctx: AppContext, picture: (c: Context) => string) => async (c: Context) => passPicture(c, await communityPicture(ctx, ...recipeOf(c), picture(c)));
 
-export const getCommunityCover = (ctx: AppContext) => passPicture(ctx, () => "cover");
-export const getCommunityCoverThumb = (ctx: AppContext) => passPicture(ctx, () => "cover-thumb");
-export const getCommunityStepPicture = (ctx: AppContext) => passPicture(ctx, (c) => `steps/${encodeURIComponent(pathParam(c, "stepId"))}`);
+export const getCommunityCover = (ctx: AppContext) => pictureFrom(ctx, () => "cover");
+export const getCommunityCoverThumb = (ctx: AppContext) => pictureFrom(ctx, () => "cover-thumb");
+export const getCommunityStepPicture = (ctx: AppContext) => pictureFrom(ctx, (c) => `steps/${encodeURIComponent(pathParam(c, "stepId"))}`);
 
 export function postCommunityCopy(ctx: AppContext) {
   return async (c: Context) => c.json(await copyCommunityRecipe(ctx, currentUser(c), ...recipeOf(c)), 201);

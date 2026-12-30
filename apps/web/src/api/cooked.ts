@@ -1,4 +1,4 @@
-import type { CookedEvent, CookingHistory, CookingScope } from "@risu/shared/recipe";
+import type { CookedElsewhereInput, CookedEvent, CookingHistory, CookingScope } from "@risu/shared/recipe";
 import { request } from "./client";
 
 export async function listCooked(recipeId: string): Promise<CookedEvent[]> {
@@ -13,6 +13,15 @@ export function logCooked(recipeId: string, cookedAt?: string): Promise<CookedEv
 
 export function deleteCooked(recipeId: string, eventId: string): Promise<void> {
   return request(`/recipes/${encodeURIComponent(recipeId)}/cooked/${encodeURIComponent(eventId)}`, { method: "DELETE" });
+}
+
+/** For a recipe of another server or a source that is not copied */
+export function logCookedElsewhere(input: CookedElsewhereInput): Promise<Pick<CookedEvent, "id" | "cookedAt">> {
+  return request("/cooked", { method: "POST", body: input });
+}
+
+export function deleteCookedElsewhere(id: string): Promise<void> {
+  return request(`/cooked/${encodeURIComponent(id)}`, { method: "DELETE" });
 }
 
 /** from inclusive, to exclusive, ISO times */

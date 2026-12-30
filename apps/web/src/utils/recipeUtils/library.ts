@@ -16,6 +16,6 @@ export function shownRating(
 
 /** Same parts as the API builds it */
 export function summaryOf(recipe: Recipe): RecipeSummary {
-  const { ingredientCategories: _ingredients, stepCategories: _steps, note: _note, sources: _sources, ingredientFoods: _foods, nutrition: _nutrition, myCopyId: _myCopyId, ...summary } = recipe;
+  const { ingredientCategories: _ingredients, stepCategories: _steps, note: _note, sources: _sources, ingredientFoods: _foods, nutrition: _nutrition, unsuitable: _unsuitable, myCopyId: _myCopyId, ...summary } = recipe;
   return summary;
 }

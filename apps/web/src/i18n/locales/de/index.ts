@@ -21,6 +21,7 @@ import selection from "./selection";
 import settings from "./settings";
 import sharing from "./sharing";
 import shopping from "./shopping";
+import sources from "./sources";
 import units from "./units";
 import userProfile from "./userProfile";
 
@@ -43,6 +44,7 @@ export const de: Translation<typeof en> = {
   sharing,
   integrations,
   communities,
+  sources,
   community,
   foods,
   find,

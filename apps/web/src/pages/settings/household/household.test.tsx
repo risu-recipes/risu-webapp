@@ -1,4 +1,5 @@
 import type { Household, HouseholdMember, ReceivedHouseholdInvite } from "@risu/shared/household";
+import { noDietaryNeeds } from "@risu/shared/foods/dietaryNeeds";
 import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { MemoryRouter } from "react-router";
 import { beforeEach, describe, expect, it, vi } from "vitest";
@@ -31,6 +32,7 @@ vi.mock("@/hooks/useInstance", () => ({ useInstance: () => ({ instance: { emailE
 vi.mock("@heroui/react", async (importOriginal) => ({ ...(await importOriginal<object>()), toast: mocks.toast }));
 
 const member = (userId: string, displayName: string, role: HouseholdMember["role"] = "member"): HouseholdMember => ({
+  dietaryNeeds: noDietaryNeeds,
   userId,
   username: userId,
   displayName,
@@ -112,6 +114,7 @@ describe("household page", () => {
       expect(await screen.findByText("Leo invited you to \"Home\"")).toBeTruthy();
       fireEvent.click(screen.getByRole("button", { name: "Accept" }));
       expect(await screen.findByText(/Recipes you set to Household become visible/)).toBeTruthy();
+      expect(screen.getByText(/Your diet and allergies become visible to them/)).toBeTruthy();
       expect(within(screen.getByRole("dialog")).getByText(/Your own plan and list are hidden and come back when you leave/)).toBeTruthy();
       expect(mocks.api.acceptInvite).not.toHaveBeenCalled();
       fireEvent.click(screen.getByRole("button", { name: "Join household" }));
@@ -153,6 +156,18 @@ describe("household page", () => {
       expect(screen.getByText("manager")).toBeTruthy();
       expect(screen.getByText("Anna")).toBeTruthy();
       expect(screen.getAllByText("Joined 3 Mar 2026")).toHaveLength(2);
+    });
+
+    it("shows the diet and allergies of those who set them, and says that members see each other's", async () => {
+      mocks.api.getHousehold.mockResolvedValue({ ...household(), members: [
+        { ...member("u1", "Jan", "manager"), dietaryNeeds: { diet: "vegetarian", avoids: ["nuts", "peanuts"] } },
+        member("u2", "Anna"),
+      ] });
+      renderPage();
+      expect(await screen.findByText("Vegetarian · no nuts, peanuts")).toBeTruthy();
+      const [, anna] = screen.getAllByRole("listitem");
+      expect(anna.textContent).toBe("ANAnnaJoined 3 Mar 2026");
+      expect(screen.getByText(/They see each other's diet and allergies/)).toBeTruthy();
     });
 
     it("says only recipes set to Household are shared, not private ones", async () => {

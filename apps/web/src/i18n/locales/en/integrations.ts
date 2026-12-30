@@ -186,28 +186,28 @@ const integrations = {
     },
     text: {
       recipes: {
-        read: "Search and read your recipes, collections and labels. Cannot change them.",
+        read: "Search and read your recipes, collections and labels, and see what in a recipe does not suit you. Cannot change them.",
         write: "Search, read, add, edit and delete your recipes, collections and labels.",
       },
       meal_plan: {
-        read: "See what is planned for which day. Cannot change it.",
-        write: "See and change what is planned for which day.",
+        read: "See what is planned for which day, and which meals do not suit whose diet or allergies. Cannot change it.",
+        write: "See and change what is planned for which day, and see which meals do not suit whose diet or allergies.",
       },
       shopping_list: {
         read: "See the list. Cannot add or tick off items.",
         write: "See the list, add items and tick them off.",
       },
       household: {
-        read: "See who is in your household. Cannot invite or remove anyone.",
-        write: "See your household, invite people and manage members.",
+        read: "See who is in your household, with everyone's diet and allergies. Cannot invite or remove anyone.",
+        write: "See your household with everyone's diet and allergies, invite people and manage members.",
       },
       notifications: {
         read: "Read your notifications. Cannot mark them read.",
         write: "Read your notifications, mark them read and delete them.",
       },
       profile: {
-        read: "See your name, username and language. Cannot change them.",
-        write: "See and change your name, username, language and preferences.",
+        read: "See your name, username, language, diet and allergies. Cannot change them.",
+        write: "See and change your name, username, language, preferences, diet and allergies.",
       },
       share_links: {
         read: "See which of your recipes have share links.",

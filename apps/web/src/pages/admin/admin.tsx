@@ -1,6 +1,6 @@
 import type { FC } from "react";
 import { Card, ListBox } from "@heroui/react";
-import { Bot, Carrot, DatabaseBackup, Flag, LayoutGrid, Mail, ScrollText, Settings, Tags, Users, Waypoints } from "lucide-react";
+import { BookOpen, Bot, Carrot, DatabaseBackup, Flag, LayoutGrid, Mail, ScrollText, Settings, Tags, Users, Waypoints } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import { getOverview } from "@/api/admin";
 import { getAdminAi } from "@/api/ai";
@@ -21,7 +21,7 @@ const Stat: FC<{ label: string; value: string }> = ({ label, value }) => (
 );
 
 export const Admin: FC = () => {
-  const { t } = useTranslation(["admin", "settings", "foods", "communities", "ai"]);
+  const { t } = useTranslation(["admin", "settings", "foods", "communities", "sources", "ai"]);
   const { data, error, retry } = useAsync(getOverview);
   const { data: ai } = useAsync(getAdminAi);
   const { instance } = useInstance();
@@ -51,6 +51,7 @@ export const Admin: FC = () => {
             {instance?.communitiesEnabled && (
               <SettingsRow id="communities" icon={<Waypoints />} title={t("communities:link.title")} description={t("communities:link.description")} href="/admin/communities" />
             )}
+            <SettingsRow id="sources" icon={<BookOpen />} title={t("sources:link.title")} description={t("sources:link.description")} href="/admin/sources" />
             <SettingsRow id="ai" icon={<Bot />} title={t("ai:admin.title")} end={ai && <span className="row-value">{t(ai.setup?.enabled ? "ai:admin.on" : "ai:admin.off")}</span>} href="/admin/ai" />
           </ListBox>
         </Card>
