@@ -120,7 +120,7 @@ Recipes and collections have one of three visibilities. New ones are private.
   field that only they see.
 - **Cooked:** everybody can log that they cooked a recipe they can open. Entries by one household member count for the
   whole household. The meal plan rule "not cooked in the last days" uses them. A recipe from another server or a source
-  counts without a copy, too.
+  counts without a copy, too. The cooking history still shows it by its name when its server or source is gone.
 - **Units:** each person chooses to see amounts as written (the default), in metric or in imperial units. Spoons,
   counted units ("1 can") and units the app does not know stay as written. An amount that was converted, scaled or added
   up gets the unit that fits its size (1500 g becomes 1.5 kg); any other stays exactly as the author wrote it. Visitors
@@ -212,7 +212,7 @@ Recipes and collections have one of three visibilities. New ones are private.
 - **Recipes from other servers and sources** can be planned without saving them. The plan keeps a copy, so the meal can
   still be opened, cooked and shopped for when the server is offline or the source is removed. The copy belongs to the
   plan, not to a person, and goes with the last meal that uses it. "Save a copy" makes it a recipe of your own, which
-  rules treat as the same recipe.
+  rules treat as the same recipe. The data export has these recipes whole, and an import brings them back.
 - A recipe that gives no servings is planned by how often it is made: 1× unless somebody changes it.
 - Rules leave out what somebody in the plan can't eat (see [Diets and allergies](#diets-and-allergies)). A rule can ask
   for a diet or leave out contents on top of that. It can also ignore what people can't eat, for its own picks only.

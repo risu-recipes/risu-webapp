@@ -1,10 +1,13 @@
 import type { Tx } from "../../db/connection";
 import type { MealPlanRow } from "../../db/schema";
 import type { BundleLookups, BundleMealPlan } from "../imports/fromFile/bundle";
+import type { OutsideRecipe } from "../recipes/outsideRecipe";
 import { mealSlots } from "@risu/shared/category";
 import { eq } from "drizzle-orm";
 import { mealPlanEntries, mealPlanRules, mealPlans, mealPlanSlots } from "../../db/schema";
 import { ownedBy } from "../households/activeOwner";
+import { refOf } from "../recipes/recipeRef";
+import { keepCopy } from "./plannedCopies";
 
 const isMealSlot = (key: string | null): key is (typeof mealSlots)[number] => key !== null && (mealSlots as readonly string[]).includes(key);
 
@@ -51,6 +54,13 @@ export function replacePlan(tx: Tx, userId: string, plan: BundleMealPlan, lookup
       position,
     }).run();
   }
+  const copyIds = new Map<string, string>();
+  const copyIdOf = (outside: OutsideRecipe): string => {
+    const ref = refOf(outside.recipe.id, outside.server.key);
+    const id = copyIds.get(ref) ?? keepCopy(tx, row.id, outside);
+    copyIds.set(ref, id);
+    return id;
+  };
   const seen = new Set<string>();
   let entries = 0;
   for (const entry of plan.entries) {
@@ -61,7 +71,8 @@ export function replacePlan(tx: Tx, userId: string, plan: BundleMealPlan, lookup
     seen.add(`${entry.date} ${slotId}`);
     // Someone else's recipe stays in the plan as its title
     const recipeId = entry.recipeKey ? (lookups.recipeIdOf(entry.recipeKey) ?? null) : null;
-    tx.insert(mealPlanEntries).values({ planId: row.id, date: entry.date, slotId, recipeId, title: entry.title, servings: recipeId ? entry.servings : null, note: entry.note, sourceType: entry.sourceType, ruleName: entry.ruleName, addedBy: userId }).run();
+    const plannedRecipeId = !recipeId && entry.outside ? copyIdOf(entry.outside) : null;
+    tx.insert(mealPlanEntries).values({ planId: row.id, date: entry.date, slotId, recipeId, plannedRecipeId, title: entry.title, servings: recipeId || plannedRecipeId ? entry.servings : null, note: entry.note, sourceType: entry.sourceType, ruleName: entry.ruleName, addedBy: userId }).run();
     entries++;
   }
   return { row, entries };

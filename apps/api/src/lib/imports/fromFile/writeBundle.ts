@@ -1,7 +1,12 @@
 import type { ImportSummary } from "@risu/shared/import";
+import type { ServiceCtx } from "../../../context";
+import type { BundleCookedElsewhere } from "./bundle";
 import type { ImportRun } from "./importRun";
-import { cookedEvents } from "../../../db/schema";
+import { eq } from "drizzle-orm";
+import { chunksOf } from "../../../db/chunksOf";
+import { cookedElsewhere, cookedEvents } from "../../../db/schema";
 import { publishRecipesImported } from "../../recipes/recipeEvents";
+import { refOf } from "../../recipes/recipeRef";
 import { pictureCount } from "./bundle";
 import { emptySummary } from "./importRun";
 import { matchNames } from "./matchNames";
@@ -15,7 +20,18 @@ function writeHistory({ ctx, user, bundle, summary }: ImportRun, newIds: Map<str
   for (let offset = 0; offset < events.length; offset += 500) {
     ctx.db.insert(cookedEvents).values(events.slice(offset, offset + 500)).run();
   }
-  summary.imported.cooked = events.length;
+  summary.imported.cooked = events.length + writeCookedElsewhere(ctx, user.id, bundle.cookedElsewhere);
+}
+
+/** Only what is not there yet, or a second import would double it. Returns how many */
+function writeCookedElsewhere(ctx: ServiceCtx, userId: string, entries: BundleCookedElsewhere[]): number {
+  const keyOf = (entry: Pick<BundleCookedElsewhere, "peerKey" | "recipeId" | "cookedAt">) => `${refOf(entry.recipeId, entry.peerKey)} ${entry.cookedAt.getTime()}`;
+  const seen = new Set(ctx.db.select().from(cookedElsewhere).where(eq(cookedElsewhere.userId, userId)).all().map(keyOf));
+  const added = entries.filter((entry) => !seen.has(keyOf(entry)) && seen.add(keyOf(entry)));
+  for (const batch of chunksOf(added, 500)) {
+    ctx.db.insert(cookedElsewhere).values(batch.map((entry) => ({ ...entry, userId }))).run();
+  }
+  return added.length;
 }
 
 function countLeftOut({ bundle: { warnings, references }, summary: { skipped } }: ImportRun): void {

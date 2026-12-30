@@ -44,7 +44,8 @@ export const cookingHistorySchema = answer<CookingHistory>()(
         id: z.string(),
         cookedAt: z.iso.datetime(),
         cook: z.object({ userId: z.string(), name: z.string(), username: z.string().nullable().describe("For the link to /u/:username; null for the placeholder of deleted accounts"), own: z.boolean() }),
-        recipe: discoverRecipeSchema,
+        title: z.string(),
+        recipe: discoverRecipeSchema.nullable().describe("Null for a recipe of another server or a source that Discover no longer has"),
       })
     ),
     totals: z.object({ meals: z.number().int(), recipes: z.number().int().describe("Distinct recipes") }),
