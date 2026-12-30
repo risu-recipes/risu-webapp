@@ -141,6 +141,8 @@ const ai: Translation<typeof en> = {
     unreachable: "Der KI-Anbieter war nicht erreichbar. Versuche es später noch einmal.",
     modelRefused: "Das KI-Modell kann diese Anfrage nicht bearbeiten.",
     failed: "Die KI hat keine brauchbare Antwort gegeben. Versuche es noch einmal.",
+    nothingToFill: "Diese Mahlzeiten sind alle schon geplant.",
+    noRecipes: "Kein Rezept passt zu diesen Mahlzeiten. Ändere die Optionen oder füge Rezepte hinzu.",
   },
   admin: {
     title: "KI-Assistent",

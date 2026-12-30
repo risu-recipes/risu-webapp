@@ -198,6 +198,7 @@ POST /api/v1/admin/users/:id/unban -> admin:write
 POST /api/v1/admin/users/:id/verify-email -> closed
 POST /api/v1/ai/chat -> closed
 POST /api/v1/ai/import -> closed
+POST /api/v1/ai/plan -> closed
 POST /api/v1/api-keys -> closed
 POST /api/v1/collections -> recipes:write
 POST /api/v1/collections/batch/delete -> recipes:write
@@ -221,6 +222,8 @@ POST /api/v1/meal-plan/calendar-feed -> closed
 POST /api/v1/meal-plan/entries -> meal_plan:write
 POST /api/v1/meal-plan/entries/:id/reroll -> meal_plan:write
 POST /api/v1/meal-plan/fill -> meal_plan:write
+POST /api/v1/meal-plan/meals -> meal_plan:write
+POST /api/v1/meal-plan/meals/undo -> meal_plan:write
 POST /api/v1/meal-plan/recipes/:id/copy -> recipes:write and meal_plan:read
 POST /api/v1/meal-plan/rules -> meal_plan:write
 POST /api/v1/meal-plan/rules/preview -> meal_plan:read

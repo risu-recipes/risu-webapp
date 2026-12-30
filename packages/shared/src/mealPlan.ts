@@ -78,6 +78,34 @@ export const entryPatchSchema = z
   .refine((patch) => patch.recipeId === undefined || patch.title === undefined, "Send a recipeId or a title, not both")
   .refine(...keyHasRecipe);
 
+export const maxMealsAtOnce = 14 * maxSlots;
+
+/** `POST /api/v1/meal-plan/meals`: several recipes at once */
+export const addMealsSchema = z.strictObject({
+  meals: z
+    .array(z.strictObject({
+      date: calendarDateSchema,
+      slotId: idSchema,
+      recipeId: idSchema,
+      serverKey: entryContent.serverKey,
+      /** The entry the slot is known to hold, or null for a free one. The meal is skipped when that is no longer so */
+      replaces: idSchema.nullable(),
+    }))
+    .min(1)
+    .max(maxMealsAtOnce)
+    .refine((meals) => new Set(meals.map(({ date, slotId }) => `${date}|${slotId}`)).size === meals.length, "One meal per slot"),
+});
+export type AddMealsInput = z.output<typeof addMealsSchema>;
+
+export interface AddMealsResult {
+  added: number;
+  skipped: number;
+  /** For `POST /meal-plan/meals/undo`; null when nothing was added */
+  undoId: string | null;
+}
+
+export const undoMealsSchema = z.strictObject({ undoId: idSchema });
+
 const weekdays = z
   .array(z.number().int().min(1).max(7))
   .min(1)

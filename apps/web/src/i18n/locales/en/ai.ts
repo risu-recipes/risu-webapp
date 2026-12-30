@@ -146,6 +146,8 @@ const ai = {
     unreachable: "The AI provider could not be reached. Try again later.",
     modelRefused: "The AI model can't handle this request.",
     failed: "The AI gave no usable answer. Try again.",
+    nothingToFill: "These meals are all planned already.",
+    noRecipes: "No recipe suits these meals. Change the options or add recipes.",
   },
   admin: {
     title: "AI assistant",

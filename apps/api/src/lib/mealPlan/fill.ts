@@ -16,7 +16,7 @@ import { fillRulesOf, loadCandidates, wantsDiscover } from "./pool";
 import { useUpFor } from "./useUp";
 
 /** For the no-repeat filter (max setting one year) */
-const repeatWindowDays = 366;
+export const repeatWindowDays = 366;
 
 interface FillOptions {
   /** Slots someone emptied stay empty unless a person asked for the fill */

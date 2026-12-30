@@ -1,8 +1,9 @@
 import type { Staples } from "@risu/shared/foods/pantry";
-import type { MealPlanMatches, MealPlanSuggestions } from "@risu/shared/mealPlan";
+import type { AddMealsResult, MealPlanMatches, MealPlanSuggestions } from "@risu/shared/mealPlan";
 import type { RouteOptions } from "../routeDoc";
 import { staplesInputSchema } from "@risu/shared/foods/pantry";
 import {
+  addMealsSchema,
   entryInputSchema,
   entryPatchSchema,
   fillSchema,
@@ -14,6 +15,7 @@ import {
   rulePreviewSchema,
   slotsSchema,
   suggestionsQuerySchema,
+  undoMealsSchema,
 } from "@risu/shared/mealPlan";
 import { batchShoppingSchema, maxBatchShopping, shoppingAddedSchema } from "@risu/shared/recipeBatch";
 import { addRecipeSchema, checkItemsSchema, manualItemPatchSchema, manualItemSchema, recipeServingsSchema, restoreSchema } from "@risu/shared/shopping";
@@ -39,6 +41,7 @@ const rules = named("MealPlanRules", z.object({ rules: z.array(anyObject) }));
 const staples = answer<Staples>()("Staples", z.object({ foodIds: z.array(z.string()), household: z.boolean().describe("The list belongs to your household") }));
 const useUpFields = { shared: z.array(z.string()), days: z.array(z.string()), toBuy: z.number().int() };
 const suggestions = answer<MealPlanSuggestions>()("MealPlanSuggestions", z.object({ suggestions: z.array(z.object({ recipe: discoverRecipeSchema, ...useUpFields })) }));
+const addedMeals = answer<AddMealsResult>()("AddMealsResult", z.object({ added: z.number().int(), skipped: z.number().int(), undoId: z.string().nullable().describe("Null when nothing was added") }));
 const matches = answer<MealPlanMatches>()("MealPlanMatches", z.object({
   matches: z.array(z.object({ recipe: discoverRecipeSchema, useUp: z.object(useUpFields).nullable().describe("What it uses up of the days before; null when it shares nothing or the plan does not use up ingredients") })),
   total: z.number().int().describe("How many recipes match in all, also beyond `limit`"),
@@ -85,6 +88,15 @@ export const kitchenRoutes = [
   plan.put("/api/v1/meal-plan/rules/:id", "Replace a rule", "session", { body: ruleInputSchema, response: anyObject }),
   plan.delete("/api/v1/meal-plan/rules/:id", "Delete a rule", "session"),
   plan.post("/api/v1/meal-plan/entries", "Put a recipe on a day", "session", { description: "Send a `title`, or a `recipeId`. For a recipe of another server or a source add its `server.key` as `serverKey`: the plan keeps a whole copy (`copy` in the entry), also when the original goes away. That server is asked first, so the answer can take a moment.", body: entryInputSchema, response: anyObject, status: 201 }),
+  plan.post("/api/v1/meal-plan/meals", "Put several recipes in the plan", "session", {
+    description: "`replaces` is the entry a slot holds, or null for a free one. A meal is skipped when that is no longer so, when somebody in the plan cannot see the recipe, or when a recipe from elsewhere is gone or turns out not to suit somebody. Those servers are asked first, so the answer can take a moment.",
+    body: addMealsSchema,
+    response: addedMeals,
+  }),
+  plan.post("/api/v1/meal-plan/meals/undo", "Take several recipes out again", "session", {
+    description: "Brings back what the slots held before, where nobody changed the added meal. Once, within 30 minutes, for who added them.",
+    body: undoMealsSchema,
+  }),
   plan.patch("/api/v1/meal-plan/entries/:id", "Change an entry", "session", { body: entryPatchSchema, response: anyObject }),
   plan.delete("/api/v1/meal-plan/entries/:id", "Delete an entry", "session"),
   plan.post("/api/v1/meal-plan/entries/:id/reroll", "Pick another recipe for a generated entry", "session", { response: anyObject }),
