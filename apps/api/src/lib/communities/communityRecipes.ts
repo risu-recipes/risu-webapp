@@ -1,5 +1,4 @@
 import type { CommunityName, CommunityRecipe, CommunityReportInput } from "@risu/shared/community";
-import type { ErrorCode } from "@risu/shared/errors";
 import type { PeerRecipe } from "@risu/shared/peer";
 import type { Recipe } from "@risu/shared/recipe";
 import type { ServiceCtx } from "../../context";
@@ -8,19 +7,14 @@ import type { PeerContact } from "./communities";
 import { peerRecipeAnswerSchema } from "@risu/shared/peer";
 import { and, eq } from "drizzle-orm";
 import { z } from "zod";
-import { peerRecipes, peers, recipes } from "../../db/schema";
+import { peerRecipes, peers } from "../../db/schema";
 import { CodedHttpException } from "../http/errors";
 import { limitAction } from "../http/rateLimit";
 import { rateLimits } from "../http/rateLimits";
-import { publishRecipeChanged } from "../recipes/recipeEvents";
-import { saveRecipeCover, saveRecipeStepPicture } from "../recipes/recipePictures";
-import { findRecipeRow } from "../recipes/recipeRows";
-import { insertImportedRecipe } from "../recipes/recipes";
-import { getRecipe } from "../recipes/recipeView";
-import { emitRecipeEvent } from "../webhooks/events";
+import { copyPeerRecipe } from "../recipes/copyPeerRecipe";
 import { inShared, listCommunities, listPeers, othersIn, serverNamesByKey } from "./communities";
 import { PeerError, peerError } from "./peerError";
-import { localCategories, toCommunityRecipe } from "./peerRecipeView";
+import { toCommunityRecipe } from "./peerRecipeView";
 
 /** Total for all pictures: a slow server must not tie this one up for hours */
 const maxCopyMs = 2 * 60 * 1000;
@@ -83,59 +77,27 @@ export async function communityPicture(ctx: ServiceCtx, key: string, recipeId: s
   }
 }
 
-/** The copy does without missing or unreadable pictures */
-const missingPicture = new Set<ErrorCode>(["not_found", "unsupported_image", "image_too_large"]);
-
-async function copyPicture(ctx: ServiceCtx, contact: PeerContact, recipeId: string, picture: string, save: (bytes: Uint8Array) => Promise<void>): Promise<void> {
+/** Null for one that is gone */
+async function pictureBytes(ctx: ServiceCtx, contact: PeerContact, recipeId: string, picture: string): Promise<Uint8Array | null> {
   try {
     const { body } = await askPicture(ctx, contact, recipeId, picture);
-    await save(new Uint8Array(await new Response(body).arrayBuffer()));
+    return new Uint8Array(await new Response(body).arrayBuffer());
   } catch (error) {
-    if (!(error instanceof CodedHttpException) || !missingPicture.has(error.code)) {
-      throw error;
-    }
+    if (error instanceof PeerError && error.code === "not_found") return null;
+    throw error;
   }
 }
 
-async function copyPictures(ctx: ServiceCtx, contact: PeerContact, recipe: PeerRecipe, copyId: string): Promise<void> {
-  const until = Date.now() + maxCopyMs;
-  if (recipe.hasCover) {
-    await copyPicture(ctx, contact, recipe.id, "cover", (bytes) => saveRecipeCover(ctx, copyId, bytes, recipe.coverPosition));
-  }
-  const steps = new Set(recipe.stepCategories.flatMap((group) => group.steps.map((step) => step.id)));
-  for (const stepId of recipe.stepPictureIds.filter((id) => steps.has(id))) {
-    if (Date.now() > until) {
-      throw peerError("server_unreachable");
-    }
-    await copyPicture(ctx, contact, recipe.id, `steps/${stepId}`, (bytes) => saveRecipeStepPicture(ctx, copyId, stepId, bytes));
-  }
-}
-
-/** Private copy with pictures, like `copyRecipe`; removed if the server stops halfway */
+/** All or nothing: removed again if the server stops halfway */
 export async function copyCommunityRecipe(ctx: ServiceCtx, viewer: { id: string }, key: string, recipeId: string): Promise<Recipe> {
   const contact = listedRecipe(ctx, key, recipeId);
   limitAction(ctx, `community-copy:${viewer.id}`, rateLimits.communityCopy);
   const original = await askRecipe(ctx, contact, recipeId);
-  const { categoryIds } = localCategories(ctx.db).match(original.categories);
-  // Set origin first so Discover sees the copy while pictures load
-  const origin = { basedOnRecipeId: original.id, basedOnPeerKey: key, basedOnTitle: original.title, basedOnOwnerName: original.ownerName };
-  const { id } = insertImportedRecipe(ctx, viewer.id, { ...original, visibility: "private", rating: null, categoryIds }, new Date(), origin);
-  try {
-    await copyPictures(ctx, contact, original, id);
-  } catch (error) {
-    ctx.db.delete(recipes).where(eq(recipes.id, id)).run();
-    await ctx.images.removeRecipeImages(id);
-    throw error;
-  }
-  const copy = findRecipeRow(ctx.db, id);
-  if (!copy) {
-    // Deleted while the pictures came in
-    await ctx.images.removeRecipeImages(id);
-    throw notFound();
-  }
-  publishRecipeChanged(ctx, copy, ["private"]);
-  emitRecipeEvent(ctx, "recipe.created", copy);
-  return getRecipe(ctx, viewer, id);
+  const until = Date.now() + maxCopyMs;
+  return copyPeerRecipe(ctx, viewer, key, original, (picture) => {
+    if (Date.now() > until) throw peerError("server_unreachable");
+    return pictureBytes(ctx, contact, original.id, picture);
+  });
 }
 
 /** The server's admins decide. It learns our server name, not the reporter */

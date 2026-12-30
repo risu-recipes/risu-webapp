@@ -11,6 +11,8 @@ and versions follow [Semantic Versioning](https://semver.org/).
 - Everyone can set their diet and allergies under Settings › Diet & allergies. Meal plan rules leave out what somebody in
   the household can't eat, planned meals that don't suit everyone are marked, and recipes show what in them does not suit
   you. The members of a household see each other's diet and allergies.
+- Admins can bring the recipes of TheMealDB, or of any website that offers them in Risu's format, into Discover (Settings ›
+  Admin › Recipe sources, see docs/recipe-sources.md). Nothing is read until a source is added.
 - A meal plan rule can ask for a diet, leave out more contents, or ignore everyone's dietary needs.
 
 ### Changed

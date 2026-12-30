@@ -400,6 +400,7 @@ const admin: Translation<typeof en> = {
       config: "Konfiguration",
       imports: "Importe",
       communities: "Communitys",
+      sources: "Rezeptquellen",
     },
     time: "Zeitraum",
     ranges: {

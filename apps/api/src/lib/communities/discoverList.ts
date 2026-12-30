@@ -15,6 +15,7 @@ import { ownCopiesOf } from "../recipes/ownCopies";
 import { factsMatch, listRecipes, listWhere, relevanceMatchOf, sortKeysFor } from "../recipes/recipeList";
 import { summariesFor } from "../recipes/recipeView";
 import { matchQueryOf, peerRecipeRank, peerRecipeSearch, recipeSearch } from "../recipes/search";
+import { shownSources } from "../sources/sources";
 import { isAnswering } from "./answering";
 import { listCommunities, othersIn, serverNamesByKey } from "./communities";
 import { ownPeerKeys } from "./peerKeysStore";
@@ -22,7 +23,8 @@ import { localCategories, peerImageUrls } from "./peerRecipeView";
 
 function keysFor(ctx: ServiceCtx, from: string): string[] {
   const chosen = listCommunities(ctx).filter(({ id }) => from === "everywhere" || id === from);
-  return [...new Set(chosen.flatMap(({ list }) => othersIn(ctx, list).map(({ key }) => key)))];
+  const sources = shownSources(ctx).filter(({ key }) => from === "everywhere" || key === from);
+  return [...new Set([...chosen.flatMap(({ list }) => othersIn(ctx, list)), ...sources].map(({ key }) => key))];
 }
 
 function answeringOf(db: Db, keys: string[], now: Date): string[] {
@@ -109,7 +111,7 @@ function ownSelect(db: Db, viewer: Viewer, query: RecipeListQuery, where: SQL | 
 }
 
 function peerSummaries(ctx: ServiceCtx, viewer: Viewer, ids: number[]): Map<number, CommunityRecipeSummary> {
-  const names = serverNamesByKey(ctx);
+  const names = new Map([...serverNamesByKey(ctx), ...shownSources(ctx).map(({ key, name }) => [key, name] as const)]);
   const local = localCategories(ctx.db);
   const rows = ctx.db.select().from(peerRecipes).where(inArray(peerRecipes.id, ids)).all();
   const myCopyOf = ownCopiesOf(ctx.db, viewer, rows);
@@ -139,7 +141,7 @@ function peerSummaries(ctx: ServiceCtx, viewer: Viewer, ids: number[]): Map<numb
 }
 
 /**
- * This server's public and household recipes (not own), plus peers with `from`. Visitors get local only: peers
+ * This server's public and household recipes (not own), plus peers and sources with `from`. Visitors get local only: peers
  * shared with members, not the internet
  */
 export function listDiscover(ctx: ServiceCtx, viewer: Viewer, discover: DiscoverQuery, now = new Date()): Page<DiscoverRecipe> {

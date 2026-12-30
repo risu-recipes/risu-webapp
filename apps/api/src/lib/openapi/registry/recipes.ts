@@ -139,7 +139,7 @@ export const recipeRoutes = [
   recipes.put("/api/v1/recipes/:id/steps/:stepId/picture", "Upload a step picture", "session", upload),
   recipes.delete("/api/v1/recipes/:id/steps/:stepId/picture", "Remove a step picture", "session", { response: recipeSchema }),
   library.get("/api/v1/discover", "Search public recipes", "optional", {
-    description: "Public recipes of active members; `q` is a full-text search. Without `sort` the best rated come first (unrated last), or with `q` the best match. `from` adds the public recipes of the servers in your communities (`everywhere`) or asks only for those of one community (its id); such a recipe has a `server` and is opened with `GET /communities/servers/:key/recipes/:id`. Visitors only ever get this server's recipes.",
+    description: "Public recipes of active members; `q` is a full-text search. Without `sort` the best rated come first (unrated last), or with `q` the best match. `from` adds the public recipes of the servers in your communities (`everywhere`) or asks only for those of one community (its id); such a recipe has a `server` and is opened with `GET /communities/servers/:key/recipes/:id`. `everywhere` also adds the recipes of the sources in `GET /sources`, and `from` can be the `key` of one of them; those are opened with `GET /sources/:key/recipes/:id`. Visitors only ever get this server's recipes.",
     query: discoverQuerySchema,
     response: discoverPageSchema,
   }),

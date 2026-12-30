@@ -88,6 +88,13 @@ export const errorCodes = [
   "community_needs_https",
   "address_not_reachable",
   "food_name_taken",
+  /** A recipe source does not answer */
+  "source_unreachable",
+  /** It answers, but not in a format this server can read */
+  "source_unreadable",
+  "source_key_refused",
+  /** The source was added before */
+  "source_exists",
   /** `demo.enabled`: nothing can be saved */
   "demo_read_only",
 ] as const;

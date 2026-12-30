@@ -28,5 +28,7 @@ export function e2eApiEnv(): Record<string, string> {
     RISU_RECIPES_IMPORT_ALLOW_PRIVATE_TARGETS: "true",
     // The communities spec connects this server with a second one on localhost
     RISU_COMMUNITIES_ALLOW_INSECURE_TARGETS: "true",
+    // The recipe source spec offers its recipes on 127.0.0.1
+    RISU_SOURCES_ALLOW_INSECURE_TARGETS: "true",
   };
 }

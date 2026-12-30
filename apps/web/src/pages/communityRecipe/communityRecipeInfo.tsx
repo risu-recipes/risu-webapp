@@ -1,31 +1,25 @@
 import type { CommunityRecipe } from "@risu/shared/community";
 import type { FC } from "react";
 import type { Recipe } from "@/models/recipe";
-import { Waypoints } from "lucide-react";
-import { Trans, useTranslation } from "react-i18next";
+import { useTranslation } from "react-i18next";
 import { UnsuitableMark } from "@/components/badges/unsuitableMark/unsuitableMark";
 import { RecipeFacts } from "../recipe/recipeFacts/recipeFacts";
 import { CategoryBadge } from "../recipe/recipeInfo/categoryBadge";
 import { RecipeSources } from "../recipe/recipeSources/recipeSources";
+import { RecipePlace } from "./recipePlace";
 
 interface CommunityRecipeInfoProps {
   recipe: Recipe;
-  remote: Pick<CommunityRecipe, "ownerName" | "server" | "otherCategories">;
+  remote: Pick<CommunityRecipe, "ownerName" | "server" | "originalUrl" | "otherCategories">;
 }
 
-/** Only names of maker and server: there is no profile to open */
 export const CommunityRecipeInfo: FC<CommunityRecipeInfoProps> = ({ recipe, remote }) => {
   const { t } = useTranslation(["communities", "recipe"]);
   return (
     <div className="flex flex-col gap-3">
       <div className="flex flex-col gap-2">
         <h1 className="hero-title">{recipe.title}</h1>
-        <p className="flex items-center gap-2 font-medium">
-          <Waypoints className="text-muted size-4 shrink-0" aria-hidden />
-          <span className="min-w-0 break-words">
-            <Trans t={t} i18nKey="byOn" values={{ name: remote.ownerName, server: remote.server.name }} components={{ server: <span className="text-muted font-normal" /> }} />
-          </span>
-        </p>
+        <RecipePlace remote={remote} />
       </div>
       <RecipeFacts recipe={recipe} isOwner={false} />
       <UnsuitableMark contents={recipe.unsuitable} label={t("recipe:unsuitable")} />
@@ -36,7 +30,8 @@ export const CommunityRecipeInfo: FC<CommunityRecipeInfoProps> = ({ recipe, remo
           {remote.otherCategories.map((name) => <span key={name} className="meta-badge">{name}</span>)}
         </div>
       )}
-      <RecipeSources sources={recipe.sources} />
+      {/* The line at the top leads to its page already */}
+      <RecipeSources sources={recipe.sources?.filter(({ url }) => url === "" || url !== remote.originalUrl)} />
     </div>
   );
 };

@@ -4,7 +4,7 @@ import { recipeFieldsSchema } from "@risu/shared/recipe";
 import { z } from "zod";
 import { answer, ingredientFoodsSchema, myCopyIdSchema, pageOf, recipeNutritionSchema, recipeSummarySchema, unsuitableSchema } from "./schemas";
 
-export const communityServerSchema = z.object({ key: z.string().describe("The server's public key, which stays when its name or address changes"), name: z.string() });
+export const communityServerSchema = z.object({ key: z.string().describe("The server's public key, which stays when its name or address changes; starts with `source.` for a recipe source"), name: z.string() });
 
 const communityRecipeMeta = {
   id: z.string(),
@@ -35,6 +35,7 @@ export const communityRecipeSchema = answer<CommunityRecipe>()(
   recipeFieldsSchema.omit({ visibility: true, categoryIds: true, rating: true }).extend({
     ...communityRecipeMeta,
     ...pictures,
+    originalUrl: z.string().nullable().describe("The recipe's page at its source; null for recipes of other servers"),
     owner: z.object({ displayName: z.string() }),
     totalTime: z.number().int(),
     createdAt: z.iso.datetime(),

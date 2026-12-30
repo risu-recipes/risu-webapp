@@ -7,8 +7,8 @@ import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Section } from "@/components/layouts/section/section";
 import { SettingsRow } from "@/components/lists/settingsRow/settingsRow";
+import { languageName } from "@/utils/languageName";
 import { emptyNames, languageOrder, namesSummary } from "../utils/foodNamesForm";
-import { languageName } from "../utils/languageName";
 import { NameFields } from "./nameFields";
 import { NameSheet } from "./nameSheet";
 

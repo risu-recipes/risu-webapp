@@ -13,6 +13,7 @@ and for the reasons behind some choices [decisions.md](decisions.md).
 - [Copies, saved recipes and share links](#copies-saved-recipes-and-share-links)
 - [Collections](#collections)
 - [Communities](#communities)
+- [Recipe sources](#recipe-sources)
 - [Categories and labels](#categories-and-labels)
 - [Meal plan](#meal-plan)
 - [Shopping list](#shopping-list)
@@ -159,6 +160,15 @@ Recipes and collections have one of three visibilities. New ones are private.
 - A recipe of another server can be read, cooked, printed, reported and copied. Everything else needs a copy, which is
   an ordinary recipe of your own.
 - Its pictures are loaded through your server, so the other server does not learn who looks at them.
+
+## Recipe sources
+
+- An admin can bring the recipes of TheMealDB, or of a website that offers them in Risu's format, into Discover for
+  everybody with an account. None is set up at first. [recipe-sources.md](recipe-sources.md) has the format.
+- The server reads the list once a day and searches its own copy, so a source never learns what somebody types.
+- Its recipes can be read, cooked, printed and copied, with a link to the original. Like those of other servers, they
+  need a copy for everything else.
+- Hiding or removing a source takes its recipes out of Discover. Copies people made stay.
 
 ## Categories and labels
 
@@ -340,4 +350,6 @@ and the migrations in `apps/api/drizzle` run at every start. Useful to know befo
 - **Communities** (`communities.ts`): the signed member lists, the servers in them and their recipe lists, with a
   full-text index like that of the own recipes. The lists can be read again at any time; the server's key pair, a row of
   the instance settings, cannot be replaced.
+- **Recipe sources** (`sources.ts`) are stored like servers of a community, under keys that start with `source.`. The
+  whole recipes are kept as well, because a source is not asked again when somebody opens one.
 - **Settings of the instance** are rows in the database. The configuration only gives their first values.

@@ -12,7 +12,7 @@ export const communityProgressKey = (serverKey: string, id: string) => `communit
 
 /** Like a shared recipe, plus the categories this server has and the stars of its own server */
 export function communityToRecipe(recipe: CommunityRecipe, categories: Category[]): Recipe {
-  const { server: _server, ownerName: _ownerName, otherCategories: _otherCategories, stars, ...shared } = recipe;
+  const { server: _server, ownerName: _ownerName, otherCategories: _otherCategories, originalUrl: _originalUrl, stars, ...shared } = recipe;
   return withCategories(categories)({
     ...sharedToRecipe(shared),
     visibility: "public" as const,

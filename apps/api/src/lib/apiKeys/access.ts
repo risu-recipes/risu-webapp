@@ -47,6 +47,7 @@ const rules: Rule[] = [
   { prefix: "/api/v1/collections", requirement: "recipes" },
   { prefix: "/api/v1/discover", requirement: "recipes", readOnly: true },
   { prefix: "/api/v1/communities", requirement: "recipes" },
+  { prefix: "/api/v1/sources", requirement: "recipes" },
   { prefix: "/api/v1/images", requirement: "recipes", readOnly: true },
   // For choosing your username, so it uses the profile scope
   { prefix: "/api/v1/users/username-available", requirement: "profile", readOnly: true, exact: true },
@@ -95,6 +96,7 @@ const rules: Rule[] = [
   { prefix: "/api/v1/admin/logs/download", requirement: "admin", closed: true },
   // Joining shares everyone's public recipes, so an admin decides in the browser
   { prefix: "/api/v1/admin/communities", requirement: "admin", closed: true },
+  { prefix: "/api/v1/admin/sources", requirement: "admin", closed: true },
   { prefix: "/api/v1/admin", requirement: "admin" },
   // Already public without login
   { prefix: "/api/v1/shared", requirement: "open", readOnly: true },

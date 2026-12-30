@@ -174,6 +174,9 @@ your server's address, but TheMealDB sees the network address of the browser, as
 fetches nor keeps these pictures. To stop the requests, block the host in your network or drop it from the policy with a
 stricter one in your proxy. The ingredients then show an icon.
 
+If an admin adds a [recipe source](recipe-sources.md), the server asks it for its recipes once a day, and for a picture
+when somebody looks at one. Browsers never contact a source.
+
 ### OIDC providers (list)
 
 Configured in the file as a list. As environment variables, one numbered set per provider
@@ -269,6 +272,8 @@ screens.
 | `communities.enabled` | `RISU_COMMUNITIES_ENABLED` | `true` | Sharing public recipes with other servers; see [communities](communities.md). Nothing is shared and no server is asked until an admin creates or joins a community. Off hides the pages and answers 404, also to other servers; the communities stay in the database |
 | `communities.allow_insecure_targets` | `RISU_COMMUNITIES_ALLOW_INSECURE_TARGETS` | `false` | Allow servers in a community with a plain `http://` address or one on the local network, for example two servers at home. Off (the default) allows only `https://` on the internet. Over `http://` anyone on the network path can read the recipes (the member list and all requests stay signed). Link-local and cloud metadata addresses and other reserved ranges are always blocked, as for webhooks |
 | `communities.timeout_seconds` | `RISU_COMMUNITIES_TIMEOUT_SECONDS` | `10` | How long to wait for another server |
+| `sources.allow_insecure_targets` | `RISU_SOURCES_ALLOW_INSECURE_TARGETS` | `false` | Allow [recipe sources](recipe-sources.md) with a plain `http://` address or one on the local network. Off (the default) allows only `https://` on the internet. Over `http://` anyone on the network path can read the API key and change the recipes. Only admins add sources. Link-local and cloud metadata addresses and other reserved ranges are always blocked, as for webhooks |
+| `sources.timeout_seconds` | `RISU_SOURCES_TIMEOUT_SECONDS` | `20` | How long each answer of a recipe source may take |
 
 ## Demo mode
 

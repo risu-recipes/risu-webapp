@@ -3,6 +3,7 @@ import type { AppEnv } from "../lib/auth/types";
 import { Hono } from "hono";
 import { getAdminCommunities, getAdminCommunity, getCommunityAddress, postCommunity, postCommunityInvite, postJoin, postLeave, postMakeServerAdmin, postPreview, removeCommunityInvite, removeCommunityServer } from "../controllers/adminCommunitiesController";
 import { getOverview, getSettings, patchSettings, postTestEmail } from "../controllers/adminController";
+import { deleteSource, getAdminSource, getAdminSources, patchSource, postSource, postSourcePreview } from "../controllers/adminSourcesController";
 import { deleteUser, getUser, getUsers, postBan, postResetLink, postRevokeSessions, postTurnOffTwoFactor, postUnban, postVerifyEmail, putRole } from "../controllers/adminUsersController";
 import { getBackupFile, getBackups, patchBackupSettings, postBackup, postRestoreBackup, removeBackup } from "../controllers/backupsController";
 import { getAdminCategories, patchCategory, postCategory, removeCategory } from "../controllers/categoriesController";
@@ -15,6 +16,17 @@ import { requireAdmin } from "../lib/auth/permissions";
 import { answerRateLimit, limitPerUser, limitRequests } from "../lib/http/rateLimit";
 import { rateLimits } from "../lib/http/rateLimits";
 import { logAdminActions } from "../lib/logging/httpLog";
+
+function sourceAdminRoutes(ctx: AppContext) {
+  const limitReading = limitPerUser(ctx, "source-read", rateLimits.sourceRead);
+  return new Hono<AppEnv>()
+    .get("/", getAdminSources(ctx))
+    .post("/", limitReading, postSource(ctx))
+    .post("/preview", limitReading, postSourcePreview(ctx))
+    .get("/:key", getAdminSource(ctx))
+    .patch("/:key", limitReading, patchSource(ctx))
+    .delete("/:key", deleteSource(ctx));
+}
 
 function communityAdminRoutes(ctx: AppContext) {
   const limitJoin = limitPerUser(ctx, "community-join", rateLimits.communityJoin);
@@ -88,6 +100,7 @@ export function adminRoutes(ctx: AppContext) {
     .get("/logs", getLogs(ctx))
     .get("/logs/download", limitRequests(ctx, "log-download", rateLimits.logDownload), getLogDownload(ctx))
     .get("/logs/download/check", answerRateLimit(ctx, "log-download", rateLimits.logDownload));
+  routes.route("/sources", sourceAdminRoutes(ctx));
   if (ctx.config.communities.enabled) {
     routes.route("/communities", communityAdminRoutes(ctx));
   }

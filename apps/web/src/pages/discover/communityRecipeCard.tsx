@@ -3,7 +3,8 @@ import type { FC } from "react";
 import type { RecipeView } from "@/hooks/useRecipeView";
 import type { RecipeCategory } from "@/models/recipe";
 import { Button } from "@heroui/react";
-import { BookCheck, BookCopy, Waypoints } from "lucide-react";
+import { isSourceKey } from "@risu/shared/source";
+import { BookCheck, BookCopy, BookOpen, Waypoints } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import { RecipeRow } from "@/components/recipe/recipeRow/recipeRow";
 import { RecipeTile } from "@/components/recipe/recipeTile/recipeTile";
@@ -22,6 +23,7 @@ interface CommunityRecipeCardProps {
 export const CommunityRecipeCard: FC<CommunityRecipeCardProps> = ({ view, recipe, categories }) => {
   const { t } = useTranslation("communities");
   const copy = useCommunityCopy(recipe);
+  const PlaceIcon = isSourceKey(recipe.server.key) ? BookOpen : Waypoints;
   const rating = communityRating(recipe.stars);
   const meta = [
     rating && { key: "rating", node: <RatingFact rating={rating} /> },
@@ -29,7 +31,7 @@ export const CommunityRecipeCard: FC<CommunityRecipeCardProps> = ({ view, recipe
       key: "server",
       node: (
         <>
-          <Waypoints className="size-3.5 shrink-0" aria-hidden />
+          <PlaceIcon className="size-3.5 shrink-0" aria-hidden />
           <span className="truncate">{recipe.server.name}</span>
         </>
       ),

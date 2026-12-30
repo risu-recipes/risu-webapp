@@ -1,4 +1,5 @@
 import type { PublicUser } from "@risu/shared/user";
+import { theMealDbKey } from "@risu/shared/source";
 import { deletedUserId } from "@risu/shared/user";
 import { render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
@@ -18,12 +19,14 @@ const mocks = vi.hoisted(() => ({
   saveRecipe: vi.fn(),
   unsaveRecipe: vi.fn(),
   communities: [] as unknown[],
+  sources: [] as unknown[],
   copyCommunityRecipe: vi.fn(),
 }));
 
 vi.mock("@/contexts/authContext", () => ({ useAuth: () => ({ user: mocks.user }) }));
 vi.mock("@/hooks/useCategories", () => ({ useCategories: () => [makeCategory({ id: "c1", name: "Dinner" })] }));
 vi.mock("@/hooks/useCommunities", () => ({ useCommunities: () => mocks.communities }));
+vi.mock("@/hooks/useSources", () => ({ useSources: () => mocks.sources }));
 vi.mock("@/api/communities", () => ({ copyCommunityRecipe: mocks.copyCommunityRecipe }));
 vi.mock("@/api/discover", () => ({ listDiscover: mocks.listDiscover }));
 vi.mock("@/api/collections", () => ({ listPublicCollections: mocks.listPublicCollections, listRecipeCollections: mocks.listRecipeCollections, saveCollection: vi.fn(), unsaveCollection: vi.fn() }));
@@ -58,6 +61,7 @@ describe("discover", () => {
     vi.spyOn(console, "error").mockImplementation(() => {});
     mocks.user = { id: "u1" };
     mocks.communities = [];
+    mocks.sources = [];
     mocks.listDiscover.mockResolvedValue(page([curry, own]));
     mocks.listPublicCollections.mockResolvedValue(page([makeCollectionSummary({ id: "c7", name: "Summer salads", owner: { id: "u2", username: "leo", displayName: "Leo" }, visibility: "public", recipeCount: 7 })]));
     mocks.saveRecipe.mockResolvedValue(undefined);
@@ -285,7 +289,18 @@ describe("discover", () => {
     expect(await screen.findByText("/recipe/copy")).toBeTruthy();
   });
 
-  it("does not ask where recipes come from while this server is in no community", async () => {
+  it("shows a recipe of a source without a time, and only those when chosen", async () => {
+    mocks.sources = [{ key: theMealDbKey, name: "TheMealDB" }];
+    mocks.listDiscover.mockResolvedValue(page([makeCommunitySummary({ title: "Beef pie", server: { key: theMealDbKey, name: "TheMealDB" }, stars: { average: null, count: 0 }, totalTime: 0 })]));
+    renderDiscover();
+    const link = await screen.findByRole("link", { name: /Beef pie/ });
+    expect(link.textContent).toBe("Beef pieTheMealDB");
+    await userEvent.click(screen.getByRole("button", { name: "Filter and sort" }));
+    await userEvent.click(within(await screen.findByRole("dialog")).getByRole("radio", { name: "TheMealDB" }));
+    await waitFor(() => expect(mocks.listDiscover).toHaveBeenLastCalledWith(expect.objectContaining({ from: theMealDbKey }), expect.anything()));
+  });
+
+  it("does not ask where recipes come from while this server has no community or source", async () => {
     renderDiscover();
     await screen.findByText("Green curry");
     await userEvent.click(screen.getByRole("button", { name: "Filter and sort" }));

@@ -28,6 +28,9 @@ const AdminReports = lazyPage(() => import("./admin/reports/reports"), "Reports"
 const AdminReport = lazyPage(() => import("./admin/reports/reportPage/reportPage"), "ReportPage");
 const AdminCommunities = lazyPage(() => import("./admin/communities/communities"), "Communities");
 const AdminCommunity = lazyPage(() => import("./admin/communities/community/community"), "Community");
+const AdminSources = lazyPage(() => import("./admin/sources/sources"), "Sources");
+const AdminAddSource = lazyPage(() => import("./admin/sources/addSource"), "AddSource");
+const AdminSource = lazyPage(() => import("./admin/sources/source/source"), "Source");
 const AdminLogs = lazyPage(() => import("./admin/logs/logs"), "Logs");
 const Invites = lazyPage(() => import("./admin/invites/invites"), "Invites");
 const Users = lazyPage(() => import("./admin/users/users"), "Users");
@@ -129,6 +132,9 @@ export const routes = createRoutesFromElements(
       <Route path="/admin/reports/:id" element={<AdminReport />} />
       <Route path="/admin/communities" element={<AdminCommunities />} />
       <Route path="/admin/communities/:id" element={<AdminCommunity />} />
+      <Route path="/admin/sources" element={<AdminSources />} />
+      <Route path="/admin/sources/new" element={<AdminAddSource />} />
+      <Route path="/admin/sources/:key" element={<AdminSource />} />
       <Route path="/admin/backups" element={<AdminBackups />} />
       <Route path="/admin/logs" element={<AdminLogs />} />
       <Route path="/admin/settings" element={<AdminSettings />} />

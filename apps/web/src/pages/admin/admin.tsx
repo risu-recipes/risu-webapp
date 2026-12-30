@@ -1,6 +1,6 @@
 import type { FC } from "react";
 import { Card, ListBox } from "@heroui/react";
-import { Carrot, DatabaseBackup, Flag, LayoutGrid, Mail, ScrollText, Settings, Tags, Users, Waypoints } from "lucide-react";
+import { BookOpen, Carrot, DatabaseBackup, Flag, LayoutGrid, Mail, ScrollText, Settings, Tags, Users, Waypoints } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import { getOverview } from "@/api/admin";
 import { Section } from "@/components/layouts/section/section";
@@ -20,7 +20,7 @@ const Stat: FC<{ label: string; value: string }> = ({ label, value }) => (
 );
 
 export const Admin: FC = () => {
-  const { t } = useTranslation(["admin", "settings", "foods", "communities"]);
+  const { t } = useTranslation(["admin", "settings", "foods", "communities", "sources"]);
   const { data, error, retry } = useAsync(getOverview);
   const { instance } = useInstance();
 
@@ -49,6 +49,7 @@ export const Admin: FC = () => {
             {instance?.communitiesEnabled && (
               <SettingsRow id="communities" icon={<Waypoints />} title={t("communities:link.title")} description={t("communities:link.description")} href="/admin/communities" />
             )}
+            <SettingsRow id="sources" icon={<BookOpen />} title={t("sources:link.title")} description={t("sources:link.description")} href="/admin/sources" />
           </ListBox>
         </Card>
       </Section>

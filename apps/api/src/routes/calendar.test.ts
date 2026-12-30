@@ -4,8 +4,8 @@ import { eq } from "drizzle-orm";
 import { createApp } from "../app";
 import { calendarFeeds, mealPlanEntries, user as userTable } from "../db/schema";
 import { deleteAccount } from "../lib/auth/account/accounts";
+import { encrypt } from "../lib/crypto/encryption";
 import { hashToken } from "../lib/crypto/tokens";
-import { encryptToken } from "../lib/mealPlan/feedToken";
 import { call, createRecipe } from "../test/apiHelpers";
 import { createTestUser, jsonOf, request } from "../test/authHelpers";
 import { createTestContext } from "../test/createTestContext";
@@ -133,7 +133,7 @@ describe("feed link lifecycle", () => {
     const { alice } = await setup();
     const { path } = await enableFeed(alice);
     const token = path.split("/").pop()!.replace(".ics", "");
-    test.ctx.db.update(calendarFeeds).set({ tokenCipher: encryptToken("another secret ".repeat(3), token) }).run();
+    test.ctx.db.update(calendarFeeds).set({ tokenCipher: encrypt("another secret ".repeat(3), "calendar-feed", token) }).run();
     expect(await jsonOf(await plan(alice, "/calendar-feed"))).toEqual({ enabled: false, url: null, createdAt: null });
     expect((await fetchFeed(path)).status).toBe(404);
     const fresh = await enableFeed(alice);

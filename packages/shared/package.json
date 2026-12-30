@@ -57,6 +57,8 @@
     "./share": "./src/share.ts",
     "./shopping": "./src/shopping.ts",
     "./shoppingMerge": "./src/shoppingMerge.ts",
+    "./source": "./src/source.ts",
+    "./sourceFormat": "./src/sourceFormat.ts",
     "./stepTimer": "./src/stepTimer.ts",
     "./testRecipeJson": "./src/testRecipeJson.ts",
     "./text": "./src/text.ts",
