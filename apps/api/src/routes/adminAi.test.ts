@@ -127,7 +127,15 @@ describe("/api/v1/admin/ai", () => {
     Array.from({ length: 3 }, () => ai.willRespond(overloaded));
     expect(await errorOf(await save(aiSettings({ model: "gpt-7" })))).toEqual([422, "ai_busy"]);
     expect(ai.calls).toHaveLength(5);
-    expect(JSON.stringify(test.logs)).toContain("High demand");
+    const { fields } = test.logs.findLast(({ message }) => message === "The AI provider refused a request")!;
+    expect(fields).toMatchObject({ model: "gpt-7", files: 1, tries: 3, status: 503, message: "High demand" });
+  });
+
+  it("asks an overloaded Gemini without the format the next time, as that is easier to answer", async () => {
+    ai.willRespond(() => Response.json({ error: { code: "service_unavailable", message: "High demand" } }, { status: 503 }));
+    ai.willRespond(() => Response.json({ status: "completed", steps: [{ type: "model_output", content: [{ type: "text", text: "```json\n{\"color\":\"blue\"}\n```" }] }] }));
+    expect((await jsonOf(await save(aiSettings({ provider: "gemini", model: "gemini-4" })))).setup).toMatchObject({ provider: "gemini", readsImages: true });
+    expect(ai.calls.map(({ body }) => "response_format" in body)).toEqual([true, false]);
   });
 
   it("does not try again after a limit or another fault", async () => {
