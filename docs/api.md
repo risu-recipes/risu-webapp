@@ -737,8 +737,8 @@ entries of the recipe in the range are then counted and `skipped` as well. `adde
 call put on the list and their `amountMultiplier`.
 
 `POST /api/v1/meal-plan/meals` (`meal_plan:write`) puts up to 112 recipes in the plan at once: `meals`, each with `date`,
-`slotId`, `recipeId`, a `serverKey` for a recipe from elsewhere, and `replaces`, the id of the entry the slot holds or null
-for a free one. A meal is skipped when that is no longer so, when somebody in the plan cannot see the recipe, or when a
+`slotId`, `recipeId`, a `serverKey` for a recipe from elsewhere, and `replaces`, the entry the slot holds (`entryId` and
+`title`) or null for a free one. A meal is skipped when that is no longer so, when somebody in the plan cannot see the recipe, or when a
 recipe from elsewhere is gone or turns out not to suit somebody. The answer has the numbers `added` and `skipped` and an
 `undoId`. `POST /api/v1/meal-plan/meals/undo` with it brings back what was there before, except where somebody changed an
 added meal. It works once, for 30 minutes, for the person who added them, and not after a restart of the server.

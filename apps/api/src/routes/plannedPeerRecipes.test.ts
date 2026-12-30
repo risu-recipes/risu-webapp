@@ -145,4 +145,15 @@ describe("filling from other servers", () => {
     await addRule();
     expect(titlesOf(await fill())).toEqual(["Dal"]);
   });
+
+  it("skips what turns out not to suit somebody, unless the list said so already", async () => {
+    const changed = await createPublicRecipe(mia.app, tom, "Lentil soup", lentils);
+    const known = await createPublicRecipe(mia.app, tom, "Carbonara", withBacon);
+    const { server } = await listed();
+    await updateRecipe(mia.app, tom, changed, withBacon);
+    await callAt(jan, anna, "/me/dietary-needs", { method: "PUT", body: { diet: "vegan", avoids: [] } });
+    const meals = [changed, known].map(({ id }, index) => ({ date: [monday, wednesday][index], slotId: dinner, recipeId: id, serverKey: server.key, replaces: null }));
+    expect(await jsonOf(await at("/meals", { body: { meals } }))).toMatchObject({ added: 1, skipped: 1 });
+    expect(titlesOf(await jsonOf(await at(`?from=${monday}&to=${wednesday}`)))).toEqual(["Carbonara"]);
+  });
 });

@@ -227,9 +227,13 @@ describe("POST /api/v1/meal-plan/meals", () => {
     const taken = await planText("Leftovers");
     const free = await planText("Gone", 1);
     await ok(anna, `/meal-plan/entries/${free.id}`, "DELETE");
-    expect(await add(anna, [meal(soup.id), meal(soup.id, 1, { replaces: free.id }), meal(secret.id, 2), meal("nothing", 3), meal("a/b", 4), meal(soup.id, 5, { slotId: "other" })])).toEqual({ added: 0, skipped: 6, undoId: null });
+    expect(await add(anna, [meal(soup.id), meal(soup.id, 1, { replaces: { entryId: free.id, title: "Gone" } }), meal(secret.id, 2), meal("nothing", 3), meal("a/b", 4), meal(soup.id, 5, { slotId: "other" })])).toEqual({ added: 0, skipped: 6, undoId: null });
     expect(await add(ben, [meal(secret.id, 2)])).toMatchObject({ added: 0 });
-    expect(await add(anna, [meal(soup.id, 0, { replaces: taken.id })])).toMatchObject({ added: 1 });
+    const replaces = { entryId: taken.id, title: "Leftovers" };
+    await ok(ben, `/meal-plan/entries/${taken.id}`, "PATCH", { title: "Birthday cake" });
+    expect(await add(anna, [meal(soup.id, 0, { replaces })])).toMatchObject({ added: 0, skipped: 1 });
+    expect(await titles(anna)).toEqual(["Birthday cake"]);
+    expect(await add(anna, [meal(soup.id, 0, { replaces: { ...replaces, title: "Birthday cake" } })])).toMatchObject({ added: 1 });
     expect(await add(stranger, [meal(soup.id)])).toMatchObject({ added: 0 });
     expect(await titles(anna)).toEqual(["Soup"]);
   });
@@ -241,20 +245,32 @@ describe("POST /api/v1/meal-plan/meals", () => {
     const emptied = await planText("Gone", 1);
     await ok(anna, `/meal-plan/entries/${emptied.id}`, "DELETE");
     const [before, copies] = [rows(), test.ctx.db.select().from(plannedRecipes).all()];
-    const { undoId } = await add(ben, [meal(soup.id, 0, { replaces: pie.id }), meal(soup.id, 1), meal("2", 2, { serverKey: theMealDbKey })]);
+    const { undoId } = await add(ben, [meal(soup.id, 0, { replaces: heldBy(pie) }), meal(soup.id, 1), meal("2", 2, { serverKey: theMealDbKey })]);
     expect((await week(anna)).entries).toMatchObject([{ title: "Soup" }, { title: "Soup" }, { title: "Corned beef", copy: { recipeId: "2" } }]);
     expect(test.ctx.db.select().from(plannedRecipes).all()).toMatchObject([{ recipeId: "2" }]);
     expect((await undo(ben, undoId)).status).toBe(204);
     expect(rows()).toEqual(expect.arrayContaining(before));
     expect(rows()).toHaveLength(before.length);
     expect(test.ctx.db.select().from(plannedRecipes).all()).toEqual(copies);
+    expect(await add(ben, [meal(soup.id, 0, { replaces: heldBy(pie) })])).toMatchObject({ added: 1 });
+    expect((await week(anna)).entries).toMatchObject([{ title: "Soup" }]);
+  });
+
+  it("keeps the newest few to undo of each person", async () => {
+    const soup = await shared("Soup");
+    const first = await add(ben, [meal(soup.id)]);
+    const own: AddMealsResult[] = [];
+    for (let day = 1; day <= 11; day++) own.push(await add(anna, [meal(soup.id, day)]));
+    expect((await undo(anna, own[0].undoId)).status).toBe(404);
+    expect((await undo(anna, own[1].undoId)).status).toBe(204);
+    expect((await undo(ben, first.undoId)).status).toBe(204);
   });
 
   it("uses the copy the plan made meanwhile", async () => {
     await addSource();
     const soup = await shared("Soup");
     const pie = await ok<MealPlanEntry>(anna, "/meal-plan/entries", "POST", { date: today, slotId: dinner, recipeId: "1", serverKey: theMealDbKey });
-    const { undoId } = await add(anna, [meal(soup.id, 0, { replaces: pie.id })]);
+    const { undoId } = await add(anna, [meal(soup.id, 0, { replaces: heldBy(pie) })]);
     const again = await ok<MealPlanEntry>(anna, "/meal-plan/entries", "POST", { date: today, slotId: lunch, recipeId: "1", serverKey: theMealDbKey });
     await undo(anna, undoId);
     expect((await week(anna)).entries.map(({ copy }) => copy?.id)).toEqual([again.copy!.id, again.copy!.id]);

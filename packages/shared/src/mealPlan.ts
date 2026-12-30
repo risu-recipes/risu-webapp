@@ -88,8 +88,8 @@ export const addMealsSchema = z.strictObject({
       slotId: idSchema,
       recipeId: idSchema,
       serverKey: entryContent.serverKey,
-      /** The entry the slot is known to hold, or null for a free one. The meal is skipped when that is no longer so */
-      replaces: idSchema.nullable(),
+      /** The entry the slot is known to hold, or null for a free one. Else the meal is skipped. An entry changed to another meal keeps its id, hence the title */
+      replaces: z.strictObject({ entryId: idSchema, title: z.string().max(maxEntryTitleLength) }).nullable(),
     }))
     .min(1)
     .max(maxMealsAtOnce)

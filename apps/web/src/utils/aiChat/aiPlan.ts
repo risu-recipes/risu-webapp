@@ -87,5 +87,5 @@ export function swapMeal(plan: SuggestedPlan, meal: SuggestedMeal): SuggestedPla
 }
 
 export const mealsToAdd = ({ meals }: SuggestedPlan): AddMealsInput => ({
-  meals: meals.map((meal) => ({ ...placeOf(meal), ...recipeIds(recipeOf(meal)), replaces: meal.replaces?.entryId ?? null })),
+  meals: meals.map((meal) => ({ ...placeOf(meal), ...recipeIds(recipeOf(meal)), replaces: meal.replaces })),
 });

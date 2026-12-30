@@ -1,4 +1,5 @@
 import type { AiPlanAnswer } from "@risu/shared/ai";
+import { addDays } from "@risu/shared/calendarDate";
 import { act, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
@@ -6,6 +7,7 @@ import { ApiRequestError } from "@/api/client";
 import { makeOverview } from "@/test/recipeFixtures";
 import { renderWithProviders } from "@/test/renderWithProviders";
 import { clearChat, planInChat } from "@/utils/aiChat/chatStore";
+import { localDay } from "@/utils/dates/localDay";
 import { AiChat } from "./aiChat";
 
 const mocks = vi.hoisted(() => ({
@@ -84,6 +86,12 @@ describe("filling the plan in the AI chat", () => {
     expect(screen.getByRole<HTMLInputElement>("switch", { name: "Start from scratch" }).checked).toBe(false);
   });
 
+  it("loads the plan from yesterday on, as it may still be that day where the plan is", async () => {
+    await renderPlanning();
+    const today = localDay();
+    expect(mocks.getMealPlan).toHaveBeenCalledWith(addDays(today, -1), addDays(today, 14));
+  });
+
   it("cannot be sent without a meal, and closes again", async () => {
     await renderPlanning();
     await click("Lunch");
@@ -105,7 +113,7 @@ describe("filling the plan in the AI chat", () => {
     expect(screen.queryByRole("button", { name: "Another recipe instead of Noodles" })).toBeNull();
     expect(mocks.addMeals).not.toHaveBeenCalled();
     await click("Add 2 meals to plan");
-    expect(mocks.addMeals).toHaveBeenCalledWith({ meals: [{ date: "2026-12-16", slotId: "s1", recipeId: "Soup", replaces: null }, { date: "2026-12-17", slotId: "s2", recipeId: "Noodles", replaces: "e1" }] });
+    expect(mocks.addMeals).toHaveBeenCalledWith({ meals: [{ date: "2026-12-16", slotId: "s1", recipeId: "Soup", replaces: null }, { date: "2026-12-17", slotId: "s2", recipeId: "Noodles", replaces: { entryId: "e1", title: "Pho" } }] });
     expect(await screen.findByRole("link", { name: "Open meal plan" })).toBeTruthy();
     expect(screen.queryByRole("button", { name: /Another recipe/ })).toBeNull();
 

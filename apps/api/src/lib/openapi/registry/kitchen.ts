@@ -89,7 +89,7 @@ export const kitchenRoutes = [
   plan.delete("/api/v1/meal-plan/rules/:id", "Delete a rule", "session"),
   plan.post("/api/v1/meal-plan/entries", "Put a recipe on a day", "session", { description: "Send a `title`, or a `recipeId`. For a recipe of another server or a source add its `server.key` as `serverKey`: the plan keeps a whole copy (`copy` in the entry), also when the original goes away. That server is asked first, so the answer can take a moment.", body: entryInputSchema, response: anyObject, status: 201 }),
   plan.post("/api/v1/meal-plan/meals", "Put several recipes in the plan", "session", {
-    description: "`replaces` is the entry a slot holds, or null for a free one. A meal is skipped when that is no longer so, when somebody in the plan cannot see the recipe, or when a recipe from elsewhere is gone or turns out not to suit somebody. Those servers are asked first, so the answer can take a moment.",
+    description: "`replaces` is the entry a slot holds (its id and title), or null for a free one. A meal is skipped when that is no longer so, when somebody in the plan cannot see the recipe, or when a recipe from elsewhere is gone or turns out not to suit somebody. Those servers are asked first, so the answer can take a moment.",
     body: addMealsSchema,
     response: addedMeals,
   }),

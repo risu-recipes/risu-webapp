@@ -55,7 +55,7 @@ describe("aI plan", () => {
 
   it("adds what is shown, with what it replaces", () => {
     const plan = planOf(answered({ meals: [meal("2026-12-30", [elsewhere("a")], { entryId: "e1", title: "Pho" })] }));
-    expect(mealsToAdd(plan)).toEqual({ meals: [{ date: "2026-12-30", slotId: "s1", recipeId: "a", serverKey: "abc", replaces: "e1" }] });
+    expect(mealsToAdd(plan)).toEqual({ meals: [{ date: "2026-12-30", slotId: "s1", recipeId: "a", serverKey: "abc", replaces: { entryId: "e1", title: "Pho" } }] });
   });
 
   it("keeps the slots of the plan with the answer, and drops broken stored messages", () => {
