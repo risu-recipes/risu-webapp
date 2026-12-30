@@ -155,6 +155,13 @@ describe("updates of a source", () => {
     expect(await mealDbSource()).toMatchObject({ problem: "source_key_refused", isUpdating: false, recipeCount: 2 });
   });
 
+  it("try a key entered while the source was off once it is on", async () => {
+    await addMealDb();
+    await asAdmin(`/${theMealDbKey}`, { method: "PATCH", body: { isShown: false } });
+    expect(await jsonOf(await asAdmin(`/${theMealDbKey}`, { method: "PATCH", body: { apiKey: "wrong" } }))).toMatchObject({ isUpdating: false });
+    expect(await jsonOf(await asAdmin(`/${theMealDbKey}`, { method: "PATCH", body: { isShown: true } }))).toMatchObject({ isUpdating: true });
+  });
+
   it("stop while the source is off, and start again with it", async () => {
     await addMealDb();
     await asAdmin(`/${theMealDbKey}`, { method: "PATCH", body: { isShown: false } });

@@ -17,7 +17,7 @@ export const recipeSources = sqliteTable("recipe_sources", {
   /** AES-256-GCM, see lib/crypto/encryption.ts */
   apiKeyCipher: text("api_key_cipher"),
   isShown: integer("is_shown", { mode: "boolean" }).notNull().default(true),
-  /** Last try, whether it worked or not */
+  /** Last try, whether it worked or not; null when it is due */
   triedAt: integer("tried_at", { mode: "timestamp_ms" }),
   problem: text("problem").$type<SourceProblem>(),
   createdAt: integer("created_at", { mode: "timestamp_ms" })

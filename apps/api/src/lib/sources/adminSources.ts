@@ -76,13 +76,13 @@ export async function createSource(ctx: ServiceCtx, input: CreateSourceInput): P
   return toAdminSource(ctx, sourceOrThrow(ctx, key));
 }
 
-/** A new key is tried in the background, and its trouble shows as `problem` */
+/** A new key is tried in the background, once the source is shown; its trouble shows as `problem` */
 export function updateSource(ctx: ServiceCtx, key: string, { isShown, apiKey }: UpdateSourceInput): AdminSource {
   const source = sourceOrThrow(ctx, key);
   if (source.kind === "themealdb" && apiKey === "") throw new SourceError("source_key_refused");
-  const changes = { ...(isShown !== undefined && { isShown }), ...(apiKey !== undefined && { apiKeyCipher: encryptApiKey(ctx, apiKey) }) };
+  const changes = { ...(isShown !== undefined && { isShown }), ...(apiKey !== undefined && { apiKeyCipher: encryptApiKey(ctx, apiKey), triedAt: null }) };
   const changed = Object.keys(changes).length === 0 ? source : ctx.db.update(recipeSources).set(changes).where(eq(recipeSources.key, key)).returning().get();
-  if (changed.isShown && (apiKey !== undefined || ctx.sources.isDue(changed))) void ctx.sources.updateSoon(key);
+  if (changed.isShown && ctx.sources.isDue(changed)) void ctx.sources.updateSoon(key);
   return toAdminSource(ctx, changed);
 }
 
