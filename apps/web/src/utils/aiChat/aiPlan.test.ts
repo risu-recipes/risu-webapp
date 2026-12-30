@@ -45,6 +45,16 @@ describe("aI plan", () => {
     expect(planInput(talk.slice(0, 1))).toBeNull();
   });
 
+  it("still has something to swap for a meal that stays when others change", () => {
+    const { meals } = planOf(answered());
+    const shown = answered({ meals: [{ ...meals[0], chosen: 2 }, meals[1]] });
+    const answer = { text: "Changed", meals: [meal("2026-12-30", [recipe("c")]), meal("2026-12-31", [recipe("d")])], unfilled: 0 };
+    const plan = planOf(toPlanMessage(answer, [asked, shown, { id: "u2", role: "user", text: "No b", files: 0 }]));
+    expect(plan.meals.map((shownMeal) => recipeOf(shownMeal).id)).toEqual(["c", "d"]);
+    expect(plan.meals.map((shownMeal) => shownMeal.options.length)).toEqual([3, 1]);
+    expect(planOf(toPlanMessage(answer, [asked, shown, asked])).meals[0].options).toHaveLength(1);
+  });
+
   it("is about the meals until they are in the plan, and only the last card counts", () => {
     expect(isAboutPlan([asked, answered()])).toBe(true);
     expect(isAboutPlan([asked, answered({ isAdded: true })])).toBe(false);

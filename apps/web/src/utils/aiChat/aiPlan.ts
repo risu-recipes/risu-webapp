@@ -28,6 +28,7 @@ export interface SuggestedPlan {
 export const recipeOf = ({ options, chosen }: SuggestedMeal): DiscoverRecipe => options[chosen];
 
 const recipeIds = (recipe: DiscoverRecipe) => ({ recipeId: recipe.id, ...(isCommunityRecipe(recipe) ? { serverKey: recipe.server.key } : {}) });
+const keyOf = (recipe: DiscoverRecipe) => (isCommunityRecipe(recipe) ? `${recipe.server.key}/${recipe.id}` : recipe.id);
 const placeOf = ({ date, slotId }: SuggestedMeal) => ({ date, slotId });
 
 export function isPlanRequest(value: unknown): value is PlanRequest {
@@ -46,32 +47,41 @@ export function isAboutPlan(messages: ChatMessage[]): boolean {
   return last?.role === "assistant" && last.plan !== undefined && !last.plan.isAdded;
 }
 
-/** The talk since the options were sent, or null without any */
-export function planInput(messages: ChatMessage[]): AiPlanInput | null {
+/** The talk since the options were sent, with the meals suggested last, or null without any */
+function planTalk(messages: ChatMessage[]): { request: PlanRequest; talk: ChatMessage[]; shown: SuggestedPlan | undefined } | null {
   const start = messages.findLastIndex((message) => message.role === "user" && message.plan !== undefined);
   const first = messages[start];
   if (first?.role !== "user" || !first.plan) return null;
   const talk = messages.slice(start);
-  const shown = talk.findLast((message): message is AiMessage => message.role === "assistant" && message.plan !== undefined)?.plan;
-  return {
-    ...first.plan.options,
-    messages: talk.slice(-aiChatMessages).map(({ role, text }) => ({ role, text })),
-    current: shown?.meals.map((meal) => ({ ...placeOf(meal), ...recipeIds(recipeOf(meal)) })) ?? [],
+  return { request: first.plan, talk, shown: talk.findLast((message): message is AiMessage => message.role === "assistant" && message.plan !== undefined)?.plan };
+}
+
+export function planInput(messages: ChatMessage[]): AiPlanInput | null {
+  const about = planTalk(messages);
+  return about && {
+    ...about.request.options,
+    messages: about.talk.slice(-aiChatMessages).map(({ role, text }) => ({ role, text })),
+    current: about.shown?.meals.map((meal) => ({ ...placeOf(meal), ...recipeIds(recipeOf(meal)) })) ?? [],
   };
 }
 
+/** A meal that stays comes back without what to swap it for, so that is taken from before */
+function toSuggestedMeal(meal: AiPlanMeal, shown: SuggestedPlan | undefined): SuggestedMeal {
+  const before = shown?.meals.find(({ date, slotId }) => date === meal.date && slotId === meal.slotId);
+  const stays = before !== undefined && meal.options.length === 1 && keyOf(recipeOf(before)) === keyOf(meal.options[0]);
+  return stays ? { ...meal, options: before.options, chosen: before.chosen } : { ...meal, chosen: 0 };
+}
+
 export function toPlanMessage({ text, meals, unfilled }: AiPlanAnswer, messages: ChatMessage[]): AiMessage {
-  const slots = messages.findLast((message) => message.role === "user" && message.plan !== undefined);
+  const about = planTalk(messages);
   return {
     id: generateId(),
     role: "assistant",
     text,
     found: [],
-    plan: { slots: slots?.role === "user" ? slots.plan?.slots ?? [] : [], meals: meals.map((meal) => ({ ...meal, chosen: 0 })), unfilled },
+    plan: { slots: about?.request.slots ?? [], meals: meals.map((meal) => toSuggestedMeal(meal, about?.shown)), unfilled },
   };
 }
-
-const keyOf = (recipe: DiscoverRecipe) => (isCommunityRecipe(recipe) ? `${recipe.server.key}/${recipe.id}` : recipe.id);
 
 /** The next option that no other meal shows, or null when there is none */
 export function nextOption({ meals }: Pick<SuggestedPlan, "meals">, meal: SuggestedMeal): number | null {
