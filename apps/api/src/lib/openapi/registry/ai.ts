@@ -94,7 +94,7 @@ export const aiRoutes = [
     rateLimited: true,
   }),
   ai.post("/api/v1/ai/plan", "Suggest recipes for the meal plan", "session", {
-    description: "Picks only from recipes everyone in the plan can see and that suit everyone. Nothing is planned: send the picks to `POST /meal-plan/meals`. Counts as one request, unless it fails, and fails like `POST /ai/import`, with `plan_nothing_to_fill` when all chosen meals are planned and with `plan_no_recipes` when no recipe suits them. Limited per user.",
+    description: "Picks only from recipes everyone in the plan can see and that suit everyone. Nothing is planned: send the picks to `POST /meal-plan/meals`. Counts as one request, unless it fails, and fails like `POST /ai/import`, with `plan_nothing_to_fill` when all chosen meals are planned and with `plan_no_recipes` when no recipe suits them, or `plan_without_recipes` when there are none at all. Limited per user.",
     body: aiPlanSchema,
     response: planAnswer,
     rateLimited: true,

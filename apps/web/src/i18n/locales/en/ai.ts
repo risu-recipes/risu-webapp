@@ -200,6 +200,7 @@ const ai = {
     failed: "The AI gave no usable answer. Try again.",
     nothingToFill: "These meals are all planned already.",
     noRecipes: "No recipe suits these meals. Change the options or add recipes.",
+    withoutRecipes: "There are no recipes to plan with yet. Add some first, or include Discover.",
   },
   admin: {
     title: "AI assistant",

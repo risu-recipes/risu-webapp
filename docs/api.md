@@ -440,6 +440,7 @@ the format of `POST /api/v1/recipes`. The server keeps nothing of a chat, so eve
 The answer has a `text`, the `meals`, each with a `date`, a `slotId`, one to three `options` (recipes, best first) and the
 entry it `replaces` (`entryId` and `title`, or null), and how many meals stay `unfilled`. It fails with
 `plan_nothing_to_fill` (409) when all these meals are planned and with `plan_no_recipes` (409) when no recipe suits them.
+When there are no recipes at all, it is `plan_without_recipes` (409).
 Put the picks in the plan with `POST /api/v1/meal-plan/meals`.
 
 You can have two requests to AI running at once; a third is refused with `rate_limited`.

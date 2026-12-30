@@ -124,6 +124,9 @@ describe("POST /api/v1/ai/plan", () => {
   });
 
   it("does not ask when there is nothing to fill or no recipe for it", async () => {
+    expect(await errorOf(await ask(anna))).toEqual([409, "plan_without_recipes"]);
+    await shared("Beef stew", "Beef");
+    await ok(ben, "/me/dietary-needs", "PUT", { diet: "vegetarian", avoids: [] });
     expect(await errorOf(await ask(anna))).toEqual([409, "plan_no_recipes"]);
     await shared("Soup");
     await planText("Leftovers");
@@ -155,7 +158,7 @@ describe("POST /api/v1/ai/plan", () => {
 
   it("picks from a source only with Discover", async () => {
     await addSource();
-    expect(await errorOf(await ask(anna))).toEqual([409, "plan_no_recipes"]);
+    expect(await errorOf(await ask(anna))).toEqual([409, "plan_without_recipes"]);
     willSuggest({ 1: ["Beef pie"] });
     expect((await suggest({ includeDiscover: true })).meals).toMatchObject([{ options: [{ id: "1", title: "Beef pie", server: { key: theMealDbKey } }] }]);
   });

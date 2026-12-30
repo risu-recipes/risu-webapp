@@ -56,6 +56,9 @@ function preparePlan(ctx: AppContext, user: Pick<AuthUser, "id">, input: AiPlanI
   const replaced = new Set(slots.flatMap(({ replaces }) => replaces?.entryId ?? []));
   const planned = plannedRecipesOf(ctx.db, plan.id, { from: addDays(from, -repeatWindowDays), to: addDays(to, repeatWindowDays) }).filter(({ entryId }) => !replaced.has(entryId));
   const loaded = loadCandidates(ctx, plan, { withDiscover: input.includeDiscover });
+  if (loaded.length === 0) {
+    throw new CodedHttpException(409, "plan_without_recipes", "There are no recipes to plan with yet");
+  }
   const readable = new Set(readableIds(ctx, loaded.map(({ id }) => id), memberIdsOfOwner(ctx.db, plan).map((id) => readerFor(ctx, { id }))));
   const candidates = loaded.filter(({ id }) => readable.has(id));
   const pools = slots.map((slot) => ({ slot, pool: new Set(poolOf(slot, candidates, planned)) }));
